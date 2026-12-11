@@ -295,7 +295,7 @@ class RiverLogPlugin {
   /* ---- 桥接 Obsidian Plugin API 到 OpenFlow 主插件 ---- */
   async loadData() { return (this.p.data && this.p.data.river) || {}; }
   async saveData(data) { this.p.data.river = data; return this.p.saveData(); }
-  registerView(type, factory) { return this.app.workspace.registerView(type, factory); }
+  registerView(type, factory) { return this.p.registerView(type, factory); }
   addCommand(cmd) { return this.p.addCommand(Object.assign({}, cmd, { id: 'river-' + cmd.id, name: '河流：' + cmd.name })); }
   addRibbonIcon(icon, title, cb) { return this.p.addRibbonIcon('waves', 'OpenFlow 河流', cb); }
   registerInterval(id) { return this.p.registerInterval(id); }
