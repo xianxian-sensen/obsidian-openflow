@@ -67,6 +67,7 @@ function walk(dir, base = '') {
   const leaf = view === 'report' ? await plugin.openReport(tab)
     : view === 'action' ? await plugin.openAction()
       : await plugin.openPanel(tab === 'dock' ? undefined : ({ capture: '速记', recent: '收藏', focus: '专注', checkin: '打卡', creation: '创作' })[tab]);
+  if (view === 'action' && tab !== 'list') { leaf.view.tab = tab; await leaf.view.render(); }
   const host = leaf.view.contentEl;
   const cssFiles = ['imported.css', 'shell.css'];
   const css = cssFiles.map(f => fs.readFileSync(path.join(ROOT, 'src/styles', f), 'utf8')).join('\n');

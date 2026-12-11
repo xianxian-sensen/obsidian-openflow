@@ -4,6 +4,12 @@ const { h, dateCN, fmtNum } = require('../../ui/dom');
 const vm = require('../../ui/vm');
 const { pieChart } = require('./charts');
 
+const ICONS = {
+  trophy: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path></svg>',
+  hourglass: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M5 22h14"></path><path d="M5 2h14"></path><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"></path><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"></path></svg>',
+  layers: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"></path><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"></path><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"></path></svg>',
+  link: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>',
+};
 const HELP = '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><path d="M12 17h.01"></path></svg>';
 const DAY = 86400000;
 
@@ -22,11 +28,11 @@ function laneStats(ctx) {
   });
 }
 
-function metricCard(label, desc, value, foot, ratioTail, tickRate) {
+function metricCard(label, desc, value, foot, ratioTail, tickRate, icon) {
   return h('div', { class: 'flow-card is-section is-compact flow-dash-metric' },
     h('div', { class: 'flow-dash-metric-head' },
       h('div', { class: 'flow-dash-metric-label', text: label }),
-      h('span', { class: 'flow-dash-icon is-help', 'aria-label': label + '说明', 'aria-description': desc, html: HELP })),
+      h('span', { class: 'flow-dash-icon is-help', 'aria-label': label + '说明', 'aria-description': desc, html: icon || HELP })),
     h('div', { class: 'flow-dash-metric-line' }, h('div', { class: 'flow-dash-metric-value is-text is-wrap-2', text: value })),
     h('div', { class: 'flow-dash-metric-foot' }, h('span', { text: foot })),
     h('div', { class: 'flow-dash-ratio' },
@@ -49,13 +55,13 @@ function render(root, ctx) {
   const top = [...stats].sort((a, b) => b.recent - a.recent)[0];
   const sleep = [...stats].sort((a, b) => b.dormantDays - a.dormantDays)[0];
   page.appendChild(h('div', { class: 'flow-dash-metrics is-4 flow-area-metrics' },
-    top ? metricCard('关联最多', '近 30 天新增关联最多的领域', top.name, `占近 30 天新增的 ${(() => { const recentAll = stats.reduce((a, x) => a + x.recent, 0); return recentAll ? Math.round((top.recent / recentAll) * 100) : 0; })()}%`, ['近 30 天', `${top.recent} 条`], totalLinked ? (top.recent / Math.max(1, ...stats.map(s => s.recent))) * 100 : 0) : null,
+    top ? metricCard('关联最多', '近 30 天新增关联最多的领域', top.name, `占近 30 天新增的 ${(() => { const recentAll = stats.reduce((a, x) => a + x.recent, 0); return recentAll ? Math.round((top.recent / recentAll) * 100) : 0; })()}%`, ['本领域 ' + top.recent, '其他 ' + (stats.reduce((a, x) => a + x.recent, 0) - top.recent)], totalLinked ? (top.recent / Math.max(1, ...stats.map(s => s.recent))) * 100 : 0, ICONS.trophy) : null,
     h('div', { class: 'flow-card is-section is-compact flow-dash-metric is-sleep' },
-      h('div', { class: 'flow-dash-metric-head' }, h('div', { class: 'flow-dash-metric-label', text: '最久闲置' }), h('span', { class: 'flow-dash-icon is-help', 'aria-label': '最久闲置说明', html: HELP })),
+      h('div', { class: 'flow-dash-metric-head' }, h('div', { class: 'flow-dash-metric-label', text: '最久闲置' }), h('span', { class: 'flow-dash-icon is-help', 'aria-label': '最久闲置说明', html: ICONS.hourglass })),
       h('div', { class: 'flow-dash-metric-line' }, h('div', { class: 'flow-dash-metric-value is-text', text: sleep ? sleep.name : '—' })),
       h('div', { class: 'flow-dash-metric-foot flow-dash-readout' }, h('span', { class: 'flow-dash-readout-rest', text: sleep ? `已闲置 ${sleep.dormantDays} 天` : '暂无' }))),
-    metricCard('活跃领域', '近 30 天有新增关联或更新的领域', `${active.length} 个`, `共 ${stats.length} 个领域`, ['活跃', `${active.length}`], stats.length ? (active.length / stats.length) * 100 : 0),
-    metricCard('空领域', '还没有任何关联内容的领域', `${empty} 个`, '建议补充关联或归档', ['空', `${empty}`], stats.length ? (empty / stats.length) * 100 : 0)));
+    metricCard('活跃领域', '近 30 天有新增关联或更新的领域', `${active.length} 个`, `活跃占比 ${stats.length ? Math.round((active.length / stats.length) * 100) : 0}%`, ['活跃 ' + active.length, '未活跃 ' + dormant.length], stats.length ? (active.length / stats.length) * 100 : 0, ICONS.layers),
+    metricCard('近期关联', '近 30 天新增关联的总条数', `${stats.reduce((a, x) => a + x.recent, 0)} 条`, '近 30 天每天新增', ['近 30 天', `${stats.reduce((a, x) => a + x.recent, 0)} 条`], 1, ICONS.link)));
   // 关联构成
   const stack = h('div', { class: 'flow-card is-section flow-core-report-section flow-dash-card flow-area-card flow-area-stack-card' },
     h('div', { class: 'flow-core-report-section-title flow-dash-card-title flow-title-3', text: '关联构成' }),
@@ -75,7 +81,8 @@ function render(root, ctx) {
       }, h('span', { class: 'flow-bar-seg-label' + (String(s.byType[t]).length === 2 ? ' is-len-2' : ' is-len-1'), text: String(s.byType[t]) })));
     return h('div', { class: 'flow-area-stack-row is-clickable', role: 'button', tabindex: '0', title: s.name, 'aria-label': `打开领域 ${s.name}`, onClick: () => ctx.actions && ctx.actions.openPath && ctx.actions.openPath(s.area.path) },
       h('div', { class: 'flow-area-stack-name', text: s.name }),
-      h('div', { class: 'flow-bar-stack is-thick flow-area-stack-bar', role: 'img', 'aria-label': `${s.name}：共 ${s.linked} 条`, style: { '--flow-bar-stack-w': '100%' } }, segs));
+      h('div', { class: 'flow-bar-stack is-thick flow-area-stack-bar', role: 'img', 'aria-label': `${s.name}：共 ${s.linked} 条`, style: { '--flow-bar-stack-w': '100%' } }, segs),
+      h('div', { class: 'flow-area-stack-total', text: String(s.linked) }));
   }
   page.appendChild(stack);
   // 领域四象限（散点示意）

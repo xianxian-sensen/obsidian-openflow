@@ -15,3 +15,5 @@
 .view-content.openflow-host .flow-core-report-header{position:sticky;top:0;z-index:6}
 /* 手机端行动行只保留「完成」小按钮，「今天」按钮在窄屏隐藏（与 demo 手机版一致） */
 .obsidian-sim.is-mobile .flow-action-checklist .flow-action-mini.flow-action-mini-secondary{display:none}
+/* 手机端范围切换不显示「自定义」（与 demo 手机版一致） */
+.obsidian-sim.is-mobile .flow-report-range-button[data-range-kind="custom"]{display:none}

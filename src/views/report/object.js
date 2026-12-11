@@ -9,13 +9,19 @@ const { barsChart, bucketDays, yearHeatmap, pieChart, dualLine, DAY } = require(
 
 const HELP = '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><path d="M12 17h.01"></path></svg>';
 const RANGES = [['周', 7], ['月', 30], ['季', 90], ['半年', 180], ['年', 365], ['全部', 0], ['自定义', 'custom']];
+const ICONS = {
+  bars: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"></path><path d="M7 16h8"></path><path d="M7 11h12"></path><path d="M7 6h3"></path></svg>',
+  check: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg>',
+  pie: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z"></path><path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path></svg>',
+  link: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>',
+};
 
 function rangeSwitch(ctx, state, key) {
   const value = state[key] || 30;
   return h('div', { class: 'flow-report-range-switch' },
     RANGES.map(([label, v]) => h('button', {
       class: ['flow-report-range-button', v === value ? 'is-active' : ''], type: 'button',
-      'aria-pressed': v === value ? 'true' : 'false', text: label,
+      'aria-pressed': v === value ? 'true' : 'false', text: label, 'data-range-kind': v === 'custom' ? 'custom' : '',
       onClick: () => { state[key] = v; if (ctx.rerender) ctx.rerender(); },
     })));
 }
@@ -29,39 +35,48 @@ function growthCard(ctx, cfg, records, days) {
   return h('div', { class: 'flow-card is-section flow-core-report-section flow-dash-card is-grow flow-object-growth' },
     h('div', { class: 'flow-core-report-section-title flow-dash-card-title flow-title-3', text: cfg.growthTitle }),
     h('div', { class: 'flow-dash-card-subtitle', text: `每 ${size} 天 · 共 ${total} ${cfg.unit}` }),
-    h('div', { class: 'flow-dash-card-side' }, h('span', { class: 'flow-dash-icon is-help', 'aria-label': cfg.growthTitle + '说明', html: HELP })),
+    h('div', { class: 'flow-dash-card-side' }, h('span', { class: 'flow-dash-icon is-help', 'aria-label': cfg.growthTitle + '说明', html: ICONS.bars })),
     barsChart(buckets, { unit: cfg.unit }));
 }
 
 function progressCard(ctx, cfg, records, days) {
   const doneRecords = records.filter(r => vm.isDone(r));
-  const doneRecent = doneRecords.filter(r => {
-    const d = vm.doneDate(r) || new Date(r.modified);
-    return d && d >= new Date(new Date().getTime() - 30 * DAY);
-  });
-  const rate = records.length ? Math.round((doneRecords.length / records.length) * 100) : 0;
-  const cell = (label, value) => h('div', { class: 'flow-card is-fill is-compact flow-object-progress-cell' },
-    h('div', { class: 'flow-object-progress-cell-value', text: String(value) }),
-    h('div', { class: 'flow-object-progress-cell-label', text: label }));
-  const values = days.map(d => d.value);
-  const doneValues = days.map(d => {
-    const key = d.date;
-    return doneRecords.filter(r => { const dd = vm.doneDate(r); return dd && dayKey(dd) === key; }).length;
-  });
+  const created30 = days.reduce((a, b) => a + b.value, 0);
+  const done30 = doneRecords.filter(r => { const d = vm.doneDate(r); return d && d >= new Date(new Date().getTime() - 30 * DAY); }).length;
+  const rate = created30 ? Math.round((done30 / created30) * 100) : (records.length ? Math.round((doneRecords.length / records.length) * 100) : 0);
+  const dayLabels = days;
+  const createdCum = []; let acc = 0;
+  for (const d of dayLabels) { acc += d.value; createdCum.push(acc); }
+  const doneCum = []; let acc2 = 0;
+  for (const d of dayLabels) { acc2 += doneRecords.filter(r => { const dd = vm.doneDate(r); return dd && vm.dayKey(dd) === d.date; }).length; doneCum.push(acc2); }
+  const cell = (label, value, unit) => h('div', { class: 'flow-card is-fill is-compact flow-object-progress-cell' },
+    h('div', { class: 'flow-object-progress-cell-label', text: label }),
+    h('div', { class: 'flow-object-progress-cell-value' }, h('span', { text: String(value) }), h('span', { class: 'flow-dash-unit', text: unit })));
+  const W = 240, H = 80, pad = 6;
+  const max = Math.max(1, ...createdCum, ...doneCum);
+  const step = W / Math.max(1, dayLabels.length - 1);
+  const toPts = arr => arr.map((v, i) => [step * i, H - pad - (H - pad * 2) * (v / max)]);
+  const line = pts => pts.map((p, i) => `${i ? 'L' : 'M'} ${p[0].toFixed(2)} ${p[1].toFixed(2)}`).join(' ');
+  const createdPts = toPts(createdCum), donePts = toPts(doneCum);
+  const area = `${line(donePts)} L ${W} ${H - pad} L 0 ${H - pad} Z`;
+  const chart = h('div', { class: 'flow-dash-curve is-hoverable is-grow' },
+    h('div', { class: 'flow-dash-curve-plot' },
+      svg(`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><line class="flow-dash-curve-baseline" x1="0" x2="${W}" y1="${H - pad}" y2="${H - pad}"></line><path class="flow-dash-curve-area" d="${area}"></path><path class="flow-dash-curve-line is-secondary" d="${line(createdPts)}"></path><path class="flow-dash-curve-line" d="${line(donePts)}"></path><circle class="flow-dash-curve-dot" cx="${donePts[donePts.length - 1][0].toFixed(2)}" cy="${donePts[donePts.length - 1][1].toFixed(2)}"></circle></svg>`),
+      h('i', { class: 'flow-dash-curve-guide', 'aria-hidden': 'true' })),
+    h('div', { class: 'flow-dash-curve-ends' }, h('span', { text: shortMD(new Date(dayLabels[0].date + 'T12:00:00')) }), h('span', { text: '今天' })));
   return h('div', { class: 'flow-card is-section flow-core-report-section flow-dash-card is-grow flow-object-progress' },
     h('div', { class: 'flow-core-report-section-title flow-dash-card-title flow-title-3', text: '新建与完成' }),
-    h('div', { class: 'flow-dash-card-subtitle', text: '近 30 天' }),
-    h('div', { class: 'flow-dash-card-side' }, h('span', { class: 'flow-dash-icon is-help', 'aria-label': '新建与完成说明', html: HELP })),
+    h('div', { class: 'flow-dash-card-side' }, h('span', { class: 'flow-dash-icon is-help', 'aria-label': '新建与完成说明', html: ICONS.check })),
     h('div', { class: 'flow-object-progress-body' },
       h('div', { class: 'flow-dash-metric-value flow-object-progress-value' },
         h('span', { text: '完成 ' }), h('span', { text: fmtNum(doneRecords.length) }), h('span', { class: 'flow-dash-unit', text: ' ' + cfg.unit })),
       h('div', { class: 'flow-object-progress-cells' },
-        cell('近 30 天新增', days.reduce((a, b) => a + b.value, 0)),
-        cell('近 30 天完成', doneRecent.length),
-        cell('完成率', rate + '%')),
+        cell('日均新建', (created30 / 30).toFixed(1), ' ' + cfg.unit),
+        cell('日均完成', (done30 / 30).toFixed(1), ' ' + cfg.unit),
+        cell('完成占新建', rate, '%')),
       h('div', { class: 'flow-object-progress-legend flow-dash-readout' },
-        h('span', { class: 'flow-dash-readout-rest', text: '实线=新建 · 虚线=完成' })),
-      dualLine([{ values }, { values: doneValues }], [shortMD(new Date(days[0].date + 'T12:00:00')), '今天'])));
+        h('span', { class: 'flow-dash-readout-rest', text: `新建 ${created30}　完成 ${done30}` })),
+      chart));
 }
 
 function wordsPieCard(ctx, notes) {
@@ -78,7 +93,7 @@ function wordsPieCard(ctx, notes) {
     h('div', { class: 'flow-core-report-section-title flow-dash-card-title flow-title-3', text: '各类型字数' }),
     h('div', { class: 'flow-dash-card-subtitle flow-dash-readout' },
       h('span', { class: 'flow-dash-readout-rest', text: `这段时间新建 ${notes.length} 篇 · 共 ${fmtNum(totalWords)} 字` })),
-    h('div', { class: 'flow-dash-card-side' }, h('span', { class: 'flow-dash-icon is-help', 'aria-label': '各类型字数说明', html: HELP })),
+    h('div', { class: 'flow-dash-card-side' }, h('span', { class: 'flow-dash-icon is-help', 'aria-label': '各类型字数说明', html: ICONS.pie })),
     pieChart([...byType.values()].sort((a, b) => b.value - a.value).slice(0, 8), { unit: '字' }));
 }
 
@@ -127,7 +142,7 @@ function render(root, ctx, opts = {}) {
   root.textContent = '';
   const page = h('div', { class: `flow-dash-page flow-object-dash flow-object-dash-${cfg.kind}` });
   page.appendChild(h('div', { class: 'flow-dash-head' },
-    h('div', { class: 'flow-dash-card-subtitle', text: dateCN(ctx.now) }),
+    h('div', { class: 'flow-dash-card-subtitle' }),
     h('div', { class: 'flow-dash-card-side' }, rangeSwitch(ctx, state, rangeKey))));
   const side = cfg.side === 'words' ? wordsPieCard(ctx, records)
     : cfg.side === 'links' ? clippingLinksCard(ctx, records)
