@@ -155,7 +155,7 @@ test('onload 注册 3 个视图、11 条命令、3 个侧栏图标与设置页�
   assert.equal(plugin._ribbon.length, 3);
   assert.equal(plugin._settingTabs.length, 1);
   assert.equal(plugin._intervals.length, 1, '插件应注册 1 秒主循环');
-  assert.equal(plugin.manifest.version, '1.1.1');
+  assert.equal(plugin.manifest.version, '1.0.2');
   // 主循环 tick 在无计时器时不抛错
   await plugin.tick();
   await settled();
@@ -1385,7 +1385,7 @@ test('行内待办转任务：六种状态各自建任务文件，日记行改�
 });
 
 // ---------------------------------------------------------------------------
-// 面板「动作」页：每个按钮都要真干活，不能只弹提示（1.1.1 修复）
+// 面板「动作」页：每个按钮都要真干活，不能只弹提示（1.0.2 修复）
 // ---------------------------------------------------------------------------
 async function openPanelWithTask() {
   const { app, plugin } = await setup();
