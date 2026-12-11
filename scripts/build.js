@@ -1,16 +1,19 @@
 'use strict';
 /*
- * openflow build: bundle src/*.js into a single CommonJS main.js for Obsidian.
+ * openflow build: bundle src/*.js into a single CommonJS main.js for Obsidian,
+ * and concatenate src/styles/*.css into styles.css.
  * obsidian stays external (the host provides it); everything else is bundled.
  */
 const path = require('path');
+const fs = require('fs');
 const esbuild = require('esbuild');
 
 const ROOT = path.resolve(__dirname, '..');
 const prod = process.argv.includes('--prod');
+const STYLE_ORDER = ['base.css', 'panel-add.css', 'report-add.css'];
 
-async function main() {
-  const result = await esbuild.build({
+async function buildScript() {
+  await esbuild.build({
     entryPoints: [path.join(ROOT, 'src', 'main.js')],
     bundle: true,
     external: ['obsidian'],
@@ -22,13 +25,26 @@ async function main() {
     minify: prod,
     legalComments: 'none',
     banner: { js: '/* OpenFlow - local-first knowledge work system. Built from src/. */' },
-    logLevel: 'info',
+    logLevel: 'warning',
   });
-  if (result.errors.length) process.exit(1);
-  console.log('built main.js');
+  console.log(`built main.js${prod ? ' (minified)' : ''}`);
 }
 
-main().catch((err) => {
+function buildStyles() {
+  const dir = path.join(ROOT, 'src', 'styles');
+  const parts = [];
+  for (const name of STYLE_ORDER) {
+    const file = path.join(dir, name);
+    if (fs.existsSync(file)) parts.push(`/* ===== ${name} ===== */\n` + fs.readFileSync(file, 'utf8'));
+  }
+  fs.writeFileSync(path.join(ROOT, 'styles.css'), parts.join('\n\n'));
+  console.log(`built styles.css (${STYLE_ORDER.join(' + ')})`);
+}
+
+(async () => {
+  await buildScript();
+  buildStyles();
+})().catch((err) => {
   console.error(err);
   process.exit(1);
 });

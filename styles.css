@@ -1,3 +1,4 @@
+/* ===== base.css ===== */
 /* Host-adaptive, scoped OpenFlow design system. */
 .flow-panel,.flow-modal { --flow-accent:#86c5a8; --flow-bg:var(--background-primary,#fff); --flow-soft:var(--background-secondary,#f5f5f7); --flow-text:var(--text-normal,#242629); --flow-muted:var(--text-muted,#8a8a94); --flow-border:var(--background-modifier-border,#e8e8ec); --flow-tint:color-mix(in srgb,var(--flow-accent) 15%,var(--flow-bg)); --flow-danger:var(--text-error,#c0504d); color:var(--flow-text); font-family:var(--font-interface); font-size:13px; }
 .flow-panel { padding:0!important; overflow:auto; container-type:inline-size; background:var(--flow-bg); }
@@ -125,3 +126,11 @@ textarea.flow-input { min-height:130px; resize:vertical; line-height:1.7; }
 @container (min-width:600px) { .flow-panel-body { padding:24px; } .flow-capture-layout { grid-template-columns:minmax(210px,.85fr) minmax(260px,1.3fr); align-items:start; gap:28px; } .flow-capture-compose { position:sticky; top:74px; } .flow-action-grid { gap:14px; } .flow-action-grid .flow-action-card { min-height:108px; } .flow-habit-layout { grid-template-columns:minmax(0,1fr) minmax(220px,.8fr); } .flow-habit-month { display:block; } .flow-habit-month .flow-calendar { margin-top:0; } .flow-tabs { padding-left:20px; padding-right:20px; } }
 @media (prefers-reduced-motion:reduce) { .flow-btn { transition:none; } }
 @media (max-width:360px) { .flow-panel-body { padding:14px 10px; } .flow-tabs .flow-btn { font-size:12px; } .flow-action-grid { gap:7px; } .flow-action-grid .flow-action-card { font-size:11px; } .flow-datebar { gap:2px; } .flow-datebar .flow-btn { padding:4px 5px; } }
+
+
+/* ===== panel-add.css ===== */
+/* Panel enhancements (owned by panel-ui teammate). Appended after base.css. */
+
+
+/* ===== report-add.css ===== */
+/* Report & settings enhancements (owned by report-ui teammate). Appended after base.css. */
