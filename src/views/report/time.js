@@ -282,6 +282,67 @@ function hoursStats(ctx) {
     recentCard);
 }
 
+function lifeCurve(ctx) {
+  const now = ctx.now;
+  const birthday = ctx.settings && ctx.settings.birthday ? new Date(ctx.settings.birthday + 'T12:00:00') : null;
+  const lifeExpectancy = Number(ctx.settings && ctx.settings.lifeExpectancy) || 90;
+  const age = birthday ? Math.floor((now - birthday) / (365.25 * 86400000)) : 0;
+  const calendarPct = birthday ? Math.min(1, (now - birthday) / (lifeExpectancy * 365.25 * 86400000)) : 0;
+  const perceptionPct = birthday ? Math.min(1, Math.log(age + 1) / Math.log(lifeExpectancy + 1)) : 0;
+  const pct = v => Math.round(v * 100);
+  const W = 304, H = 204, padL = 38, padR = 20, padT = 12, padB = 32;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const xOf = pctValue => padL + pctValue * plotW;
+  const yOf = pctValue => padT + plotH - pctValue * plotH;
+  const curvePts = [];
+  for (let i = 0; i <= 100; i++) {
+    const a = (i / 100) * lifeExpectancy;
+    curvePts.push([xOf(i / 100), yOf(Math.log(a + 1) / Math.log(lifeExpectancy + 1))]);
+  }
+  const curveD = curvePts.map((p, i) => (i === 0 ? `M ${p[0].toFixed(1)} ${p[1].toFixed(1)}` : `L ${p[0].toFixed(1)} ${p[1].toFixed(1)}`)).join(' ');
+  const nowX = xOf(calendarPct);
+  const curveBlock = h('section', { class: 'flow-card is-section flow-core-report-section flow-dash-card flow-life-perception-block' },
+    h('h3', { class: 'flow-title-3 flow-core-report-section-title flow-dash-card-title', text: '01 感知曲线' }),
+    h('div', { class: 'flow-dash-card-subtitle', text: '感知进度先陡后缓，虚线是日历进度' }),
+    h('div', { class: 'flow-dash-card-side' }, h('span', { class: 'flow-dash-icon is-help', 'aria-label': '01 感知曲线说明', html: HELP })),
+    svg(`<svg class="flow-life-perception-curve" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="感知进度 ${pct(perceptionPct)}%，日历进度 ${pct(calendarPct)}%">
+      <g><text class="flow-life-perception-tick-label" text-anchor="end" x="${padL - 6}" y="${H - padB + 4}">0</text></g>
+      <g><line class="flow-life-perception-grid" x1="${padL}" x2="${W - padR}" y1="${yOf(0.5)}" y2="${yOf(0.5)}"></line><line class="flow-life-perception-grid" x1="${padL}" x2="${W - padR}" y1="${yOf(1)}" y2="${yOf(1)}"></line></g>
+      <line class="flow-life-perception-calendar-line" x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${padT}" stroke-dasharray="4 4"></line>
+      <path class="flow-life-perception-curve-line" d="${curveD}" fill="none"></path>
+      <line class="flow-life-perception-now-line" x1="${nowX.toFixed(1)}" y1="${padT}" x2="${nowX.toFixed(1)}" y2="${H - padB}"></line>
+      <circle class="flow-life-perception-dot" cx="${nowX.toFixed(1)}" cy="${yOf(perceptionPct).toFixed(1)}" r="4"></circle>
+      <text class="flow-life-perception-axis-label" x="${padL}" y="${H - 8}">0 岁</text>
+      <text class="flow-life-perception-axis-label" x="${W - padR}" y="${H - 8}" text-anchor="end">${lifeExpectancy} 岁</text>
+      <text class="flow-life-perception-svg-label" x="${Math.min(W - padR, nowX + 6).toFixed(1)}" y="${padT + 12}">现在 ${age} 岁</text>
+    </svg>`));
+  const bar = (label, value, isPerception) => h('div', { class: 'flow-life-perception-bar', style: 'margin:10px 0' },
+    h('div', { style: 'display:flex;justify-content:space-between;font-size:12px;color:var(--flow-muted);margin-bottom:4px' },
+      h('span', { text: label }), h('span', { text: pct(value) + '%' })),
+    h('div', { style: 'height:8px;border-radius:4px;background:var(--flow-bar-track,var(--flow-fill));overflow:hidden' },
+      h('div', { style: `height:100%;width:${pct(value)}%;background:${isPerception ? 'var(--flow-accent)' : 'var(--flow-muted)'};border-radius:4px` })));
+  const doubleBlock = h('section', { class: 'flow-card is-section flow-core-report-section flow-dash-card flow-life-perception-block' },
+    h('h3', { class: 'flow-title-3 flow-core-report-section-title flow-dash-card-title', text: '02 双进度条' }),
+    h('div', { class: 'flow-dash-card-subtitle', text: '感知进度 vs 日历进度' }),
+    h('div', { class: 'flow-dash-card-side' }, h('span', { class: 'flow-dash-icon is-help', 'aria-label': '02 双进度条说明', html: HELP })),
+    h('div', { class: 'flow-life-perception-bar-span' },
+      bar('感知', perceptionPct, true),
+      bar('日历', calendarPct, false)));
+  const rulerBlock = h('section', { class: 'flow-card is-section flow-core-report-section flow-dash-card flow-life-perception-block' },
+    h('h3', { class: 'flow-title-3 flow-core-report-section-title flow-dash-card-title', text: '03 感知刻度尺' }),
+    h('div', { class: 'flow-dash-card-subtitle', text: `0 – ${lifeExpectancy} 岁，刻度越往后一年越“短”` }),
+    h('div', { class: 'flow-dash-card-side' }, h('span', { class: 'flow-dash-icon is-help', 'aria-label': '03 感知刻度尺说明', html: HELP })),
+    h('div', { class: 'flow-life-perception-ruler' },
+      [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100].filter(v => v <= lifeExpectancy + 5).map(v => h('div', { class: 'flow-life-perception-ruler-axis' },
+        h('span', { class: 'flow-life-perception-axis-tick', text: String(Math.round(v / 100 * lifeExpectancy)) }))),
+      h('div', { class: 'flow-life-perception-ruler-now-line', style: { left: pct(calendarPct) + '%' } })));
+  const theory = h('div', { class: 'flow-life-perception-theory', text: '为什么越长大越觉得时间过得快？年少时一年占据漫长记忆，往后每一年在人生总长度里的比重不断缩小；日历匀速前行，新鲜体验却越来越稀缺。让日子重新变慢、变厚重的方法，就是把值得记住的片刻留存下来。' });
+  return h('section', { class: 'flow-life-perception-section flow-dash-page' },
+    h('div', { class: 'flow-dash-head' }, h('div', { class: 'flow-dash-card-subtitle', text: `现在 ${age} 岁 · 感知 ${pct(perceptionPct)}% · 日历 ${pct(calendarPct)}%` })),
+    h('div', { class: 'flow-life-perception-content' }, curveBlock, doubleBlock, rulerBlock),
+    theory);
+}
+
 function render(root, ctx) {
   const state = ctx.state || (ctx.state = {});
   const view = state.timeView || '人生余额';
@@ -298,6 +359,7 @@ function render(root, ctx) {
       : view === '倒数纪念' ? countdowns(ctx)
         : view === '字数统计' ? wordsStats(ctx)
           : view === '活跃时段' ? hoursStats(ctx)
+            : view === '人生曲线' ? lifeCurve(ctx)
             : lifeBalance(ctx);
   root.appendChild(body);
 }
