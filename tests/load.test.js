@@ -999,3 +999,44 @@ test('回归：setHabit 与 dailyPath 接受不存在的日历日期', async () 
   const { plugin } = await setup();
   await assert.rejects(plugin.core.setHabit('h1', '2026-13-45', true), /日期|无效/);
 });
+
+// ---------------------------------------------------------------------------
+// 8. 新版 demo 视图：结构、页签持久化
+// ---------------------------------------------------------------------------
+test('新版报表视图：7 个页签，切换与刷新后保持当前页签', async () => {
+  const { plugin } = await setup();
+  const leaf = await plugin.openReport();
+  const host = leaf.view.contentEl;
+  const tabs = [...host.querySelectorAll('.flow-core-report-tab')].map(b => b.getAttribute('data-tab-id'));
+  assert.deepEqual(tabs, ['overview', 'tasks', 'projects', 'notes', 'clippings', 'areas', 'time']);
+  host.querySelector('[data-tab-id="tasks"]').dispatchEvent(new env.window.MouseEvent('click', { bubbles: true }));
+  await env.flush();
+  assert.ok(host.querySelector('.flow-report-tab-panel-tasks'), '切到任务页签');
+  await leaf.view.render();
+  await env.flush();
+  assert.ok(host.querySelector('.flow-report-tab-panel-tasks'), '刷新后仍停在任务页签');
+});
+
+test('新版行动视图：3 个页签且可切换', async () => {
+  const { plugin } = await setup();
+  const leaf = await plugin.openAction();
+  const host = leaf.view.contentEl;
+  const tabs = [...host.querySelectorAll('[data-flow-action-tab]')].map(b => b.getAttribute('data-flow-action-tab'));
+  assert.deepEqual(tabs, ['list', 'calendar', 'reading']);
+  leaf.view._uiState.actionTab = 'calendar';
+  await leaf.view.render();
+  await env.flush();
+  assert.ok(host.textContent.includes('任务规划'), '未来规划页应渲染任务规划');
+});
+
+test('新版面板视图：6 个页签且可切换', async () => {
+  const { plugin } = await setup();
+  const leaf = await plugin.openPanel();
+  const host = leaf.view.contentEl;
+  const tabs = [...host.querySelectorAll('[data-flow-unified-tab]')].map(b => b.getAttribute('data-flow-unified-tab'));
+  assert.deepEqual(tabs, ['dock', 'capture', 'recent', 'creation', 'focus', 'checkin']);
+  leaf.view._uiState.tab = 'checkin';
+  await leaf.view.render();
+  await env.flush();
+  assert.ok(host.textContent.includes('打卡目标'), '打卡页应渲染打卡目标');
+});
