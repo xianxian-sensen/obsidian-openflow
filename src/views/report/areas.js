@@ -1,6 +1,6 @@
 'use strict';
 /* 报表 · 领域（demo：flow-area-dash） */
-const { h, dateCN, fmtNum } = require('../../ui/dom');
+const { h, svg, dateCN, fmtNum } = require('../../ui/dom');
 const vm = require('../../ui/vm');
 const { pieChart } = require('./charts');
 
@@ -85,21 +85,38 @@ function render(root, ctx) {
       h('div', { class: 'flow-area-stack-total', text: String(s.linked) }));
   }
   page.appendChild(stack);
-  // 领域四象限（散点示意）
+  // 领域四象限（横轴：沉淀 = 笔记+剪藏；纵轴：执行 = 任务+项目）
+  const quadWidth = 640, quadHeight = 420, padL = 40, padT = 30, padR = 12, padB = 32;
+  const plotW = quadWidth - padL - padR, plotH = quadHeight - padT - padB;
+  const points = stats.map(x => ({ name: x.name, sed: x.byType.Note + x.byType.Info, exe: x.byType.Task + x.byType.Project, total: x.linked, area: x.area }));
+  const maxSed = Math.max(1, ...points.map(p => p.sed));
+  const maxExe = Math.max(1, ...points.map(p => p.exe));
+  const sedStep = [10, 20, 50, 100, 200, 500, 1000].find(v => v * 3 >= maxSed) || 1000;
+  const exeStep = [10, 20, 50, 100, 200, 500, 1000].find(v => v * 3 >= maxExe) || 1000;
+  const xMax = sedStep * 3, yMax = exeStep * 3;
+  const xScale = sed => padL + (sed / xMax) * plotW;
+  const yScale = exe => padT + plotH - (exe / yMax) * plotH;
+  const dividerX = xScale(xMax / 2), dividerY = yScale(yMax / 2);
+  const hotNames = new Set(points.filter(p => p.sed >= xMax / 2 && p.exe >= yMax / 2).map(p => p.name));
+  const maxDot = Math.max(1, ...points.map(p => p.total));
+  const dots = points.map(p => {
+    const hot = hotNames.has(p.name);
+    const r = 8 + 6 * Math.sqrt(p.total / maxDot);
+    return `<g class="flow-area-quadrant-dot${hot ? ' is-hot' : ''}" role="button" tabindex="0" aria-label="${p.name}：沉淀 ${p.sed}，执行 ${p.exe}"><circle cx="${xScale(p.sed).toFixed(1)}" cy="${yScale(p.exe).toFixed(1)}" r="${r.toFixed(1)}"></circle><text class="flow-area-quadrant-name" x="${xScale(p.sed).toFixed(1)}" y="${(yScale(p.exe) + 3).toFixed(1)}" text-anchor="middle">${p.name.slice(0, 3)}</text></g>`;
+  }).join('');
+  const tick = (x, y, text, anchor) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" class="flow-area-quadrant-tick" text-anchor="${anchor}">${text}</text>`;
+  const xTicks = [0, 1, 2, 3].map(i => tick(xScale(sedStep * i), quadHeight - 16, String(sedStep * i), i === 0 ? 'end' : i === 3 ? 'end' : 'middle')).join('');
+  const yTicks = [0, 1, 2, 3].map(i => tick(padL - 6, yScale(exeStep * i) + 4, String(exeStep * i), 'end')).join('');
   page.appendChild(h('div', { class: 'flow-card is-section flow-core-report-section flow-dash-card flow-area-card flow-area-quadrant-card' },
     h('div', { class: 'flow-core-report-section-title flow-dash-card-title flow-title-3', text: '领域四象限' }),
-    h('div', { class: 'flow-dash-card-subtitle', text: '横轴：沉淀（笔记/剪藏），纵轴：执行（任务/项目）' }),
-    h('div', { class: 'flow-dash-card-side' }, h('span', { class: 'flow-dash-icon is-help', 'aria-label': '领域四象限说明', html: HELP })),
-    h('div', { class: 'flow-area-quadrant-body', style: 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px' },
-      [['沉淀多 / 执行多', (stats) => stats.filter(s => s.byType.Note + s.byType.Info >= 10 && s.byType.Task + s.byType.Project >= 10)],
-        ['沉淀多 / 执行少', s => s.filter(x => x.byType.Note + x.byType.Info >= 10 && x.byType.Task + x.byType.Project < 10)],
-        ['沉淀少 / 执行多', s => s.filter(x => x.byType.Note + x.byType.Info < 10 && x.byType.Task + x.byType.Project >= 10)],
-        ['其他', s => s.filter(x => x.byType.Note + x.byType.Info < 10 && x.byType.Task + x.byType.Project < 10)]].map(([label, fn]) => {
-        const list = fn(stats);
-        return h('div', { class: 'flow-card is-fill is-compact' },
-          h('div', { class: 'flow-dash-muted', text: label }),
-          h('div', { class: 'flow-dash-metric-value is-text', style: 'font-size:var(--flow-font-title)', text: list.map(x => x.name).join('、') || '—' }));
-      }))));
+    h('div', { class: 'flow-dash-card-subtitle' }),
+    h('div', { class: 'flow-dash-card-side' },
+      h('div', { class: 'flow-area-chart-legend', 'aria-hidden': 'true' },
+        h('span', { class: 'flow-dash-muted flow-area-quadrant-legend-item is-hot' }, h('i', { 'aria-hidden': 'true' }), h('span', { text: '沉淀多/执行多' })),
+        h('span', { class: 'flow-dash-muted flow-area-quadrant-legend-item is-rest' }, h('i', { 'aria-hidden': 'true' }), h('span', { text: '其他' }))),
+      h('span', { class: 'flow-dash-icon is-help', 'aria-label': '领域四象限说明', 'aria-description': '横轴代表经验与知识沉淀，纵轴代表行动推进密度。', html: HELP })),
+    h('div', { class: 'flow-area-quadrant-plot', style: 'position:relative' },
+      svg(`<svg class="flow-area-quadrant-chart" viewBox="0 0 ${quadWidth} ${quadHeight}" role="img" aria-label="领域四象限：横轴经验沉淀，纵轴行动执行"><rect class="flow-area-quadrant-frame" x="${padL}" y="${padT}" width="${plotW}" height="${plotH}"></rect><line class="flow-area-quadrant-divider" x1="${dividerX.toFixed(1)}" y1="${padT}" x2="${dividerX.toFixed(1)}" y2="${padT + plotH}"></line><line class="flow-area-quadrant-divider" x1="${padL}" y1="${dividerY.toFixed(1)}" x2="${padL + plotW}" y2="${dividerY.toFixed(1)}"></line>${xTicks}${yTicks}<text x="${padL + plotW}" y="${quadHeight - 4}" class="flow-area-quadrant-axis" text-anchor="end">经验沉淀 →</text><text x="${padL}" y="${padT - 13}" class="flow-area-quadrant-axis">↑ 行动执行</text>${dots}</svg>`))));
   root.appendChild(page);
 }
 
