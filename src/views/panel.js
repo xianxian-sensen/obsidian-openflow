@@ -149,40 +149,97 @@ function openHabitDialog(ctx) {
 // 动作 dock
 // ---------------------------------------------------------------------------
 // 「当前页」组里按当前对象类型置灰不适用的动作（demo 用 .is-inapplicable）
-const OBJECT_ONLY = { complete: ['Task', 'Project', 'Info'], schedule: ['Task', 'Project', 'Info', 'Note'] };
+// 需要「当前文档」才能用的动作；其余动作在任何时候都能点。
+const CURRENT_ONLY = new Set([
+  'set-reminder', 'clear-current-page-reminder', 'complete-flow-object',
+  'set-current-page-start-today', 'set-current-page-today',
+  'insert-relation-note', 'insert-relation-task', 'insert-relation-project', 'insert-relation-area', 'insert-relation-clip', 'insert-relation-recent',
+  'insert-related-projects-base', 'insert-related-tasks-base', 'insert-related-notes-base', 'insert-related-info-base',
+  'insert-field-plan-start', 'insert-field-plan-end', 'insert-field-area', 'clear-current-page-empty-fields', 'create-custom-insert-field',
+  'refresh-current-page', 'copy-current-page-link', 'copy-current-page-path',
+  'fold-current-file-lists', 'unfold-current-file-lists', 'add-current-file-cover', 'add-current-file-time-prefix', 'reveal-file-in-explorer',
+]);
 function isApplicable(ctx, groupId, actionId) {
-  const rule = OBJECT_ONLY[actionId];
-  if (!rule) return true;
-  if (!ctx.current) return false;
-  return rule.includes(ctx.current.type);
+  if (!CURRENT_ONLY.has(actionId)) return true;
+  return !!ctx.current;
 }
 
+/** 把按钮点击接到真实动作上；actions 里没实现的才会退化成提示。 */
 function actionHandler(ctx, id) {
   const a = ctx.actions || {};
-  const current = ctx.current;
-  const openView = (name) => a.openView && a.openView(name);
   const notify = (t) => a.notify && a.notify(t);
+  const current = ctx.current;
+  const run = (fn) => {
+    try {
+      const r = fn();
+      if (r && typeof r.catch === 'function') r.catch(e => notify((e && e.message) || String(e)));
+      return r;
+    } catch (e) {
+      notify((e && e.message) || String(e));
+      return undefined;
+    }
+  };
+  const need = (fn) => (current ? run(fn) : notify('请先打开一篇 Markdown 笔记'));
   switch (id) {
-    case 'open-report': return openView('report');
-    case 'open-action-page': return openView('action');
-    case 'open-core-settings': return a.openSettings && a.openSettings();
-    case 'toggle-appearance': return a.toggleTheme ? a.toggleTheme() : notify('切换明暗主题');
-    case 'close-unified-panel': return a.close && a.close();
-    case 'complete-flow-object': return current ? a.complete && a.complete(current.path) : notify('请先打开任务/项目笔记');
-    case 'set-reminder': return a.schedule ? a.schedule(current && current.path) : notify('排期');
-    case 'pick-theme-color': return a.pickTheme ? a.pickTheme() : notify('主题色');
-    case 'create-task': return a.create && a.create('Task');
-    case 'create-project': return a.create && a.create('Project');
-    case 'create-note': return a.create && a.create('Note');
-    case 'create-area': return a.create && a.create('Area');
-    case 'create-info': return a.create && a.create('Info');
-    case 'create-base': return a.createBase && a.createBase();
-    case 'create-canvas': return a.createCanvas && a.createCanvas();
-    case 'insert-relation-note': case 'insert-relation-task': case 'insert-relation-project': case 'insert-relation-area': case 'insert-relation-clip':
-      return notify('添加关联：' + id.replace('insert-relation-', ''));
-    case 'copy-current-page-link': case 'copy-current-page-path': return notify('已复制');
-    case 'open-today-daily': case 'open-today-note': return a.openToday && a.openToday();
-    default: return notify('动作：' + id);
+    // 全局
+    case 'open-report': return run(() => a.openView && a.openView('report'));
+    case 'open-action-page': return run(() => a.openView && a.openView('action'));
+    case 'open-core-settings': return run(() => a.openSettings && a.openSettings());
+    case 'toggle-appearance': return run(() => a.toggleTheme && a.toggleTheme());
+    case 'pick-theme-color': return run(() => a.pickTheme && a.pickTheme());
+    case 'close-unified-panel': return run(() => a.close && a.close());
+    case 'toggle-file-list': return run(() => a.toggleFileList && a.toggleFileList());
+    case 'toggle-readable-line-length': return run(() => a.toggleReadableLineLength && a.toggleReadableLineLength());
+    case 'toggle-stacked-tabs': return run(() => a.toggleStackedTabs && a.toggleStackedTabs());
+    // 新建
+    case 'create-task': return run(() => a.create && a.create('Task'));
+    case 'create-project': return run(() => a.create && a.create('Project'));
+    case 'create-note': return run(() => a.create && a.create('Note'));
+    case 'create-area': return run(() => a.create && a.create('Area'));
+    case 'create-info': return run(() => a.create && a.create('Info'));
+    case 'create-base': return run(() => a.createBase && a.createBase());
+    case 'create-canvas': return run(() => a.createCanvas && a.createCanvas());
+    case 'create-custom-task-template': return run(() => a.createCustomTemplate('Task'));
+    case 'create-custom-project-template': return run(() => a.createCustomTemplate('Project'));
+    case 'create-custom-note-template': return run(() => a.createCustomTemplate('Note'));
+    case 'template-task': return run(() => a.openTemplate('Task'));
+    case 'template-project': return run(() => a.openTemplate('Project'));
+    case 'template-note': return run(() => a.openTemplate('Note'));
+    // 当前页
+    case 'insert-relation-note': return need(() => a.pickRelation('Note'));
+    case 'insert-relation-task': return need(() => a.pickRelation('Task'));
+    case 'insert-relation-project': return need(() => a.pickRelation('Project'));
+    case 'insert-relation-area': return need(() => a.pickRelation('Area'));
+    case 'insert-relation-clip': return need(() => a.pickRelation('Info'));
+    case 'insert-relation-recent': return need(() => a.pickRecentRelation());
+    case 'set-reminder': return need(() => a.scheduleCurrent());
+    case 'clear-current-page-reminder': return need(() => a.clearCurrentReminder());
+    case 'complete-flow-object':
+      if (!current) return notify('请先打开任务、项目或信息笔记');
+      if (!['Task', 'Project', 'Info'].includes(current.type)) return notify('只有任务、项目、信息可以标记完成');
+      return run(() => a.complete && a.complete(current.path));
+    case 'set-current-page-start-today': return need(() => a.setFieldToday('计划开始'));
+    case 'set-current-page-today': return need(() => a.setFieldToday('计划结束'));
+    case 'insert-related-projects-base': return need(() => a.insertRelatedBase('Project'));
+    case 'insert-related-tasks-base': return need(() => a.insertRelatedBase('Task'));
+    case 'insert-related-notes-base': return need(() => a.insertRelatedBase('Note'));
+    case 'insert-related-info-base': return need(() => a.insertRelatedBase('Info'));
+    case 'insert-field-plan-start': return need(() => a.addEmptyField('计划开始'));
+    case 'insert-field-plan-end': return need(() => a.addEmptyField('计划结束'));
+    case 'insert-field-area': return need(() => a.addEmptyField('关联领域'));
+    case 'clear-current-page-empty-fields': return need(() => a.cleanEmptyFields());
+    case 'create-custom-insert-field': return need(() => a.customField());
+    // 通用
+    case 'refresh-current-page': return need(() => a.refreshCurrent());
+    case 'copy-current-page-link': return need(() => a.copyCurrentLink());
+    case 'copy-current-page-path': return need(() => a.copyCurrentPath());
+    case 'fold-current-file-lists': return need(() => a.foldCurrentFileLists());
+    case 'unfold-current-file-lists': return need(() => a.unfoldCurrentFileLists());
+    case 'add-current-file-cover': return need(() => a.addCover());
+    case 'add-current-file-time-prefix': return need(() => a.addTimePrefix());
+    case 'set-page-line-width': return run(() => a.toggleWide && a.toggleWide());
+    case 'reveal-file-in-explorer': return need(() => a.revealFile());
+    default: return notify('这个动作还没有实现：' + id);
   }
 }
 

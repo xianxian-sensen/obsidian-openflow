@@ -155,7 +155,7 @@ test('onload 注册 3 个视图、11 条命令、3 个侧栏图标与设置页�
   assert.equal(plugin._ribbon.length, 3);
   assert.equal(plugin._settingTabs.length, 1);
   assert.equal(plugin._intervals.length, 1, '插件应注册 1 秒主循环');
-  assert.equal(plugin.manifest.version, '1.1.0');
+  assert.equal(plugin.manifest.version, '1.1.1');
   // 主循环 tick 在无计时器时不抛错
   await plugin.tick();
   await settled();
@@ -1382,4 +1382,105 @@ test('行内待办转任务：六种状态各自建任务文件，日记行改�
 
   const again = await plugin.core.importInlineTasks([path]);
   assert.equal(again.tasks, 0, '再跑一次不应重复建任务');
+});
+
+// ---------------------------------------------------------------------------
+// 面板「动作」页：每个按钮都要真干活，不能只弹提示（1.1.1 修复）
+// ---------------------------------------------------------------------------
+async function openPanelWithTask() {
+  const { app, plugin } = await setup();
+  const task = app.vault.getAbstractFileByPath('任务/写测试.md');
+  await app.workspace.getLeaf(false).openFile(task);
+  await env.flush();
+  const leaf = await plugin.openPanel();
+  await env.flush();
+  return { app, plugin, leaf, task };
+}
+function clickAction(view, id) {
+  const btn = view.contentEl.querySelector('.flow-core-action-dock-command[data-action-id="' + id + '"]');
+  assert.ok(btn, '按钮不存在：' + id);
+  btn.dispatchEvent(new env.window.MouseEvent('click', { bubbles: true }));
+}
+async function closeModals() {
+  const modals = env.obsidian.__mock.openModals;
+  while (modals.length) {
+    const m = modals.pop();
+    try { m.close(); } catch (_) { /* ignore */ }
+  }
+  await env.flush();
+}
+
+test('面板动作页：50 个按钮都接到真实动作，不再只弹提示', async () => {
+  const { app, plugin, leaf } = await openPanelWithTask();
+  const view = leaf.view;
+  const placeholder = [];
+  const tabs = ['常用', '新建', '当前页', '通用'];
+  for (const name of tabs) {
+    const tab = [...view.contentEl.querySelectorAll('.flow-core-action-dock-tab')].find(b => b.textContent.trim() === name);
+    assert.ok(tab, '缺少页签：' + name);
+    tab.dispatchEvent(new env.window.MouseEvent('click', { bubbles: true }));
+    await env.flush();
+    const ids = [...view.contentEl.querySelectorAll('.flow-core-action-dock-command')].map(b => b.getAttribute('data-action-id'));
+    assert.ok(ids.length, '页签没有按钮：' + name);
+    for (const id of ids) {
+      const before = env.notices.length;
+      clickAction(view, id);
+      await env.flush();
+      const fresh = env.notices.slice(before).map(n => n.message);
+      for (const message of fresh) if (/还没有实现|^动作：/.test(message)) placeholder.push(name + '/' + id + ' → ' + message);
+      await closeModals();
+      await env.flush();
+    }
+  }
+  assert.deepEqual(placeholder, [], '仍然只有提示的按钮：' + placeholder.join('; '));
+  assertNoInternalErrors('panel-actions-all');
+});
+
+test('面板动作页：复制路径、设今天、插入 Base、清空空属性、加时间前缀都有真实效果', async () => {
+  const { app, plugin, leaf } = await openPanelWithTask();
+  const view = leaf.view;
+  const gotoGeneral = async () => {
+    const tab = [...view.contentEl.querySelectorAll('.flow-core-action-dock-tab')].find(b => b.textContent.trim() === '通用');
+    tab.dispatchEvent(new env.window.MouseEvent('click', { bubbles: true }));
+    await env.flush();
+  };
+  const gotoPage = async () => {
+    const tab = [...view.contentEl.querySelectorAll('.flow-core-action-dock-tab')].find(b => b.textContent.trim() === '当前页');
+    tab.dispatchEvent(new env.window.MouseEvent('click', { bubbles: true }));
+    await env.flush();
+  };
+
+  await gotoGeneral();
+  env.clipboard.text = null;
+  clickAction(view, 'copy-current-page-path');
+  await env.flush();
+  assert.equal(env.clipboard.text, '任务/写测试.md', '复制路径应写入剪贴板');
+  env.clipboard.text = null;
+  clickAction(view, 'copy-current-page-link');
+  await env.flush();
+  assert.equal(env.clipboard.text, '[[任务/写测试]]', '复制内链应写入剪贴板');
+
+  await gotoPage();
+  clickAction(view, 'set-current-page-start-today');
+  await env.flush();
+  assert.equal(plugin.core.index.get('任务/写测试.md').fm['计划开始'], M.dayKey(), '计划开始应设为今天');
+
+  clickAction(view, 'insert-field-area');
+  await env.flush();
+  assert.equal(plugin.core.index.get('任务/写测试.md').fm['关联领域'], '', '应插入空的关联领域属性');
+  clickAction(view, 'clear-current-page-empty-fields');
+  await env.flush();
+  assert.ok(!('关联领域' in plugin.core.index.get('任务/写测试.md').fm), '清空空属性应删掉空字段');
+
+  clickAction(view, 'insert-related-tasks-base');
+  await env.flush();
+  const taskFile = app.vault.getAbstractFileByPath('任务/写测试.md');
+  const text = await app.vault.read(taskFile);
+  assert.ok(text.includes('```base'), '应把关联 Base 代码块插进正文');
+
+  await gotoGeneral();
+  clickAction(view, 'add-current-file-time-prefix');
+  await env.flush();
+  assert.ok(app.vault.getAbstractFileByPath('任务/' + M.dayKey().replace(/-/g, '') + ' - 写测试.md'), '文件名应加上日期前缀');
+  assertNoInternalErrors('panel-actions-effects');
 });
