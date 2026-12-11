@@ -18,7 +18,7 @@ class FlowReborn extends Plugin{
  guard(fn){return Promise.resolve().then(fn).catch(e=>{console.error('[OpenFlow]',e);this.notify(e.message||String(e));});}
  notify(t){new Notice(t,6500);}
  persist(){this.saving=this.saving.catch(()=>{}).then(()=>super.saveData({settings:this.settings,data:this.data}));return this.saving;}
- saveData(){return this.persist();}saveSettings(){this.applyTheme();return this.persist();}
+ saveData(){return this.persist();}saveSettings(){this.applyTheme();const done=this.persist();if(this.core&&this.core.syncAiContract)this.guard(()=>this.core.syncAiContract());return done;}
  applyTheme(){document.body.style.setProperty('--flow-accent',this.settings.accent);document.body.classList.toggle('flow-wide-editor',!!this.settings.wideEditor);}
  refreshViews(){if(this.refreshTimeout)return;this.refreshTimeout=window.setTimeout(()=>{this.refreshTimeout=null;for(const type of ['openflow-panel','openflow-report','openflow-action'])for(const leaf of this.app.workspace.getLeavesOfType(type))if(leaf.view.render)this.guard(()=>rerenderView(leaf.view));},150);}
  async openFile(f){if(f)await this.app.workspace.getLeaf(false).openFile(f);}

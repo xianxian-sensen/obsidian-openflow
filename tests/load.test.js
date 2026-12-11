@@ -155,7 +155,7 @@ test('onload 注册 3 个视图、9 条命令、3 个侧栏图标与设置页，
   assert.equal(plugin._ribbon.length, 3);
   assert.equal(plugin._settingTabs.length, 1);
   assert.equal(plugin._intervals.length, 1, '插件应注册 1 秒主循环');
-  assert.equal(plugin.manifest.version, '0.1.0');
+  assert.equal(plugin.manifest.version, '1.0.1');
   // 主循环 tick 在无计时器时不抛错
   await plugin.tick();
   await settled();
@@ -465,6 +465,38 @@ test('core.initializeVault 幂等，不重复创建文件', async () => {
   await plugin.core.initializeVault();
   await plugin.core.initializeVault();
   assert.equal(app.vault.getMarkdownFiles().length, before);
+});
+
+test('AI 协作层：初始化写入 AGENTS.md、10 个 SKILL.md 与 contract，且不覆盖用户改动', async () => {
+  const { app, plugin } = await setup();
+  const core = plugin.core;
+  const AI = require('../src/ai-skills.js');
+  assert.ok(app.vault.getAbstractFileByPath(AI.AGENTS_PATH), '应写入 AGENTS.md');
+  for (const skill of AI.SKILLS) {
+    const path = AI.skillPath(skill.name);
+    const file = app.vault.getAbstractFileByPath(path);
+    assert.ok(file, '应写入 ' + path);
+    const text = await app.vault.read(file);
+    assert.match(text, new RegExp('^---\nname: ' + skill.name + '\n'), '前端应带 name: ' + skill.name);
+  }
+  const contract = JSON.parse(await app.vault.read(app.vault.getAbstractFileByPath(AI.CONTRACT_PATH)));
+  assert.equal(contract.titlePrefix, true);
+  assert.equal(contract.dailyFolder, '笔记/Log');
+  assert.deepEqual(contract.statuses, ['Doing', 'Todo', 'Done', 'Waiting', 'Cancel']);
+  assert.ok(contract.routes.some((r) => r.type === 'Task' && r.value === 'Todo' && r.folder === '任务/待处理'));
+  // 用户改过的 skill 不被覆盖
+  const userPath = AI.skillPath('flow-create-task');
+  await app.vault.modify(app.vault.getAbstractFileByPath(userPath), '# 我改过的 skill\n');
+  await core.ensureAiSkills();
+  assert.equal(await app.vault.read(app.vault.getAbstractFileByPath(userPath)), '# 我改过的 skill\n');
+  // contract 归插件所有：设置变了就重写
+  plugin.settings.titlePrefix = false;
+  plugin.settings.dailyFolder = '笔记/日记';
+  await core.syncAiContract();
+  const updated = JSON.parse(await app.vault.read(app.vault.getAbstractFileByPath(AI.CONTRACT_PATH)));
+  assert.equal(updated.titlePrefix, false);
+  assert.equal(updated.dailyFolder, '笔记/日记');
+  assertNoInternalErrors('ai-skills');
 });
 
 test('core.diagnose / exportPoster / periodic / 模板与 Base 可离线运行', async () => {

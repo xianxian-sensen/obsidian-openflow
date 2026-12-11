@@ -130,3 +130,13 @@
 | 指标动画 | 报表指标卡数字 0→目标值滚动（约 0.46s，`prefers-reduced-motion` 时跳过；静态文本始终是最终值） | ✅ |
 | 常用按钮自定义 | 右键/长按「加入常用 / 移出常用 / 恢复默认常用」；桌面拖动排序、拖到「常用」页签即加入；顺序持久化到库 data | ✅ |
 | 已知取舍 | 侧边抽屉外壳由 Obsidian 提供；数字滚动只用于指标卡 | 🟡 |
+
+## 八、AI 协作层（1.0.1）
+
+| 项目 | 状态 | 说明 |
+| --- | --- | --- |
+| `工具/插件/AI/AGENTS.md` | ✅ | 入口：对象模型、属性值域、十个 skill 索引、铁律（不手搬文件/不覆盖正文/破坏性操作先问） |
+| 10 个 `skills/<名字>/SKILL.md` | ✅ | capture-and-route / create-note / create-task / create-project / link-and-operate / periodic-review / process-info / router / system-diagnosis / writing-output，按插件真实路径与属性写规则 |
+| `flow-core-create-contract.json` | ✅ | 标题前缀、日笔记文件夹、对象/状态/笔记类型/内容载体值域、模板路径、当前路由表；设置变更时重写，不手改 |
+| 写入策略 | ✅ | 启动/初始化时补齐缺失文件；已有 `SKILL.md`/`AGENTS.md` 不覆盖；contract 由插件维护 |
+| 与插件关系 | ✅ | 纯库内文本，插件不执行；外部 AI 工具（Codex / Claude Code / Claudian）读取执行 |
