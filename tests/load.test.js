@@ -1554,3 +1554,33 @@ test('河流页签：报表 日/月 切换生效，页签槽自己滚动', async
   assert.equal(slot.classList.contains('flow-unified-panel-surface-shell'), false, '槽不要带 surface-shell（会被 overflow:hidden 裁掉）');
   assertNoInternalErrors('river-panel-report');
 });
+
+test('河流报表「全部」按库里最早的日记算，能看到旧日记的河流', async () => {
+  const { ReportView } = require('../src/views/views.js');
+  const { app, plugin } = await setup();
+  for (const dir of ['日记', '日记/2025', '日记/2025/07']) {
+    if (!app.vault.getAbstractFileByPath(dir)) await app.vault.createFolder(dir);
+  }
+  await app.vault.create('日记/2025/07/2025-07-05.md', [
+    '---',
+    'FLO.W:',
+    '  - Note',
+    '笔记类型: Diary',
+    '---',
+    '',
+    '#### 🌊 河流',
+    '- @9:00-10:30  旧日记里的河流 1h30m',
+    '',
+  ].join('\n'));
+  const view = new ReportView(env.createLeaf(app), plugin);
+  await view.onOpen();
+  view.tab = 'time';
+  view._uiState = { reportTab: 'time', timeView: '河流', reportRange: 0 };
+  await view.render();
+  await env.flush();
+  await env.waitFor(() => view.contentEl.textContent.includes('河流时长'), '河流报表填充');
+  const text = view.contentEl.textContent;
+  assert.ok(text.includes('旧日记里的河流'), '「全部」应把 2025-07 的旧日记也算进来：' + text.slice(0, 200));
+  await view.onClose();
+  assertNoInternalErrors('report-river-all');
+});

@@ -8,7 +8,7 @@
 const { h, dayKey, shortMD } = require('../../../ui/dom');
 const u = require('./helpers');
 
-const MAX_DAYS = 90;
+const MAX_DAYS = 2000;
 
 function statCells(items) {
   return h('div', { class: 'flow-dash-summary has-divider' },
@@ -44,12 +44,32 @@ function render(ctx) {
 
 async function fill(box, ctx, river) {
   const win = u.rangeWindow(ctx, []);
-  if (win.all && win.span > MAX_DAYS) {
-    win.start = u.addDays(win.end, -(MAX_DAYS - 1));
-    win.span = MAX_DAYS;
+  if (win.all) {
+    // 「全部」按库里真实最早的日记算，而不是机械地往回 364 天；
+    // 日记太多时只读最近的 MAX_DAYS 天，避免一次翻整库。
+    let earliest = null;
+    try {
+      const keys = river.diaryDayKeys ? river.diaryDayKeys() : [];
+      if (keys.length) earliest = new Date(keys[0] + 'T00:00:00');
+    } catch (_) { earliest = null; }
+    if (earliest && earliest < win.start) win.start = earliest;
+    if (win.span > MAX_DAYS) {
+      win.start = u.addDays(win.end, -(MAX_DAYS - 1));
+      win.span = MAX_DAYS;
+    }
   }
-  const days = [];
-  for (let i = 0; i < win.span; i++) days.push(dayKey(u.addDays(win.start, i)));
+  // 「全部」时只读库里真实存在的日记日，避免按天穷举几百次空查询
+  let days = null;
+  if (win.all && river.diaryDayKeys) {
+    try {
+      const startKey = dayKey(win.start), endKey = dayKey(win.end);
+      days = river.diaryDayKeys().filter(k => k >= startKey && k <= endKey);
+    } catch (_) { days = null; }
+  }
+  if (!days || !days.length) {
+    days = [];
+    for (let i = 0; i < win.span; i++) days.push(dayKey(u.addDays(win.start, i)));
+  }
 
   const segs = [];
   for (const day of days) {

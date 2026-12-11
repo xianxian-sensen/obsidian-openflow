@@ -575,6 +575,19 @@ class RiverLogPlugin {
     this.refreshPanels();
   }
 
+  /** 库里有日记文件的日期（按 dailyFolder 找文件名里的 YYYY-MM-DD / YYYYMMDD），升序 */
+  diaryDayKeys() {
+    const folder = String(this.settings.dailyFolder || '日记').replace(/^\/+|\/+$/g, '');
+    const out = [];
+    for (const f of this.app.vault.getMarkdownFiles()) {
+      if (folder && !f.path.startsWith(folder + '/')) continue;
+      const base = f.basename;
+      const m = base.match(/(\d{4})-(\d{2})-(\d{2})/) || base.match(/(\d{4})(\d{2})(\d{2})/);
+      if (m) out.push(`${m[1]}-${m[2]}-${m[3]}`);
+    }
+    return out.sort();
+  }
+
   /** 文件版本戳：mtime + size，用来判断缓存与视图要不要刷新 */
   dayStamp(day) {
     const file = this.app.vault.getAbstractFileByPath(this.datePath(day));
