@@ -5,7 +5,7 @@
  * Run: node --test tests/*.test.js
  *
  * Boundary behaviour that turned out to be a real plugin bug is encoded as a
- * `{ todo: true }` test asserting the *correct* behaviour (see REPORT.md).
+ * `` test asserting the *correct* behaviour (see REPORT.md).
  */
 
 const { test } = require('node:test');
@@ -81,7 +81,7 @@ test('localStamp：本地时间 YYYY-MM-DDTHH:mm', () => {
   assert.ok(!Number.isNaN(new Date(M.localStamp()).getTime()));
 });
 
-test('BUG(todo)：dayKey 对非法字符串返回 "NaN-NaN-NaN" 而非报错/回退', { todo: true }, () => {
+test('回归：dayKey 对非法字符串返回 "NaN-NaN-NaN" 而非报错/回退', () => {
   assert.throws(() => M.dayKey('hello'), /NaN|日期|无效/);
 });
 
@@ -315,7 +315,7 @@ test('safeTitle：长度截断到 150', () => {
   assert.equal(M.safeTitle('中'.repeat(160)).length, 150);
 });
 
-test('BUG(todo)：safeTitle 截断可能留下尾部非法点号', { todo: true }, () => {
+test('回归：safeTitle 截断可能留下尾部非法点号', () => {
   const title = M.safeTitle('x'.repeat(149) + '.yy');
   assert.ok(!title.endsWith('.'), '截断后不应以 "." 结尾，实际: ' + JSON.stringify(title.slice(-3)));
 });

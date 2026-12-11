@@ -36,6 +36,7 @@ function card(parent, title, sub, iconName) {
 function stamp(v) { if (!v) return 0; const n = new Date(v).getTime(); return Number.isFinite(n) ? n : 0; }
 function num(v) { const n = Number(v); return Number.isFinite(n) ? n : 0; }
 function done(r) { return /^(Done|Archived|Cancel)$/i.test(r.status || '') || !!r.fm?.['完成时间']; }
+function archived(r) { return /^Archived$/i.test(r.status || ''); }
 function pct(n, d) { return d ? Math.round(n / d * 100) : 0; }
 function fmtNum(n) { const v = num(n); return Number.isInteger(v) ? String(v) : String(Math.round(v * 10) / 10); }
 function fmtMinutes(min) {
@@ -474,7 +475,7 @@ class ReportView extends ItemView {
   renderOverview(root, files) {
     const p = this.p;
     const by = type => files.filter(r => r.type === type);
-    const notes = by('Note'), tasks = by('Task'), projects = by('Project'), infos = by('Info'), areas = by('Area');
+    const notes = by('Note'), tasks = by('Task'), projects = by('Project'), infos = by('Info'), areas = by('Area').filter(r => !archived(r));
     const created = arr => arr.filter(r => this.within(r.created));
     const doneArr = arr => arr.filter(done);
     const overdue = arr => arr.filter(r => !done(r) && overdueDays(r) > 0);
@@ -595,7 +596,7 @@ class ReportView extends ItemView {
   /* ---------------------------------------------------------------- */
   renderArea(root, files) {
     const p = this.p;
-    const areas = files.filter(r => r.type === 'Area');
+    const areas = files.filter(r => r.type === 'Area' && !archived(r));
     const info = areas.map(area => ({ area: area, links: relatedOf(area, files) }));
     const totalLinks = info.reduce((n, x) => n + x.links.length, 0);
     const active = info.filter(x => x.links.length > 0);

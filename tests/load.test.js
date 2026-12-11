@@ -6,7 +6,7 @@
  *
  * These tests drive main.js exactly the way Obsidian would: they construct the
  * plugin with a mock App/Vault/Workspace, call onload(), fire layout-ready, and
- * render all three views.  Known plugin bugs are kept as `{ todo: true }` tests
+ * render all three views.  Known plugin bugs are kept as `` tests
  * (the expected/correct behaviour is asserted, so the TODO output documents the
  * failure) and are listed in tests/REPORT.md.
  */
@@ -924,7 +924,7 @@ test('命令回调与 runAction 各分支可执行（complete/copy-path/copy-lin
 // ---------------------------------------------------------------------------
 // 8. Known real plugin bugs (assert correct behaviour, marked TODO)
 // ---------------------------------------------------------------------------
-test('BUG(todo)：默认 quickActions 中 5 个 id 没有对应的动作卡片，常用页签只渲染 4/9', { todo: true }, async () => {
+test('回归：默认 quickActions 中 5 个 id 没有对应的动作卡片，常用页签只渲染 4/9', async () => {
   const { app, plugin } = await setup();
   await openTaskForViews(app);
   const view = new PanelView(env.createLeaf(app), plugin);
@@ -939,7 +939,7 @@ test('BUG(todo)：默认 quickActions 中 5 个 id 没有对应的动作卡片�
     plugin.settings.quickActions.join(',') + ' / ' + cards.map((c) => c.textContent).join(','));
 });
 
-test('BUG(todo)：自定义路由覆盖默认规则后，位于原默认文件夹的对象无法再自动归位', { todo: true }, async () => {
+test('回归：自定义路由覆盖默认规则后，位于原默认文件夹的对象无法再自动归位', async () => {
   const { app, plugin } = await setup();
   const file = app.vault.getAbstractFileByPath('任务/写测试.md');
   plugin.settings.routes = [{ type: 'Task', field: 'Status', value: 'Doing', folder: '任务/进行中' }];
@@ -947,19 +947,19 @@ test('BUG(todo)：自定义路由覆盖默认规则后，位于原默认文件�
   assert.equal(file.path, '任务/进行中/写测试.md', 'Status=Doing 应归位到自定义规则目录');
 });
 
-test('BUG(todo)：periodic 生成周/月/季/年笔记时忽略 settings.dailyFolder', { todo: true }, async () => {
+test('回归：periodic 生成周/月/季/年笔记时忽略 settings.dailyFolder', async () => {
   const { plugin } = await setup();
   plugin.settings.dailyFolder = '日记';
   const week = await plugin.core.periodic('week');
   assert.ok(week.path.startsWith('日记/'), '周笔记应跟随 dailyFolder，实际: ' + week.path);
 });
 
-test('BUG(todo)：core.capture 只校验日期格式，接受不存在的日历日期', { todo: true }, async () => {
+test('回归：core.capture 只校验日期格式，接受不存在的日历日期', async () => {
   const { plugin } = await setup();
   await assert.rejects(plugin.core.capture('x', '2026-13-45'), /日期无效/);
 });
 
-test('BUG(todo)：面板「关联文档」把任意关联字段都写进 关联笔记', { todo: true }, async () => {
+test('回归：面板「关联文档」把任意关联字段都写进 关联笔记', async () => {
   const { plugin } = await setup();
   const a = await plugin.core.createObject('Task', '关联源');
   const b = await plugin.core.createObject('Task', '关联目标');
@@ -969,7 +969,7 @@ test('BUG(todo)：面板「关联文档」把任意关联字段都写进 关联�
   assert.ok(rec.fm['关联任务'], '选择「关联任务」应写入 关联任务 字段，实际只写了: ' + Object.keys(rec.fm || {}).join(','));
 });
 
-test('BUG(todo)：remindersEnabled 默认未定义，设置页显示未勾选但提醒实际默认启用', { todo: true }, async () => {
+test('回归：remindersEnabled 默认未定义，设置页显示未勾选但提醒实际默认启用', async () => {
   const { plugin } = await setup({ settings: { remindersEnabled: undefined } });
   plugin._settingTabs[0].display();
   const checkbox = plugin._settingTabs[0].containerEl.querySelector('input[aria-label="启用计划提醒"]');
@@ -977,7 +977,7 @@ test('BUG(todo)：remindersEnabled 默认未定义，设置页显示未勾选但
   assert.equal(checkbox.checked, true, '运行时默认启用提醒（!==false），UI 应显示为勾选');
 });
 
-test('BUG(todo)：关闭打卡后「倒数与纪念」分区也被隐藏', { todo: true }, async () => {
+test('回归：关闭打卡后「倒数与纪念」分区也被隐藏', async () => {
   const { app, plugin } = await setup({ settings: { habitsEnabled: false }, data: Object.assign(emptyData(), { countdowns: [{ id: 'cd1', name: '生日', date: today, yearly: false, archived: false }] }) });
   const view = new PanelView(env.createLeaf(app), plugin);
   await view.onOpen();
@@ -987,13 +987,13 @@ test('BUG(todo)：关闭打卡后「倒数与纪念」分区也被隐藏', { tod
   assert.ok(view.contentEl.textContent.includes('倒数与纪念'), '关闭打卡不应影响倒数纪念分区');
 });
 
-test('BUG(todo)：startSprint 不校验负时长/负目标，可创建已结束的冲刺', { todo: true }, async () => {
+test('回归：startSprint 不校验负时长/负目标，可创建已结束的冲刺', async () => {
   const { plugin } = await setup();
   const file = await plugin.core.createObject('Task', '冲刺校验');
   await assert.rejects(plugin.core.startSprint(file.path, -5, -100), /时长|目标|有效/);
 });
 
-test('BUG(todo)：setHabit 与 dailyPath 接受不存在的日历日期', { todo: true }, async () => {
+test('回归：setHabit 与 dailyPath 接受不存在的日历日期', async () => {
   const { plugin } = await setup();
   await assert.rejects(plugin.core.setHabit('h1', '2026-13-45', true), /日期|无效/);
 });

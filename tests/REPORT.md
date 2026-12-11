@@ -1,3 +1,5 @@
+> **2026-12-11 更新**：本报告记录的 11 个已知 bug 已全部修复，对应 `{ todo: true }` 用例已转为普通回归用例（`回归：…`），现在失败会真的让套件变红；下面的「现存 bug」章节保留为历史记录。
+
 # OpenFlow 离线测试台报告（tests/）
 
 > 目标：给 `/root/workspace/openflow`（Obsidian 插件，esbuild 打包为 `main.js`）搭一个不依赖 Obsidian、可重复运行的离线测试台，区分「测试台问题」与「插件真 bug」。

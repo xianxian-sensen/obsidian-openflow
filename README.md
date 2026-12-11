@@ -13,17 +13,22 @@
 
 ## 安装
 
+**手动安装（拿到 zip 就用这个）**
+
+1. 解压 `openflow-0.1.0.zip`，把里面的 `main.js`、`manifest.json`、`styles.css` 放到
+   `<vault>/.obsidian/plugins/openflow/`；
+2. 在 `<vault>/.obsidian/community-plugins.json` 里加入 `"openflow"`（文件不存在就新建：
+   `["openflow"]`）；
+3. 重启 Obsidian，在 `设置 → 第三方插件` 确认 OpenFlow 已启用；手机端从底部工具栏的
+   ☰ 菜单里点「OpenFlow 面板」即可打开。
+
+**从源码部署（开发者）**
+
 ```bash
-scripts/deploy.sh                 # 默认装到 /sdcard/Documents/测试版
-scripts/deploy.sh "/path/to/vault" # 或指定库
+npm install
+scripts/deploy.sh                  # 默认装到 /sdcard/Documents/测试版
+scripts/deploy.sh "/path/to/vault"  # 或指定库
 ```
-
-然后重启 Obsidian（或在命令面板执行 `Reload app without saving`），在
-`设置 → 第三方插件` 里确认 OpenFlow 已启用。
-
-手动安装：把 `main.js`、`manifest.json`、`styles.css` 放进
-`<vault>/.obsidian/plugins/openflow/`，再把 `openflow` 写进
-`<vault>/.obsidian/community-plugins.json`。
 
 ## 功能
 
