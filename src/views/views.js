@@ -54,7 +54,7 @@ async function buildCtx(plugin, view, tab) {
     now: new Date(),
     state: view ? (view._uiState || (view._uiState = {})) : {},
     records,
-    current: (() => { try { const r = p.core.current(); return r ? { path: r.path, name: r.name, type: r.type } : null; } catch (_) { return null; } })(),
+    current: (() => { try { const r = p.core.current(); return r ? { path: r.path, name: r.name, type: r.type, words: r.words || 0 } : null; } catch (_) { return null; } })(),
     app: Object.assign({}, p.data, { captures }),
     settings: p.settings,
     mobile: !!Platform.isMobile,
@@ -85,12 +85,41 @@ async function buildCtx(plugin, view, tab) {
       createBase() { return p.guard(() => p.core.createBase()); },
       createCanvas() { return p.guard(() => p.core.createCanvas()); },
       openToday() { return p.guard(async () => p.openFile(await p.core.periodic('day'))); },
+      openDay(key) { return p.guard(async () => p.openFile(await p.core.periodic('day', new Date(String(key) + 'T12:00:00')))); },
+      openPeriodic(kind, date) { const d = date instanceof Date ? date : new Date(); return p.guard(async () => p.openFile(await p.core.periodic(kind, d))); },
+      openReportTime(sub) {
+        return Promise.resolve(p.openReport('time')).then(leaf => {
+          if (leaf && leaf.view) {
+            const st = leaf.view._uiState || (leaf.view._uiState = {});
+            st.reportTab = 'time';
+            st.timeView = sub;
+            if (leaf.view.render) return leaf.view.render();
+          }
+          return null;
+        });
+      },
       setHabit(id, date, checked) { return p.guard(() => p.core.setHabit(id, date, checked)); },
       focusStart() { return p.guard(() => p.core.startFocus(p.core.current()?.path)); },
       focusToggle() { const t = p.data.timer; return p.guard(() => t && t.status === 'running' ? p.core.pauseFocus() : p.core.resumeFocus()); },
       focusFinish() { return p.guard(() => p.core.finishFocus('completed')); },
       popout(kind) { return p.popout(kind); },
       addDraft(path, text) { return p.guard(() => p.core.addDraft(path, text)); },
+      setGoal(path, words) {
+        const n = Number(words);
+        if (!Number.isFinite(n) || n < 100) { p.notify('目标字数不能小于 100'); return Promise.resolve(); }
+        p.data.goals = p.data.goals || {};
+        const prev = p.data.goals[path] || {};
+        p.data.goals[path] = { ...prev, words: n, setAt: prev.setAt || Date.now(), updatedAt: Date.now() };
+        return p.guard(() => p.saveData()).then(() => rerenderView(view));
+      },
+      startSprint(minutes, target) {
+        const path = p.core.current() && p.core.current().path;
+        if (!path) { p.notify('请先打开一篇 Markdown 文档'); return Promise.resolve(); }
+        return p.guard(() => p.core.startSprint(path, minutes, target)).then(() => rerenderView(view));
+      },
+      stopSprint() { return p.guard(() => p.core.stopSprint()).then(() => rerenderView(view)); },
+      editGoal(path, words) { new WritingGoalModal(p, path, words).open(); },
+      editSprint() { new SprintModal(p).open(); },
       deleteDraft(id) { p.data.drafts = (p.data.drafts || []).filter(d => d.id !== id); return p.guard(() => p.saveData()).then(() => ctx.rerender && ctx.rerender()); },
       close() { try { if (view && view.leaf) view.leaf.detach(); } catch (_) { /* ignore */ } },
       openSettings() { p.openSettings(); },
@@ -152,6 +181,90 @@ class QuickCreateModal extends Modal {
       await this.p.guard(() => this.p.core.createObject(this.type, value.trim()));
       this.close();
     })).addButton(b => b.setButtonText('取消').onClick(() => this.close()));
+  }
+  onClose() { this.contentEl.empty(); }
+}
+
+class WritingGoalModal extends Modal {
+  constructor(plugin, path, words) {
+    super(plugin.app);
+    this.p = plugin;
+    this.path = path || '';
+    this.words = Number(words) || 0;
+  }
+  onOpen() {
+    const { contentEl } = this;
+    contentEl.addClass('openflow-goal-modal');
+    contentEl.createEl('h3', { text: '编辑字数目标' });
+    contentEl.createEl('p', { text: '目标只影响这个面板的进度显示，不会写入笔记。', cls: 'openflow-theme-hint' });
+    const preset = (this.p.data.goals && this.p.data.goals[this.path] && this.p.data.goals[this.path].words) || 2000;
+    let value = String(preset);
+    const input = contentEl.createEl('input', { cls: 'flow-input', attr: { type: 'number', min: '100', step: '100', 'aria-label': '目标字数' } });
+    input.value = value;
+    const presetRow = contentEl.createDiv({ cls: 'openflow-goal-presets' });
+    for (const n of [500, 1000, 1500, 2000, 3000]) {
+      const b = presetRow.createEl('button', { text: n + ' 字', cls: 'flow-core-button-neutral flow-core-button-compact' });
+      b.setAttribute('type', 'button');
+      b.onclick = () => { value = String(n); input.value = value; };
+    }
+    const actions = contentEl.createDiv({ cls: 'sim-dialog-actions openflow-goal-actions' });
+    const save = actions.createEl('button', { text: '保存目标', cls: 'mod-cta' });
+    save.setAttribute('type', 'button');
+    save.onclick = async () => {
+      const n = Number(input.value);
+      if (!Number.isFinite(n) || n < 100) { this.p.notify('请输入不小于 100 的目标字数'); return; }
+      await this.p.guard(() => this.p.data.goals && 0);
+      this.p.data.goals = this.p.data.goals || {};
+      const prev = this.p.data.goals[this.path] || {};
+      this.p.data.goals[this.path] = { ...prev, words: n, setAt: prev.setAt || Date.now(), updatedAt: Date.now() };
+      await this.p.guard(() => this.p.saveData());
+      this.p.refreshViews();
+      this.p.notify('字数目标已调整为 ' + n + ' 字');
+      this.close();
+    };
+    const cancel = actions.createEl('button', { text: '取消' });
+    cancel.setAttribute('type', 'button');
+    cancel.onclick = () => this.close();
+    try { input.focus(); } catch (_) {}
+  }
+  onClose() { this.contentEl.empty(); }
+}
+
+class SprintModal extends Modal {
+  constructor(plugin) {
+    super(plugin.app);
+    this.p = plugin;
+  }
+  onOpen() {
+    const { contentEl } = this;
+    contentEl.addClass('openflow-goal-modal');
+    contentEl.createEl('h3', { text: '开始写作冲刺' });
+    contentEl.createEl('p', { text: '冲刺按当前文档的净增字数计算。', cls: 'openflow-theme-hint' });
+    let minutes = String(this.p.settings.focusMinutes || 25);
+    let target = '500';
+    const row = contentEl.createDiv({ cls: 'openflow-goal-fields' });
+    const minuteInput = row.createEl('input', { cls: 'flow-input', attr: { type: 'number', min: '1', max: '720', 'aria-label': '冲刺时长（分钟）' } });
+    minuteInput.value = minutes;
+    minuteInput.oninput = () => { minutes = minuteInput.value; };
+    const targetInput = row.createEl('input', { cls: 'flow-input', attr: { type: 'number', min: '1', 'aria-label': '目标字数' } });
+    targetInput.value = target;
+    targetInput.oninput = () => { target = targetInput.value; };
+    const presetRow = contentEl.createDiv({ cls: 'openflow-goal-presets' });
+    for (const [m, t] of [[15, 300], [25, 500], [45, 1000]]) {
+      const b = presetRow.createEl('button', { text: `${m} 分钟 · ${t} 字`, cls: 'flow-core-button-neutral flow-core-button-compact' });
+      b.setAttribute('type', 'button');
+      b.onclick = () => { minutes = String(m); target = String(t); minuteInput.value = minutes; targetInput.value = target; };
+    }
+    const actions = contentEl.createDiv({ cls: 'sim-dialog-actions openflow-goal-actions' });
+    const start = actions.createEl('button', { text: '开始冲刺', cls: 'mod-cta' });
+    start.setAttribute('type', 'button');
+    start.onclick = async () => {
+      try { await this.p.guard(() => this.p.core.startSprint(this.p.core.current() && this.p.core.current().path, Number(minutes), Number(target))); this.close(); }
+      catch (err) { this.p.notify((err && err.message) || '无法开始冲刺'); }
+    };
+    const cancel = actions.createEl('button', { text: '取消' });
+    cancel.setAttribute('type', 'button');
+    cancel.onclick = () => this.close();
   }
   onClose() { this.contentEl.empty(); }
 }

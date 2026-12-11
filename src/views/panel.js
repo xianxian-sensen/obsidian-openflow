@@ -27,6 +27,7 @@ const SLOT_CLASS = {
 };
 const ICON = {
   chevronDown: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg>',
+  chevronUp: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"></path></svg>',
   chevronLeft: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"></path></svg>',
   chevronRight: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"></path></svg>',
   refresh: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"></path><path d="M21 4v6h-6"></path></svg>',
@@ -112,8 +113,9 @@ function actionDock(ctx) {
 // ---------------------------------------------------------------------------
 // 速记 capture
 // ---------------------------------------------------------------------------
-function monthGrid(date) {
+function monthGrid(date, opts = {}) {
   // 6 行 × 7 天（周一开始）；紧凑模式只保留所选日期所在周和上一周（is-off-window 由 CSS 隐藏）
+  const { hasNote = () => false, onOpenWeek = null, onOpenDay = null } = opts;
   const first = new Date(date.getFullYear(), date.getMonth(), 1);
   const start = new Date(first);
   start.setDate(first.getDate() - ((first.getDay() + 6) % 7));
@@ -132,17 +134,27 @@ function monthGrid(date) {
       const firstThu = new Date(t.getFullYear(), 0, 4);
       return Math.round(((t - firstThu) / 86400000 - 3 + ((firstThu.getDay() + 6) % 7)) / 7) + 1;
     })();
-    cells.push(h('button', { class: ['flow-quick-capture-calendar-week-number', offWindow ? 'is-off-window' : ''], type: 'button', text: String(weekNo) }));
+    cells.push(h('button', {
+      class: ['flow-quick-capture-calendar-week-number', offWindow ? 'is-off-window' : ''], type: 'button', text: String(weekNo),
+      'aria-label': `打开第 ${weekNo} 周的周笔记`,
+      onClick: () => onOpenWeek && onOpenWeek(weekStart),
+    }));
     for (let d = 0; d < 7; d++) {
       const day = new Date(weekStart);
       day.setDate(weekStart.getDate() + d);
       const outside = day.getMonth() !== date.getMonth();
       const cls = ['flow-quick-capture-calendar-day'];
+      const key = dayKey(day);
       if (outside) cls.push('is-outside-month');
-      if (dayKey(day) === dayKey(new Date())) cls.push('is-today');
+      if (key === dayKey(new Date())) cls.push('is-today');
       if (offWindow) cls.push('is-off-window');
-      cells.push(h('button', { class: cls.join(' '), type: 'button' },
-        h('span', { class: 'flow-quick-capture-calendar-day-number', text: String(day.getDate()) })));
+      if (hasNote(key)) cls.push('has-note');
+      cells.push(h('button', {
+        class: cls.join(' '), type: 'button', 'aria-label': `打开 ${key} 日笔记`,
+        onClick: () => onOpenDay && onOpenDay(key),
+      },
+        h('span', { class: 'flow-quick-capture-calendar-day-number', text: String(day.getDate()) }),
+        hasNote(key) ? h('span', { class: 'flow-quick-capture-calendar-note-marker', 'aria-hidden': 'true' }) : null));
     }
   }
   return cells;
@@ -150,30 +162,50 @@ function monthGrid(date) {
 
 function capturePanel(ctx) {
   const state = ctx.state || (ctx.state = {});
-  const selected = state.captureDate ? new Date(state.captureDate + 'T12:00:00') : new Date(ctx.now);
+  const monthOffset = state.captureMonthOffset || 0;
+  const todayDate = new Date(ctx.now);
+  const displayMonth = new Date(todayDate.getFullYear(), todayDate.getMonth() + monthOffset, 1);
+  const selected = state.captureDate ? new Date(state.captureDate + 'T12:00:00') : todayDate;
   const selectedKey = dayKey(selected);
   const captures = (ctx.app.captures || []).filter(c => c.date === selectedKey);
-  const heading = `${selected.getMonth() + 1}月${selected.getDate()}日`;
+  const heading = monthOffset === 0
+    ? `${selected.getMonth() + 1}月${selected.getDate()}日`
+    : `${displayMonth.getFullYear()} 年 ${displayMonth.getMonth() + 1} 月`;
+  const collapsed = state.captureCalendarCollapsed === true;
+  const shiftMonth = n => { state.captureMonthOffset = monthOffset + n; if (ctx.rerender) ctx.rerender(); };
   const controls = h('div', { class: 'flow-quick-capture-calendar-controls' },
-    h('button', { class: 'flow-quick-capture-calendar-today flow-core-text-button', type: 'button', text: '今天', onClick: () => { state.captureDate = dayKey(new Date()); if (ctx.rerender) ctx.rerender(); } }),
-    btnIcon(ICON.refresh, 'flow-quick-capture-calendar-refresh flow-core-icon-button', '刷新', () => ctx.rerender && ctx.rerender()),
-    btnIcon(ICON.chevronLeft, 'flow-quick-capture-calendar-nav flow-core-icon-button', '上一天', () => { const d = new Date(selected); d.setDate(d.getDate() - 1); state.captureDate = dayKey(d); if (ctx.rerender) ctx.rerender(); }),
-    btnIcon(ICON.chevronRight, 'flow-quick-capture-calendar-nav flow-core-icon-button', '下一天', () => { const d = new Date(selected); d.setDate(d.getDate() + 1); state.captureDate = dayKey(d); if (ctx.rerender) ctx.rerender(); }));
+    h('button', {
+      class: 'flow-quick-capture-calendar-today flow-core-text-button', type: 'button', text: '今天', 'aria-label': '回到今天所在月份',
+      onClick: () => { state.captureMonthOffset = 0; state.captureDate = dayKey(new Date()); if (ctx.rerender) ctx.rerender(); },
+    }),
+    btnIcon(ICON.refresh, 'flow-quick-capture-calendar-refresh flow-core-icon-button', '刷新日历状态', () => ctx.rerender && ctx.rerender()),
+    btnIcon(ICON.chevronLeft, 'flow-quick-capture-calendar-nav flow-core-icon-button', '上个月', () => shiftMonth(-1)),
+    btnIcon(ICON.chevronRight, 'flow-quick-capture-calendar-nav flow-core-icon-button', '下个月', () => shiftMonth(1)),
+    btnIcon(collapsed ? ICON.chevronDown : ICON.chevronUp, 'flow-quick-capture-calendar-nav flow-quick-capture-calendar-collapse flow-core-icon-button', collapsed ? '展开日历' : '收起日历', () => { state.captureCalendarCollapsed = !collapsed; if (ctx.rerender) ctx.rerender(); }));
   const header = h('div', { class: 'flow-quick-capture-calendar-header' },
     h('div', { class: 'flow-quick-capture-calendar-heading flow-title-1', text: heading }), controls);
   const frozen = h('div', { class: 'flow-quick-capture-frozen-host' }, h('div', { class: 'flow-quick-capture-frozen-calendar' }, header));
 
+  const isoWeek = Math.ceil((((selected - new Date(selected.getFullYear(), 0, 1)) / 86400000) + new Date(selected.getFullYear(), 0, 1).getDay() + 1) / 7);
+  const openPeriodic = (kind, date) => ctx.actions && ctx.actions.openPeriodic && ctx.actions.openPeriodic(kind, date);
   const subrow = h('div', { class: 'flow-quick-capture-calendar-subrow' },
-    h('button', { class: 'flow-quick-capture-calendar-entry is-year', type: 'button' }, h('span', { class: 'flow-quick-capture-calendar-entry-label', text: String(selected.getFullYear()) })),
-    h('button', { class: 'flow-quick-capture-calendar-entry is-quarter', type: 'button' }, h('span', { class: 'flow-quick-capture-calendar-entry-label', text: 'Q' + (Math.floor(selected.getMonth() / 3) + 1) })),
-    h('button', { class: 'flow-quick-capture-calendar-entry is-month', type: 'button' }, h('span', { class: 'flow-quick-capture-calendar-entry-label', text: (selected.getMonth() + 1) + '月' })),
-    h('button', { class: 'flow-quick-capture-calendar-entry is-week', type: 'button' }, h('span', { class: 'flow-quick-capture-calendar-entry-label', text: '第 ' + Math.ceil((((selected - new Date(selected.getFullYear(), 0, 1)) / 86400000) + new Date(selected.getFullYear(), 0, 1).getDay() + 1) / 7) + ' 周' })));
+    h('button', { class: 'flow-quick-capture-calendar-entry is-year', type: 'button', 'aria-label': `打开${selected.getFullYear()}年的年笔记`, onClick: () => openPeriodic('year', selected) }, h('span', { class: 'flow-quick-capture-calendar-entry-label', text: String(selected.getFullYear()) })),
+    h('button', { class: 'flow-quick-capture-calendar-entry is-quarter', type: 'button', 'aria-label': `打开${selected.getFullYear()}年Q${Math.floor(selected.getMonth() / 3) + 1}的季笔记`, onClick: () => openPeriodic('quarter', selected) }, h('span', { class: 'flow-quick-capture-calendar-entry-label', text: 'Q' + (Math.floor(selected.getMonth() / 3) + 1) })),
+    h('button', { class: 'flow-quick-capture-calendar-entry is-month', type: 'button', 'aria-label': `打开${selected.getFullYear()}年${selected.getMonth() + 1}月的月笔记`, onClick: () => openPeriodic('month', selected) }, h('span', { class: 'flow-quick-capture-calendar-entry-label', text: (selected.getMonth() + 1) + '月' })),
+    h('button', { class: 'flow-quick-capture-calendar-entry is-week', type: 'button', 'aria-label': `打开第 ${isoWeek} 周的周笔记`, onClick: () => openPeriodic('week', selected) }, h('span', { class: 'flow-quick-capture-calendar-entry-label', text: '第 ' + isoWeek + ' 周' })));
   const weekdays = ['一', '二', '三', '四', '五', '六', '日'];
+  const dailyFolder = (ctx.settings && ctx.settings.dailyFolder) || '';
+  const hasNote = key => (ctx.records || []).some(r => r.path && r.path.includes(key.replace(/-/g, '')) && (!dailyFolder || r.path.startsWith(dailyFolder)));
   const grid = h('div', { class: 'flow-quick-capture-calendar-grid' },
     h('div', { class: 'flow-quick-capture-calendar-corner', text: '周' }),
     weekdays.map(w => h('div', { class: 'flow-quick-capture-calendar-weekday', text: w })),
-    monthGrid(selected));
-  const calCard = h('div', { class: 'flow-quick-capture-calendar flow-card is-frame' }, header, subrow, grid);
+    monthGrid(displayMonth, {
+      hasNote,
+      onOpenWeek: d => openPeriodic('week', d),
+      onOpenDay: key => ctx.actions && ctx.actions.openDay && ctx.actions.openDay(key),
+    }));
+  const calCard = h('div', { class: 'flow-quick-capture-calendar flow-card is-frame' + (collapsed ? ' is-collapsed' : '') }, header,
+    collapsed ? null : subrow, collapsed ? null : grid);
 
   // 近 12 周热力
   const heatDays = [];
@@ -204,21 +236,39 @@ function capturePanel(ctx) {
     if (ctx.actions && ctx.actions.capture) return Promise.resolve(ctx.actions.capture(text)).then(() => ctx.rerender && ctx.rerender());
   };
   input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); } });
+  const expandInput = () => {
+    input.classList.add('is-expanded');
+    input.style.height = '120px';
+    try { input.focus(); } catch (_) {}
+  };
+  const insertNewline = () => {
+    const start = typeof input.selectionStart === 'number' ? input.selectionStart : input.value.length;
+    const end = typeof input.selectionEnd === 'number' ? input.selectionEnd : input.value.length;
+    input.value = input.value.slice(0, start) + '\n' + input.value.slice(end);
+    try { input.selectionStart = input.selectionEnd = start + 1; input.focus(); } catch (_) {}
+  };
   const composer = h('div', { class: 'flow-quick-capture-composer' }, input,
-    h('button', { class: 'flow-quick-capture-input-expand', type: 'button', 'aria-label': '展开速记输入框', title: '展开速记输入框', html: ICON.expand }),
-    h('div', { class: 'flow-quick-capture-input-hint' }, '⏎ 记录 · ', h('button', { class: 'flow-quick-capture-newline flow-core-text-button', type: 'button', 'aria-label': '插入换行', text: '⇧⏎ 换行' })),
+    h('button', { class: 'flow-quick-capture-input-expand', type: 'button', 'aria-label': '展开速记输入框', title: '展开速记输入框', html: ICON.expand, onClick: expandInput }),
+    h('div', { class: 'flow-quick-capture-input-hint' }, '⏎ 记录 · ', h('button', { class: 'flow-quick-capture-newline flow-core-text-button', type: 'button', 'aria-label': '插入换行', text: '⇧⏎ 换行', onClick: insertNewline })),
     h('div', { class: 'flow-quick-capture-input-actions' },
       btnIcon(ICON.popout, 'flow-quick-capture-icon-button flow-quick-capture-popout-button flow-core-icon-button', '弹出速记小窗', () => ctx.actions && ctx.actions.popout && ctx.actions.popout('capture')),
       btnIcon(ICON.calendar, 'flow-quick-capture-icon-button flow-core-icon-button', '打开今日日笔记', () => ctx.actions && ctx.actions.openToday && ctx.actions.openToday()),
       btnIcon(ICON.send, 'flow-quick-capture-icon-button flow-quick-capture-submit flow-core-icon-button', '提交快速捕捉', submit)));
 
   // 列表
+  const collapsedGroups = state.captureCollapsedGroups || (state.captureCollapsedGroups = {});
+  const allGroups = [...new Set((ctx.app.captures || []).map(c => c.date))];
+  const allCollapsed = allGroups.length > 0 && allGroups.every(d => collapsedGroups[d]);
+  const setAllCollapsed = value => {
+    for (const d of allGroups) collapsedGroups[d] = value;
+    if (ctx.rerender) ctx.rerender();
+  };
   const list = h('div', { class: 'flow-quick-capture-list' });
   list.appendChild(h('div', { class: 'flow-quick-capture-list-status' },
     h('div', { class: 'flow-quick-capture-timeline-status', text: `今天 · ${(ctx.app.captures || []).filter(c => c.date === dayKey(new Date())).length} 条` }),
     h('div', { class: 'flow-quick-capture-timeline-actions' },
       btnIcon(ICON.random, 'flow-quick-capture-timeline-random flow-core-icon-button', '随机浏览', () => ctx.actions && ctx.actions.notify && ctx.actions.notify('随机浏览历史速记')),
-      btnIcon(ICON.collapseAll, 'flow-quick-capture-timeline-collapse-all flow-core-icon-button', '折叠全部', () => {}),
+      btnIcon(ICON.collapseAll, 'flow-quick-capture-timeline-collapse-all flow-core-icon-button', allCollapsed ? '展开全部' : '折叠全部', () => setAllCollapsed(!allCollapsed)),
       btnIcon(ICON.refresh, 'flow-quick-capture-timeline-refresh flow-core-icon-button', '刷新', () => ctx.rerender && ctx.rerender()))));
   const groups = new Map();
   for (const c of (ctx.app.captures || []).slice(0, 200)) {
@@ -230,13 +280,17 @@ function capturePanel(ctx) {
     const d = new Date(date + 'T12:00:00');
     const diff = vm.daysBetween(d, new Date());
     const label = date === today ? '今天' : diff === 1 ? '昨天' : diff <= 7 ? `${diff} 天前` : date;
-    const grp = h('div', { class: ['flow-quick-capture-timeline-group', date === today ? 'is-today' : ''], 'data-flow-capture-date': date },
-      h('button', { class: 'flow-quick-capture-timeline-date flow-quick-capture-timeline-date-toggle', type: 'button', 'aria-expanded': 'true' },
+    const groupCollapsed = collapsedGroups[date] === true;
+    const grp = h('div', { class: ['flow-quick-capture-timeline-group', date === today ? 'is-today' : '', groupCollapsed ? 'is-collapsed' : ''], 'data-flow-capture-date': date },
+      h('button', {
+        class: 'flow-quick-capture-timeline-date flow-quick-capture-timeline-date-toggle', type: 'button', 'aria-expanded': groupCollapsed ? 'false' : 'true',
+        onClick: () => { collapsedGroups[date] = !groupCollapsed; if (ctx.rerender) ctx.rerender(); },
+      },
         h('div', { class: 'flow-quick-capture-timeline-date-main-wrap' },
           h('span', { class: 'flow-quick-capture-timeline-date-icon', html: ICON.chevronDown }),
           h('div', { class: 'flow-quick-capture-timeline-date-main', text: `${label} ${date}` })),
         h('div', { class: 'flow-quick-capture-timeline-date-meta', text: `周${weekdayCN(d)} · ${items.length} 条` })));
-    for (const c of items) {
+    if (!groupCollapsed) for (const c of items) {
       grp.appendChild(h('div', { class: 'flow-quick-capture-card', 'data-flow-capture-id': c.id },
         h('div', { class: 'flow-quick-capture-card-meta' },
           h('div', { class: 'flow-quick-capture-card-time', text: c.time }),
@@ -245,7 +299,17 @@ function capturePanel(ctx) {
             h('button', { class: 'flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button', type: 'button', 'aria-label': '复制', text: '复制', onClick: () => { try { navigator.clipboard.writeText(c.text); } catch (_) {} } }),
             h('button', { class: 'flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-danger', type: 'button', 'aria-label': '删除', text: '删除', onClick: () => ctx.actions && ctx.actions.deleteCapture && ctx.actions.deleteCapture(c) }))),
         h('div', { class: 'flow-quick-capture-card-bubble flow-quick-capture-card-content' },
-          h('button', { class: 'flow-quick-capture-card-text', type: 'button', text: c.text }))));
+          h('button', {
+            class: 'flow-quick-capture-card-text', type: 'button', text: c.text, 'aria-pressed': 'false', title: '点击标记为已处理',
+            onClick: e => {
+              const card = e.currentTarget.closest('.flow-quick-capture-card');
+              if (!card) return;
+              const checked = card.classList.toggle('is-checked');
+              e.currentTarget.setAttribute('aria-pressed', checked ? 'true' : 'false');
+              const time = card.querySelector('.flow-quick-capture-card-time');
+              if (time) time.textContent = (checked ? '✓ ' : '') + String(c.time);
+            },
+          }))));
     }
     list.appendChild(grp);
   }
@@ -262,27 +326,177 @@ function capturePanel(ctx) {
 // ---------------------------------------------------------------------------
 // 收藏 / 最近打开
 // ---------------------------------------------------------------------------
+function fileRow(item, extraClass = '', asButton = false) {
+  const title = String(item.path || item.name || '').replace(/^.*\//, '').replace(/\.md$/, '');
+  const cls = asButton ? 'flow-favorite-row' : 'flow-recent-file-row';
+  return asButton
+    ? h('button', { class: cls + ' ' + extraClass, type: 'button', title: item.path || title, 'aria-label': `打开收藏 ${title}`, 'data-path': item.path,
+      onClick: () => ctx.actions && ctx.actions.openPath && ctx.actions.openPath(item.path) },
+    h('span', { class: 'flow-recent-file-icon', html: ICON.fileText }),
+    h('span', { class: 'flow-recent-file-title', text: title }))
+    : h('div', { class: cls + ' ' + extraClass, role: 'button', tabindex: '0', 'data-path': item.path,
+      onClick: () => ctx.actions && ctx.actions.openPath && ctx.actions.openPath(item.path) },
+    h('span', { class: 'flow-recent-file-icon', html: ICON.fileText }),
+    h('span', { class: 'flow-recent-file-title', text: title }));
+}
+
 function recentPanel(ctx) {
   const state = ctx.state || (ctx.state = {});
   const sub = state.recentTab || '最近打开';
-  const items = sub === '收藏' ? (ctx.app.favorites || []) : (ctx.app.recent || []);
   const tabs = h('div', { class: 'flow-favorites-subtabs flow-panel-tabs' },
     ['收藏', '最近打开'].map(t => h('button', {
       class: ['flow-favorites-subtab', 'flow-panel-tab', t === sub ? 'is-active' : ''], type: 'button', text: t,
       onClick: () => { state.recentTab = t; if (ctx.rerender) ctx.rerender(); },
     })));
-  const list = h('div', { class: 'flow-recent-files-list' },
-    items.slice(0, 30).map(it => h('div', { class: 'flow-recent-file-row', role: 'button', tabindex: '0', onClick: () => ctx.actions && ctx.actions.openPath && ctx.actions.openPath(it.path) },
-      h('span', { class: 'flow-recent-file-icon', html: ICON.fileText }),
-      h('span', { class: 'flow-recent-file-title', text: String(it.path || '').replace(/^.*\//, '').replace(/\.md$/, '') }))));
-  if (!items.length) list.appendChild(h('div', { class: 'flow-empty', text: sub === '收藏' ? '还没有收藏的文档' : '还没有最近打开的文档' }));
-  return h('div', { class: 'flow-unified-panel-surface flow-recent-panel flow-panel-surface' }, tabs,
-    h('div', { class: 'flow-favorites-hairline' }), h('div', { class: 'flow-recent-files-scroll' }, list));
+  const body = h('div', { class: 'flow-recent-files-scroll' });
+  if (sub !== '收藏') {
+    const items = (ctx.app.recent || []).slice(0, 30);
+    const list = h('div', { class: 'flow-recent-files-list' }, items.map(it => fileRow(it)));
+    if (!items.length) list.appendChild(h('div', { class: 'flow-empty', text: '还没有最近打开的文档' }));
+    body.appendChild(list);
+    return h('div', { class: 'flow-unified-panel-surface flow-recent-panel flow-panel-surface' }, tabs, h('div', { class: 'flow-favorites-hairline' }), body);
+  }
+  // 收藏：未分组 + 各分组（分组可折叠）
+  const favorites = ctx.app.favorites || [];
+  const collapsed = state.favoriteCollapsed || (state.favoriteCollapsed = {});
+  const groupOrder = [];
+  for (const g of (ctx.app.favoriteGroups || [])) if (!groupOrder.includes(g)) groupOrder.push(g);
+  for (const f of favorites) { const g = f.group || ''; if (!groupOrder.includes(g)) groupOrder.push(g); }
+  const groups = groupOrder.filter(g => g);
+  const ungrouped = favorites.filter(f => !f.group);
+  const wrap = h('div', { class: 'flow-favorites-list' });
+  if (ungrouped.length) {
+    wrap.appendChild(h('div', { class: 'flow-favorite-items is-ungrouped', 'data-group-id': '' }, ungrouped.map(it => fileRow(it, '', true))));
+  }
+  for (const group of groups) {
+    const items = favorites.filter(f => (f.group || '') === group);
+    if (!items.length) continue;
+    const isOpen = collapsed[group] !== false;
+    const head = h('div', { class: 'flow-favorite-group-head' },
+      h('button', {
+        class: 'flow-favorite-group-toggle', type: 'button', 'aria-expanded': isOpen ? 'true' : 'false',
+        'aria-label': (isOpen ? '折叠' : '展开') + '收藏分组 ' + group, text: isOpen ? '▾' : '▸',
+        onClick: () => { collapsed[group] = !isOpen; if (ctx.rerender) ctx.rerender(); },
+      }),
+      h('span', { class: 'flow-favorite-group-icon', html: ICON.fileText }),
+      h('span', { class: 'flow-favorite-group-title', text: group }),
+      h('span', { class: 'flow-favorite-group-count', text: String(items.length) }));
+    wrap.appendChild(h('div', { class: 'flow-favorite-group', 'data-group-id': group }, head,
+      isOpen ? h('div', { class: 'flow-favorite-items' }, items.map(it => fileRow(it, '', true))) : null));
+  }
+  if (!favorites.length) wrap.appendChild(h('div', { class: 'flow-empty', text: '还没有收藏的文档。右键任意笔记 →「OpenFlow：加入收藏」。' }));
+  body.appendChild(wrap);
+  return h('div', { class: 'flow-unified-panel-surface flow-recent-panel flow-panel-surface' }, tabs, h('div', { class: 'flow-favorites-hairline' }), body);
 }
 
 // ---------------------------------------------------------------------------
 // 创作
 // ---------------------------------------------------------------------------
+const TRACK_TICKS = [10, 20, 30, 40, 50, 60, 70, 80, 90];
+
+function progressTrack(percent, isSprint) {
+  return h('div', { class: isSprint ? 'flow-writing-goal-track flow-writing-sprint-track' : 'flow-writing-goal-track' },
+    h('div', { class: 'flow-writing-goal-track-rail' },
+      h('div', { class: 'flow-writing-goal-track-fill', style: { width: percent + '%' } }),
+      isSprint ? null : h('div', { class: 'flow-writing-goal-track-ticks' },
+        TRACK_TICKS.map(t => h('span', { style: { left: t + '%' } })))),
+    isSprint ? null : h('div', { class: 'flow-writing-goal-track-cap', style: { left: percent + '%' } }),
+    isSprint ? null : h('div', { class: 'flow-writing-goal-track-finish' }));
+}
+
+function fmtClock(ms) {
+  const total = Math.max(0, Math.round(ms / 1000));
+  return String(Math.floor(total / 60)).padStart(2, '0') + ':' + String(total % 60).padStart(2, '0');
+}
+
+function wordsSlot(ctx, state) {
+  const doc = ctx.current;
+  const words = doc ? (doc.words || 0) : 0;
+  const path = doc ? doc.path : '';
+  const goals = ctx.app.goals || {};
+  const goal = goals[path] || {};
+  const goalWords = Math.max(100, Number(goal.words) || 2000);
+  const remain = Math.max(0, goalWords - words);
+  const percentRaw = Math.min(100, Math.round((words / goalWords) * 1000) / 10);
+  const percentText = Math.round(percentRaw) + '%';
+  const goalState = remain === 0 ? 'completed' : 'in-progress';
+  const setAt = goal.setAt ? new Date(goal.setAt) : null;
+  const sprint = ctx.app.sprint;
+  const sprintActive = !!(sprint && sprint.end > Date.now());
+  const sprintForDoc = sprintActive && sprint.path === path;
+
+  const docCard = h('div', { class: 'flow-writing-goal-doc' },
+    h('div', { class: 'flow-writing-goal-doc-label', text: '当前文档' }),
+    h('div', { class: 'flow-writing-goal-doc-name' },
+      h('span', { class: 'flow-writing-goal-doc-icon', html: ICON.fileText }),
+      h('span', { class: 'flow-writing-goal-doc-title', text: doc ? doc.name : '未打开文档' })));
+
+  const goalCard = h('div', { class: 'flow-writing-zone is-goal flow-card is-frame' },
+    h('div', { class: 'flow-writing-zone-head' },
+      h('div', { class: 'flow-writing-zone-label flow-title-3', text: '字数目标' })),
+    h('div', { class: 'flow-writing-zone-body flow-writing-goal-panel' },
+      h('div', { class: 'flow-writing-goal-body', 'data-flow-writing-goal-state': goalState },
+        h('div', { class: 'flow-writing-goal-progress-head' },
+          h('span', { class: 'flow-writing-goal-status', text: remain > 0 ? `还差 ${fmtNum(remain)} 字` : '已达成目标' }),
+          h('span', { class: 'flow-writing-goal-percent', text: percentText })),
+        h('div', { class: 'flow-writing-goal-count' },
+          h('span', { class: 'flow-writing-goal-count-current', text: fmtNum(words) }),
+          h('span', { text: ` / ${fmtNum(goalWords)} 字` })),
+        progressTrack(percentRaw, false),
+        h('div', { class: 'flow-writing-goal-scale' },
+          h('span', { text: '0' }),
+          h('span', { class: 'flow-writing-goal-scale-end', text: `终点 ${fmtNum(goalWords)}` })),
+        h('div', { class: 'flow-writing-goal-metrics' },
+          h('div', { class: 'flow-writing-goal-metric' },
+            h('span', { class: 'flow-writing-goal-metric-label', text: '还差' }),
+            h('span', { class: 'flow-writing-goal-metric-value', text: `${fmtNum(remain)} 字` })),
+          h('div', { class: 'flow-writing-goal-metric' },
+            h('span', { class: 'flow-writing-goal-metric-label', text: '目标设于' }),
+            h('span', { class: 'flow-writing-goal-metric-value', text: setAt ? `${setAt.getMonth() + 1}月${setAt.getDate()}日` : '尚未设置' }))))),
+    h('div', { class: 'flow-writing-zone-footer' },
+      h('button', {
+        class: 'flow-writing-goal-footer-button flow-core-button-normal', type: 'button', text: '编辑目标',
+        onClick: () => ctx.actions && ctx.actions.editGoal && ctx.actions.editGoal(path, goalWords),
+      })));
+
+  const sprintCount = sprintActive && doc ? Math.max(0, (doc.words || 0) - (sprint.initialWords || 0)) : 0;
+  const sprintTarget = sprintActive ? Math.max(1, Number(sprint.target) || 1) : 500;
+  const sprintPercent = Math.min(100, Math.round((sprintCount / sprintTarget) * 1000) / 10);
+  const clockEl = h('span', { class: 'flow-writing-sprint-clock', text: sprintActive ? fmtClock(sprint.end - Date.now()) : fmtClock(30 * 60000) });
+  const countEl = h('span', { class: 'flow-writing-sprint-count-current', text: sprintActive ? fmtNum(sprintCount) : '0' });
+  if (sprintActive) {
+    const iv = setInterval(() => {
+      if (!clockEl.isConnected) { clearInterval(iv); return; }
+      clockEl.textContent = fmtClock(sprint.end - Date.now());
+      const w = ctx.current ? (ctx.current.words || 0) : 0;
+      countEl.textContent = fmtNum(Math.max(0, w - (sprint.initialWords || 0)));
+    }, 1000);
+  }
+  const sprintCard = h('div', { class: 'flow-writing-zone is-sprint flow-card is-frame' },
+    h('div', { class: 'flow-writing-zone-head' },
+      h('span', { class: 'flow-writing-zone-label flow-title-3', text: '冲刺' }),
+      clockEl),
+    h('div', { class: 'flow-writing-zone-body flow-writing-sprint' },
+      h('div', { class: 'flow-writing-sprint-body' },
+        h('div', { class: 'flow-writing-sprint-count' },
+          countEl,
+          h('span', { text: ` / ${fmtNum(sprintTarget)} 字` })),
+        progressTrack(sprintActive ? sprintPercent : 0, true))),
+    h('div', { class: 'flow-writing-zone-footer' },
+      h('div', { class: 'flow-writing-sprint-footer' },
+        h('button', {
+          class: 'flow-writing-sprint-abandon flow-core-text-button', type: 'button',
+          text: sprintActive ? '放弃冲刺' : '开始新冲刺',
+          onClick: () => {
+            if (sprintActive) { if (ctx.actions && ctx.actions.stopSprint) ctx.actions.stopSprint(); }
+            else if (ctx.actions && ctx.actions.editSprint) ctx.actions.editSprint();
+          },
+        }))));
+
+  return h('div', { class: 'flow-creation-sub-slot' },
+    h('div', { class: 'flow-writing-goal-view' }, docCard, goalCard, sprintCard));
+}
+
 function creationPanel(ctx) {
   const state = ctx.state || (ctx.state = {});
   const mode = state.creationMode || 'draft';
@@ -297,15 +511,7 @@ function creationPanel(ctx) {
       }))));
   const content = h('div', { class: 'flow-creation-content' });
   if (mode === 'words') {
-    const words = ctx.current ? ctx.current.words || 0 : 0;
-    const total = ctx.records.reduce((a, r) => a + (vm.isNote(r) ? r.words : 0), 0);
-    content.appendChild(h('div', { class: 'flow-creation-sub-slot' },
-      h('div', { class: 'flow-card is-fill is-compact' },
-        h('div', { class: 'flow-dash-muted', text: '当前文档字数' }),
-        h('div', { class: 'flow-dash-metric-value', style: 'font-size:var(--flow-font-title)', text: fmtNum(words) })),
-      h('div', { class: 'flow-card is-fill is-compact' },
-        h('div', { class: 'flow-dash-muted', text: '全库笔记字数' }),
-        h('div', { class: 'flow-dash-metric-value', style: 'font-size:var(--flow-font-title)', text: fmtNum(total) }))));
+    content.appendChild(wordsSlot(ctx, state));
     return h('div', { class: 'flow-unified-panel-surface flow-creation-panel flow-panel-surface' }, subtabs, h('div', { class: 'flow-creation-hairline' }), content);
   }
   const attribution = h('div', { class: 'flow-scratch-buffer-attribution',
@@ -401,9 +607,23 @@ function focusPanel(ctx) {
     statCell('本周番茄', String(weekSessions.length), '个'),
     statCell('本周专注', String(minutes(weekSessions)), '分'));
   const statsHead = h('div', { class: 'flow-focus-stats-head' },
-    h('button', { class: 'flow-focus-stats-title flow-focus-stats-link flow-title-3', type: 'button', text: '统计' }));
-  const hours = h('div', { class: 'flow-focus-hours' }, Array.from({ length: 24 }, () => h('div', { class: 'flow-focus-hour-cell' })));
-  const hoursAxis = h('div', { class: 'flow-focus-hours-axis' }, [0, 6, 12, 18, 23].map(hh => h('span', { text: hh === 23 ? '23 时' : `${hh} 时` })));
+    h('button', {
+      class: 'flow-focus-stats-title flow-focus-stats-link flow-title-3', type: 'button', text: '统计',
+      'aria-label': '打开专注报表', title: '打开专注报表',
+      onClick: () => ctx.actions && ctx.actions.openReportTime ? ctx.actions.openReportTime('番茄时钟') : ctx.actions && ctx.actions.openView && ctx.actions.openView('report', 'time'),
+    }));
+  const hourCounts = Array.from({ length: 24 }, () => 0);
+  for (const s0 of sessions) { const h0 = new Date(s0.start).getHours(); if (hourCounts[h0] !== undefined) hourCounts[h0] += 1; }
+  const hourMax = Math.max(1, ...hourCounts);
+  const hours = h('div', { class: 'flow-focus-hours' }, hourCounts.map((count, hh) => {
+    const level = count === 0 ? 0 : Math.min(4, Math.ceil((count / hourMax) * 4));
+    return h('div', { class: `flow-focus-hour-cell flow-heat-cell is-l${level}`, title: `${hh} 时 ${count} 个番茄` }, String(hh));
+  }));
+  const hoursAxis = h('div', { class: 'flow-focus-hours-axis' }, [0, 6, 12, 18, 23].map(hh => h('span', { text: `${hh} 时` })));
+  const heatLegend = h('span', { class: 'flow-focus-heat-legend' },
+    h('span', { text: '少' }),
+    [1, 2, 3, 4].map(l => h('span', { class: `flow-focus-heat-swatch flow-heat-cell is-l${l}` })),
+    h('span', { text: '多' }));
   const split = h('div', { class: 'flow-focus-split' },
     h('div', { class: 'flow-focus-split-bar' },
       h('div', { class: 'flow-focus-split-completed', style: { width: `${rate}%` } }),
@@ -414,13 +634,40 @@ function focusPanel(ctx) {
   const primary = h('div', { class: 'flow-focus-primary' }, dial, controls, docLine,
     h('hr', { class: 'flow-focus-hairline' }), statsHead, stats,
     h('hr', { class: 'flow-focus-hairline' }),
-    h('div', { class: 'flow-focus-module-head' }, h('span', { class: 'flow-focus-module-title', text: '时段分布' })),
+    h('div', { class: 'flow-focus-module-head' }, h('span', { class: 'flow-focus-module-title', text: '时段分布' }), heatLegend),
     hours, hoursAxis,
     h('hr', { class: 'flow-focus-hairline' }),
     h('div', { class: 'flow-focus-module-head' }, h('span', { class: 'flow-focus-module-title', text: '完成情况' }), h('span', { class: 'flow-focus-split-percent', text: `完成率 ${rate}%` })),
     split);
+  const docName = path => {
+    const rec = (ctx.records || []).find(r => r.path === path);
+    return rec ? rec.name : String(path || '').replace(/^.*\//, '').replace(/\.md$/, '');
+  };
+  const recordsList = sessions.slice().reverse().slice(0, 30).map(s0 => {
+    const d = new Date(s0.start);
+    const label = `${d.getMonth() + 1} 月 ${d.getDate()} 日 ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+    const secs = Math.round(s0.seconds || 0);
+    const duration = secs >= 60 ? `${Math.round(secs / 60)} 分钟` : secs > 0 ? `${secs} 秒` : '—';
+    return h('div', { class: 'flow-focus-recent-row' },
+      h('span', { class: 'flow-focus-recent-time', text: label }),
+      h('span', { class: 'flow-focus-recent-duration', text: duration }),
+      s0.status && s0.status !== 'completed' ? h('span', { class: 'flow-focus-recent-outcome', text: '· 放弃' }) : null,
+      s0.path
+        ? h('button', {
+          class: 'flow-focus-recent-doc', type: 'button', text: docName(s0.path), title: s0.path,
+          'aria-label': `打开绑定文档 ${docName(s0.path)}`,
+          onClick: () => ctx.actions && ctx.actions.openPath && ctx.actions.openPath(s0.path),
+        })
+        : h('span', { class: 'flow-focus-recent-doc is-empty', text: '—' }));
+  });
+  const recordsSection = h('div', { class: 'flow-focus-wide-records flow-core-report-section flow-focus-records-section flow-card is-frame' },
+    h('div', { class: 'flow-focus-stats-head' },
+      h('span', { class: 'flow-focus-stats-title flow-title-3', text: '专注记录' }),
+      h('span', { class: 'flow-focus-stats-asof', text: '最近 30 条' })),
+    h('div', { class: 'flow-focus-recent' },
+      recordsList.length ? recordsList : h('div', { class: 'flow-quick-capture-empty', text: '还没有专注记录，开始一次专注后会出现在这里。' })));
   return h('div', { class: 'flow-focus-panel' },
-    h('div', { class: 'flow-focus-layout' }, primary));
+    h('div', { class: 'flow-focus-layout' }, primary, recordsSection));
 }
 
 // ---------------------------------------------------------------------------
@@ -508,7 +755,11 @@ function checkinPanel(ctx) {
     h('div', { class: 'flow-stat-label', text: label }),
     h('div', { class: 'flow-stat-value' }, h('span', { text: value }), unit ? h('span', { class: 'flow-stat-unit flow-unit', text: unit }) : null));
   const statsHead = h('div', { class: 'flow-checkin-stats-head' },
-    h('button', { class: 'flow-checkin-stats-title flow-checkin-stats-link flow-title-3', type: 'button', text: '统计' }),
+    h('button', {
+      class: 'flow-checkin-stats-title flow-checkin-stats-link flow-title-3', type: 'button', text: '统计',
+      'aria-label': '打开打卡统计报表', title: '打开打卡统计报表',
+      onClick: () => ctx.actions && ctx.actions.openReportTime ? ctx.actions.openReportTime('打卡统计') : ctx.actions && ctx.actions.openView && ctx.actions.openView('report', 'time'),
+    }),
     h('span', { class: 'flow-checkin-stats-scope', text: '本周' }));
   const stats = h('div', { class: 'flow-checkin-stats flow-stat-grid' },
     statCell('今日完成', String(doneToday), ` / ${habits.length}`),

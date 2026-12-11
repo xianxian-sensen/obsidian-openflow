@@ -209,7 +209,18 @@ function render(root, ctx, opts = {}) {
     growthCard(ctx, cfg, records, days),
     h('div', { class: 'flow-dash-slot' }, side)));
   if (cfg.vizTitle) page.appendChild(vizStack(ctx, records, cfg.vizTitle, cfg.unit));
-  page.appendChild(yearHeatmap(records, { getDay: r => new Date(r.created), title: cfg.heatTitle }));
+  const tabKey = cfg.kind;
+  const yearState = state.objectYears || (state.objectYears = {});
+  const yearOffset = yearState[tabKey] || 0;
+  const heatYear = new Date().getFullYear() + yearOffset;
+  page.appendChild(yearHeatmap(records, {
+    getDay: r => new Date(r.created),
+    title: cfg.heatTitle,
+    year: heatYear,
+    onPrev: () => { yearState[tabKey] = yearOffset - 1; if (ctx.rerender) ctx.rerender(); },
+    onNext: () => { yearState[tabKey] = Math.min(0, yearOffset + 1); if (ctx.rerender) ctx.rerender(); },
+    onToday: () => { yearState[tabKey] = 0; if (ctx.rerender) ctx.rerender(); },
+  }));
   root.appendChild(page);
 }
 

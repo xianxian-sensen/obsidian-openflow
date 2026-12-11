@@ -64,7 +64,7 @@ function render(root, ctx, opts = {}) {
       return btn;
     }));
   const actions = h('div', { class: 'flow-core-report-actions' },
-    h('button', { class: 'clickable-icon flow-core-icon-button flow-core-report-action', 'data-tooltip-position': 'bottom', type: 'button', title: '切换主题色（当前：薄荷）', 'aria-label': '切换主题色（当前：薄荷）', html: ACTION_ICONS.theme }),
+    h('button', { class: 'clickable-icon flow-core-icon-button flow-core-report-action', 'data-tooltip-position': 'bottom', type: 'button', title: '切换主题色', 'aria-label': '切换主题色', html: ACTION_ICONS.theme, onClick: () => { if (ctx.actions && ctx.actions.pickTheme) ctx.actions.pickTheme(); } }),
     h('button', { class: 'clickable-icon flow-core-icon-button flow-core-report-action', 'data-tooltip-position': 'bottom', type: 'button', title: '刷新报表', 'aria-label': '刷新报表', html: ACTION_ICONS.refresh, onClick: () => { if (ctx.actions && ctx.actions.refresh) ctx.actions.refresh(); render(root, ctx, { ...opts, tab }); } }),
     h('button', { class: 'clickable-icon flow-core-icon-button flow-core-report-action', 'data-tooltip-position': 'bottom', type: 'button', title: '关闭报表', 'aria-label': '关闭报表', html: ACTION_ICONS.close, onClick: () => { if (ctx.actions && ctx.actions.close) ctx.actions.close(); } }),
   );

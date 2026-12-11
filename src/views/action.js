@@ -70,9 +70,24 @@ function row(ctx, r, { isProject } = {}) {
     h('span', { class: 'flow-action-plan', text: planText(end) }));
 }
 
-function tier(ctx, label, count, { planHeadings = true, collapsed = false } = {}) {
+const TIER_DESC = {
+  '已逾期任务': '原定计划时间已过的事项，会优先汇总到这里提醒尽早收口\n贴近当下的逾期项靠前展示，方便第一时间补完并清零积压',
+  '已逾期项目': '原定计划时间已过的事项，会优先汇总到这里提醒尽早收口\n贴近当下的逾期项靠前展示，方便第一时间补完并清零积压',
+  '有计划结束': '已经排好计划结束时间、临近截止的事项\n按截止时间从近到远排列',
+  '未排期': '还没有排计划时间的事项\n可以先挑几件在今天顺手推进',
+};
+
+function tier(ctx, label, count, { planHeadings = true } = {}) {
+  const state = ctx.state || (ctx.state = {});
+  const collapsedMap = state.actionTierCollapsed || (state.actionTierCollapsed = {});
+  const open = collapsedMap[label] !== true;
+  const desc = TIER_DESC[label] || '';
   const labelEl = h('div', { class: 'flow-action-tier-label' },
-    h('button', { class: 'flow-action-tier-tag', type: 'button', 'aria-expanded': collapsed ? 'false' : 'true', text: label }),
+    h('button', {
+      class: 'flow-action-tier-tag', type: 'button', 'aria-expanded': open ? 'true' : 'false', text: label,
+      'aria-label': desc || label, title: desc || label,
+      onClick: () => { collapsedMap[label] = open; if (ctx.rerender) ctx.rerender(); },
+    }),
     h('span', { class: 'flow-action-tier-count', text: String(count) }),
     h('span', { class: 'flow-action-tier-line' }));
   if (planHeadings) {
@@ -82,7 +97,15 @@ function tier(ctx, label, count, { planHeadings = true, collapsed = false } = {}
   return h('div', { class: 'flow-action-tier' + (planHeadings ? ' has-plan-headings' : '') }, labelEl);
 }
 
+const isTierCollapsed = (ctx, label) => {
+  const state = ctx.state || (ctx.state = {});
+  const map = state.actionTierCollapsed || {};
+  return map[label] === true;
+};
+
 function checklist(ctx, records, { isProject, limit = 5 } = {}) {
+  const state = ctx.state || (ctx.state = {});
+  const expandedMap = state.actionExpanded || (state.actionExpanded = {});
   const today = new Date();
   const overdue = records.filter(r => vm.isOverdue(r, today)).sort((a, b) => vm.overdueDays(b, today) - vm.overdueDays(a, today));
   const future = records.filter(r => {
@@ -93,22 +116,43 @@ function checklist(ctx, records, { isProject, limit = 5 } = {}) {
   const rest = records.filter(r => !overdue.includes(r) && !future.includes(r));
   const wrap = h('div', { class: 'flow-action-checklist' });
   if (overdue.length) {
-    wrap.appendChild(tier(ctx, '已逾期' + (isProject ? '项目' : '任务'), overdue.length));
-    overdue.slice(0, 6).forEach(r => wrap.appendChild(row(ctx, r, { isProject })));
+    const label = '已逾期' + (isProject ? '项目' : '任务');
+    wrap.appendChild(tier(ctx, label, overdue.length));
+    overdue.slice(0, 6).forEach(r => {
+      const el = row(ctx, r, { isProject });
+      if (isTierCollapsed(ctx, label)) el.style.display = 'none';
+      wrap.appendChild(el);
+    });
     wrap.appendChild(h('div', { class: 'flow-action-group-footer' },
       h('span', { class: 'flow-action-group-progress', text: `已显示 ${Math.min(6, overdue.length)} / ${overdue.length}` })));
   }
   if (future.length) {
-    wrap.appendChild(tier(ctx, isProject ? '有计划结束' : '有计划结束', future.length, { planHeadings: false }));
-    future.slice(0, limit).forEach(r => wrap.appendChild(row(ctx, r, { isProject })));
+    const label = '有计划结束';
+    wrap.appendChild(tier(ctx, label, future.length, { planHeadings: false }));
+    const showAll = expandedMap[label] === true;
+    const shown = showAll ? future.length : Math.min(limit, future.length);
+    future.slice(0, shown).forEach(r => {
+      const el = row(ctx, r, { isProject });
+      if (isTierCollapsed(ctx, label)) el.style.display = 'none';
+      wrap.appendChild(el);
+    });
     const more = future.length - limit;
     wrap.appendChild(h('div', { class: 'flow-action-group-footer' },
-      h('span', { class: 'flow-action-group-progress', text: `已显示 ${Math.min(limit, future.length)} / ${future.length}` }),
-      more > 0 ? h('button', { class: 'flow-core-button-neutral flow-action-checklist-more', type: 'button', text: `显示剩余 ${more} 项` }) : null));
+      h('span', { class: 'flow-action-group-progress', text: `已显示 ${shown} / ${future.length}` }),
+      more > 0 ? h('button', {
+        class: 'flow-core-button-neutral flow-action-checklist-more', type: 'button',
+        text: showAll ? '收起' : `显示剩余 ${more} 项`,
+        onClick: () => { expandedMap[label] = !showAll; if (ctx.rerender) ctx.rerender(); },
+      }) : null));
   }
   if (rest.length) {
-    wrap.appendChild(tier(ctx, '未排期', rest.length, { planHeadings: false }));
-    rest.slice(0, 6).forEach(r => wrap.appendChild(row(ctx, r, { isProject })));
+    const label = '未排期';
+    wrap.appendChild(tier(ctx, label, rest.length, { planHeadings: false }));
+    rest.slice(0, 6).forEach(r => {
+      const el = row(ctx, r, { isProject });
+      if (isTierCollapsed(ctx, label)) el.style.display = 'none';
+      wrap.appendChild(el);
+    });
     wrap.appendChild(h('div', { class: 'flow-action-group-footer' },
       h('span', { class: 'flow-action-group-progress', text: `已显示 ${Math.min(6, rest.length)} / ${rest.length}` })));
   }
@@ -162,7 +206,7 @@ function todayPane(ctx) {
   const toolbar = h('div', { class: 'flow-action-toolbar' },
     h('div', { class: 'flow-action-toolbar-start' }, seg,
       h('span', { class: 'flow-action-beta', text: '（Beta）' }),
-      h('button', { class: 'flow-core-help-button flow-action-list-help', type: 'button', 'aria-label': '清单说明', title: '按计划时间自动分组：逾期、有计划结束、未排期', html: ACTION_ICONS.help })),
+      h('button', { class: 'flow-core-help-button flow-action-list-help', type: 'button', 'aria-label': '清单说明', title: '按计划时间自动分组：逾期、有计划结束、未排期', html: ACTION_ICONS.help, onClick: () => ctx.actions && ctx.actions.notify && ctx.actions.notify('按计划时间自动分组：逾期 → 有计划结束 → 未排期；点分组标签可折叠。') })),
     h('div', { class: 'flow-action-toolbar-end' },
       h('button', { class: 'flow-core-text-button flow-core-text-button-link flow-action-checkin-summary', type: 'button', text: `今日打卡 ${doneHabits} / ${habits.length}`, onClick: () => ctx.actions && ctx.actions.openView && ctx.actions.openView('panel', 'checkin') })));
   const body = h('div', { class: 'flow-action-pane-body' });

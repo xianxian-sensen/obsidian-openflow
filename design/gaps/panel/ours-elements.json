@@ -1,0 +1,9649 @@
+{
+ "panel-dock": {
+  "buttons": [
+   {
+    "cls": "flow-unified-panel-tab is-active",
+    "label": "动作",
+    "rect": {
+     "x": 20,
+     "y": 10,
+     "w": 26,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-unified-panel-tab",
+    "label": "速记",
+    "rect": {
+     "x": 66,
+     "y": 10,
+     "w": 26,
+     "h": 16
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-unified-panel-tab",
+    "label": "收藏",
+    "rect": {
+     "x": 112,
+     "y": 10,
+     "w": 26,
+     "h": 16
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-unified-panel-tab",
+    "label": "创作",
+    "rect": {
+     "x": 158,
+     "y": 10,
+     "w": 26,
+     "h": 16
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-unified-panel-tab",
+    "label": "专注",
+    "rect": {
+     "x": 204,
+     "y": 10,
+     "w": 26,
+     "h": 16
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-unified-panel-tab",
+    "label": "打卡",
+    "rect": {
+     "x": 250,
+     "y": 10,
+     "w": 26,
+     "h": 16
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-core-action-dock-tab flow-panel-tab is-active",
+    "label": "常用",
+    "rect": {
+     "x": 20,
+     "y": 63,
+     "w": 69,
+     "h": 28
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-core-action-dock-tab flow-panel-tab",
+    "label": "新建",
+    "rect": {
+     "x": 97,
+     "y": 63,
+     "w": 69,
+     "h": 28
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-core-action-dock-tab flow-panel-tab",
+    "label": "当前页",
+    "rect": {
+     "x": 174,
+     "y": 63,
+     "w": 69,
+     "h": 28
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-core-action-dock-tab flow-panel-tab",
+    "label": "通用",
+    "rect": {
+     "x": 250,
+     "y": 63,
+     "w": 69,
+     "h": 28
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-core-action-dock-command",
+    "label": "打开报表",
+    "rect": {
+     "x": 20,
+     "y": 130,
+     "w": 94,
+     "h": 74
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-core-action-dock-command",
+    "label": "打开行动",
+    "rect": {
+     "x": 122,
+     "y": 130,
+     "w": 94,
+     "h": 74
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-core-action-dock-command",
+    "label": "创建任务",
+    "rect": {
+     "x": 225,
+     "y": 130,
+     "w": 94,
+     "h": 74
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-core-action-dock-command",
+    "label": "排期",
+    "rect": {
+     "x": 20,
+     "y": 212,
+     "w": 94,
+     "h": 74
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-core-action-dock-command",
+    "label": "完成任务",
+    "rect": {
+     "x": 122,
+     "y": 212,
+     "w": 94,
+     "h": 74
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-core-action-dock-command",
+    "label": "明暗主题",
+    "rect": {
+     "x": 225,
+     "y": 212,
+     "w": 94,
+     "h": 74
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-core-action-dock-command",
+    "label": "主题色",
+    "rect": {
+     "x": 20,
+     "y": 294,
+     "w": 94,
+     "h": 74
+    },
+    "vis": true
+   }
+  ],
+  "hidden": [
+   {
+    "cls": "flow-unified-panel-slot flow-quick-capture-view-shell flow-unified-panel-surface-shell",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-unified-panel-slot flow-recent-view flow-unified-panel-surface-shell",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-unified-panel-slot flow-creation-view flow-unified-panel-surface-shell",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-unified-panel-slot flow-focus-view",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-unified-panel-slot flow-checkin-view",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   }
+  ],
+  "text": []
+ },
+ "panel-capture": {
+  "buttons": [
+   {
+    "cls": "flow-unified-panel-tab",
+    "label": "动作",
+    "rect": {
+     "x": 20,
+     "y": 10,
+     "w": 26,
+     "h": 16
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-unified-panel-tab is-active",
+    "label": "速记",
+    "rect": {
+     "x": 66,
+     "y": 10,
+     "w": 26,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-unified-panel-tab",
+    "label": "收藏",
+    "rect": {
+     "x": 112,
+     "y": 10,
+     "w": 26,
+     "h": 16
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-unified-panel-tab",
+    "label": "创作",
+    "rect": {
+     "x": 158,
+     "y": 10,
+     "w": 26,
+     "h": 16
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-unified-panel-tab",
+    "label": "专注",
+    "rect": {
+     "x": 204,
+     "y": 10,
+     "w": 26,
+     "h": 16
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-unified-panel-tab",
+    "label": "打卡",
+    "rect": {
+     "x": 250,
+     "y": 10,
+     "w": 26,
+     "h": 16
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-calendar-today flow-core-text-button",
+    "label": "今天",
+    "rect": {
+     "x": 216,
+     "y": 64,
+     "w": 34,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-calendar-nav flow-core-icon-button",
+    "label": "上一天",
+    "rect": {
+     "x": 252,
+     "y": 62,
+     "w": 28,
+     "h": 28
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-calendar-nav flow-core-icon-button",
+    "label": "下一天",
+    "rect": {
+     "x": 282,
+     "y": 62,
+     "w": 28,
+     "h": 28
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-calendar-entry is-year",
+    "label": "2026",
+    "rect": {
+     "x": 41,
+     "y": 97,
+     "w": 42,
+     "h": 22
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-calendar-entry is-quarter",
+    "label": "Q4",
+    "rect": {
+     "x": 92,
+     "y": 97,
+     "w": 33,
+     "h": 22
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-calendar-entry is-month",
+    "label": "12月",
+    "rect": {
+     "x": 132,
+     "y": 97,
+     "w": 41,
+     "h": 22
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-calendar-entry is-week",
+    "label": "第 50 周",
+    "rect": {
+     "x": 181,
+     "y": 97,
+     "w": 58,
+     "h": 22
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-calendar-week-number",
+    "label": "49",
+    "rect": {
+     "x": 29,
+     "y": 143,
+     "w": 35,
+     "h": 40
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-outside-month",
+    "label": "30",
+    "rect": {
+     "x": 64,
+     "y": 143,
+     "w": 35,
+     "h": 40
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day",
+    "label": "1",
+    "rect": {
+     "x": 99,
+     "y": 143,
+     "w": 35,
+     "h": 40
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day",
+    "label": "2",
+    "rect": {
+     "x": 134,
+     "y": 143,
+     "w": 35,
+     "h": 40
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day",
+    "label": "3",
+    "rect": {
+     "x": 170,
+     "y": 143,
+     "w": 35,
+     "h": 40
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day",
+    "label": "4",
+    "rect": {
+     "x": 205,
+     "y": 143,
+     "w": 35,
+     "h": 40
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day",
+    "label": "5",
+    "rect": {
+     "x": 240,
+     "y": 143,
+     "w": 35,
+     "h": 40
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day",
+    "label": "6",
+    "rect": {
+     "x": 275,
+     "y": 143,
+     "w": 35,
+     "h": 40
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-calendar-week-number",
+    "label": "50",
+    "rect": {
+     "x": 29,
+     "y": 183,
+     "w": 35,
+     "h": 40
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day",
+    "label": "7",
+    "rect": {
+     "x": 64,
+     "y": 183,
+     "w": 35,
+     "h": 40
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day",
+    "label": "8",
+    "rect": {
+     "x": 99,
+     "y": 183,
+     "w": 35,
+     "h": 40
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day",
+    "label": "9",
+    "rect": {
+     "x": 134,
+     "y": 183,
+     "w": 35,
+     "h": 40
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day",
+    "label": "10",
+    "rect": {
+     "x": 170,
+     "y": 183,
+     "w": 35,
+     "h": 40
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-today",
+    "label": "11",
+    "rect": {
+     "x": 205,
+     "y": 183,
+     "w": 35,
+     "h": 40
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day",
+    "label": "12",
+    "rect": {
+     "x": 240,
+     "y": 183,
+     "w": 35,
+     "h": 40
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day",
+    "label": "13",
+    "rect": {
+     "x": 275,
+     "y": 183,
+     "w": 35,
+     "h": 40
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-input",
+    "label": "FLO.W 快速捕捉",
+    "rect": {
+     "x": 30,
+     "y": 254,
+     "w": 279,
+     "h": 79
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-icon-button flow-core-icon-button",
+    "label": "打开今日日笔记",
+    "rect": {
+     "x": 247,
+     "y": 307,
+     "w": 28,
+     "h": 28
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-icon-button flow-quick-capture-submit flow-core-icon-button",
+    "label": "提交快速捕捉",
+    "rect": {
+     "x": 283,
+     "y": 307,
+     "w": 28,
+     "h": 28
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-timeline-date flow-quick-capture-timeline-date-toggle",
+    "label": "今天 2026-12-11周五 · 3 条",
+    "rect": {
+     "x": 20,
+     "y": 378,
+     "w": 299,
+     "h": 23
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-convert flow-core-text-button",
+    "label": "转化",
+    "rect": {
+     "x": 285,
+     "y": 448,
+     "w": 34,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-text",
+    "label": "读完一章先别划线，先用自己的话写三句。",
+    "rect": {
+     "x": 20,
+     "y": 419,
+     "w": 247,
+     "h": 21
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-convert flow-core-text-button",
+    "label": "转化",
+    "rect": {
+     "x": 285,
+     "y": 550,
+     "w": 34,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-text",
+    "label": "晚上写东西效率反而高，大概是因为没有「现在应该做什么」的压迫感。",
+    "rect": {
+     "x": 20,
+     "y": 501,
+     "w": 299,
+     "h": 42
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-convert flow-core-text-button",
+    "label": "转化",
+    "rect": {
+     "x": 285,
+     "y": 653,
+     "w": 34,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-text",
+    "label": "给新功能做减法的时候，先问它能不能用一句话说清楚。说不清楚，就先不做。",
+    "rect": {
+     "x": 20,
+     "y": 603,
+     "w": 299,
+     "h": 42
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-timeline-date flow-quick-capture-timeline-date-toggle",
+    "label": "昨天 2026-12-10周四 · 3 条",
+    "rect": {
+     "x": 20,
+     "y": 697,
+     "w": 299,
+     "h": 23
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-convert flow-core-text-button",
+    "label": "转化",
+    "rect": {
+     "x": 285,
+     "y": 788,
+     "w": 34,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-text",
+    "label": "晚上写东西效率反而高，大概是因为没有「现在应该做什么」的压迫感。",
+    "rect": {
+     "x": 20,
+     "y": 738,
+     "w": 299,
+     "h": 42
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-convert flow-core-text-button",
+    "label": "转化",
+    "rect": {
+     "x": 285,
+     "y": 891,
+     "w": 34,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-text",
+    "label": "给新功能做减法的时候，先问它能不能用一句话说清楚。说不清楚，就先不做。",
+    "rect": {
+     "x": 20,
+     "y": 841,
+     "w": 299,
+     "h": 42
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-convert flow-core-text-button",
+    "label": "转化",
+    "rect": {
+     "x": 285,
+     "y": 993,
+     "w": 34,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-text",
+    "label": "今天的精力曲线：上午 9-11 最好，下午 3 点最差，晚上 9 点后回升。",
+    "rect": {
+     "x": 20,
+     "y": 944,
+     "w": 299,
+     "h": 42
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-timeline-date flow-quick-capture-timeline-date-toggle",
+    "label": "2 天前 2026-12-09周三 · 3 条",
+    "rect": {
+     "x": 20,
+     "y": 1037,
+     "w": 299,
+     "h": 23
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-convert flow-core-text-button",
+    "label": "转化",
+    "rect": {
+     "x": 285,
+     "y": 1128,
+     "w": 34,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-text",
+    "label": "给新功能做减法的时候，先问它能不能用一句话说清楚。说不清楚，就先不做。",
+    "rect": {
+     "x": 20,
+     "y": 1078,
+     "w": 299,
+     "h": 42
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-convert flow-core-text-button",
+    "label": "转化",
+    "rect": {
+     "x": 285,
+     "y": 1231,
+     "w": 34,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-text",
+    "label": "今天的精力曲线：上午 9-11 最好，下午 3 点最差，晚上 9 点后回升。",
+    "rect": {
+     "x": 20,
+     "y": 1181,
+     "w": 299,
+     "h": 42
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-convert flow-core-text-button",
+    "label": "转化",
+    "rect": {
+     "x": 285,
+     "y": 1312,
+     "w": 34,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-text",
+    "label": "读完一章先别划线，先用自己的话写三句。",
+    "rect": {
+     "x": 20,
+     "y": 1284,
+     "w": 247,
+     "h": 21
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-timeline-date flow-quick-capture-timeline-date-toggle",
+    "label": "3 天前 2026-12-08周二 · 3 条",
+    "rect": {
+     "x": 20,
+     "y": 1356,
+     "w": 299,
+     "h": 23
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-convert flow-core-text-button",
+    "label": "转化",
+    "rect": {
+     "x": 285,
+     "y": 1447,
+     "w": 34,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-text",
+    "label": "今天的精力曲线：上午 9-11 最好，下午 3 点最差，晚上 9 点后回升。",
+    "rect": {
+     "x": 20,
+     "y": 1398,
+     "w": 299,
+     "h": 42
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-convert flow-core-text-button",
+    "label": "转化",
+    "rect": {
+     "x": 285,
+     "y": 1529,
+     "w": 34,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-text",
+    "label": "读完一章先别划线，先用自己的话写三句。",
+    "rect": {
+     "x": 20,
+     "y": 1500,
+     "w": 247,
+     "h": 21
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-convert flow-core-text-button",
+    "label": "转化",
+    "rect": {
+     "x": 285,
+     "y": 1632,
+     "w": 34,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-text",
+    "label": "晚上写东西效率反而高，大概是因为没有「现在应该做什么」的压迫感。",
+    "rect": {
+     "x": 20,
+     "y": 1582,
+     "w": 299,
+     "h": 42
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-timeline-date flow-quick-capture-timeline-date-toggle",
+    "label": "4 天前 2026-12-07周一 · 3 条",
+    "rect": {
+     "x": 20,
+     "y": 1676,
+     "w": 299,
+     "h": 23
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-convert flow-core-text-button",
+    "label": "转化",
+    "rect": {
+     "x": 285,
+     "y": 1746,
+     "w": 34,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-text",
+    "label": "读完一章先别划线，先用自己的话写三句。",
+    "rect": {
+     "x": 20,
+     "y": 1717,
+     "w": 247,
+     "h": 21
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-convert flow-core-text-button",
+    "label": "转化",
+    "rect": {
+     "x": 285,
+     "y": 1848,
+     "w": 34,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-text",
+    "label": "晚上写东西效率反而高，大概是因为没有「现在应该做什么」的压迫感。",
+    "rect": {
+     "x": 20,
+     "y": 1799,
+     "w": 299,
+     "h": 42
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-convert flow-core-text-button",
+    "label": "转化",
+    "rect": {
+     "x": 285,
+     "y": 1951,
+     "w": 34,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-text",
+    "label": "给新功能做减法的时候，先问它能不能用一句话说清楚。说不清楚，就先不做。",
+    "rect": {
+     "x": 20,
+     "y": 1901,
+     "w": 299,
+     "h": 42
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-timeline-date flow-quick-capture-timeline-date-toggle",
+    "label": "5 天前 2026-12-06周日 · 3 条",
+    "rect": {
+     "x": 20,
+     "y": 1995,
+     "w": 299,
+     "h": 23
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-convert flow-core-text-button",
+    "label": "转化",
+    "rect": {
+     "x": 285,
+     "y": 2086,
+     "w": 34,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-text",
+    "label": "晚上写东西效率反而高，大概是因为没有「现在应该做什么」的压迫感。",
+    "rect": {
+     "x": 20,
+     "y": 2036,
+     "w": 299,
+     "h": 42
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-convert flow-core-text-button",
+    "label": "转化",
+    "rect": {
+     "x": 285,
+     "y": 2188,
+     "w": 34,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-text",
+    "label": "给新功能做减法的时候，先问它能不能用一句话说清楚。说不清楚，就先不做。",
+    "rect": {
+     "x": 20,
+     "y": 2139,
+     "w": 299,
+     "h": 42
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-convert flow-core-text-button",
+    "label": "转化",
+    "rect": {
+     "x": 285,
+     "y": 2291,
+     "w": 34,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-text",
+    "label": "今天的精力曲线：上午 9-11 最好，下午 3 点最差，晚上 9 点后回升。",
+    "rect": {
+     "x": 20,
+     "y": 2241,
+     "w": 299,
+     "h": 42
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-timeline-date flow-quick-capture-timeline-date-toggle",
+    "label": "6 天前 2026-12-05周六 · 3 条",
+    "rect": {
+     "x": 20,
+     "y": 2335,
+     "w": 299,
+     "h": 23
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-convert flow-core-text-button",
+    "label": "转化",
+    "rect": {
+     "x": 285,
+     "y": 2426,
+     "w": 34,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-text",
+    "label": "给新功能做减法的时候，先问它能不能用一句话说清楚。说不清楚，就先不做。",
+    "rect": {
+     "x": 20,
+     "y": 2376,
+     "w": 299,
+     "h": 42
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-convert flow-core-text-button",
+    "label": "转化",
+    "rect": {
+     "x": 285,
+     "y": 2529,
+     "w": 34,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-text",
+    "label": "今天的精力曲线：上午 9-11 最好，下午 3 点最差，晚上 9 点后回升。",
+    "rect": {
+     "x": 20,
+     "y": 2479,
+     "w": 299,
+     "h": 42
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-convert flow-core-text-button",
+    "label": "转化",
+    "rect": {
+     "x": 285,
+     "y": 2610,
+     "w": 34,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-text",
+    "label": "读完一章先别划线，先用自己的话写三句。",
+    "rect": {
+     "x": 20,
+     "y": 2582,
+     "w": 247,
+     "h": 21
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-timeline-date flow-quick-capture-timeline-date-toggle",
+    "label": "7 天前 2026-12-04周五 · 3 条",
+    "rect": {
+     "x": 20,
+     "y": 2654,
+     "w": 299,
+     "h": 23
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-convert flow-core-text-button",
+    "label": "转化",
+    "rect": {
+     "x": 285,
+     "y": 2745,
+     "w": 34,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-text",
+    "label": "今天的精力曲线：上午 9-11 最好，下午 3 点最差，晚上 9 点后回升。",
+    "rect": {
+     "x": 20,
+     "y": 2696,
+     "w": 299,
+     "h": 42
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-convert flow-core-text-button",
+    "label": "转化",
+    "rect": {
+     "x": 285,
+     "y": 2827,
+     "w": 34,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-text",
+    "label": "读完一章先别划线，先用自己的话写三句。",
+    "rect": {
+     "x": 20,
+     "y": 2798,
+     "w": 247,
+     "h": 21
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-convert flow-core-text-button",
+    "label": "转化",
+    "rect": {
+     "x": 285,
+     "y": 2930,
+     "w": 34,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-quick-capture-card-text",
+    "label": "晚上写东西效率反而高，大概是因为没有「现在应该做什么」的压迫感。",
+    "rect": {
+     "x": 20,
+     "y": 2880,
+     "w": 299,
+     "h": 42
+    },
+    "vis": true
+   }
+  ],
+  "hidden": [
+   {
+    "cls": "flow-quick-capture-calendar-refresh flow-core-icon-button",
+    "label": "刷新",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-week-number is-off-window",
+    "label": "51",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-off-window",
+    "label": "14",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-off-window",
+    "label": "15",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-off-window",
+    "label": "16",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-off-window",
+    "label": "17",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-off-window",
+    "label": "18",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-off-window",
+    "label": "19",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-off-window",
+    "label": "20",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-week-number is-off-window",
+    "label": "52",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-off-window",
+    "label": "21",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-off-window",
+    "label": "22",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-off-window",
+    "label": "23",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-off-window",
+    "label": "24",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-off-window",
+    "label": "25",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-off-window",
+    "label": "26",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-off-window",
+    "label": "27",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-week-number is-off-window",
+    "label": "53",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-off-window",
+    "label": "28",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-off-window",
+    "label": "29",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-off-window",
+    "label": "30",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-off-window",
+    "label": "31",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-outside-month is-off-window",
+    "label": "1",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-outside-month is-off-window",
+    "label": "2",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-outside-month is-off-window",
+    "label": "3",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-week-number is-off-window",
+    "label": "1",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-outside-month is-off-window",
+    "label": "4",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-outside-month is-off-window",
+    "label": "5",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-outside-month is-off-window",
+    "label": "6",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-outside-month is-off-window",
+    "label": "7",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-outside-month is-off-window",
+    "label": "8",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-outside-month is-off-window",
+    "label": "9",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-outside-month is-off-window",
+    "label": "10",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-input-expand",
+    "label": "展开速记输入框",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-newline flow-core-text-button",
+    "label": "插入换行",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-icon-button flow-quick-capture-popout-button flow-core-icon-button",
+    "label": "弹出速记小窗",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-timeline-random flow-core-icon-button",
+    "label": "随机浏览",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-timeline-collapse-all flow-core-icon-button",
+    "label": "折叠全部",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-timeline-refresh flow-core-icon-button",
+    "label": "刷新",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "复制",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "删除",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "复制",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "删除",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "复制",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "删除",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "复制",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "删除",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "复制",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "删除",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "复制",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "删除",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "复制",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "删除",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "复制",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "删除",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "复制",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "删除",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "复制",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "删除",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "复制",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "删除",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "复制",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "删除",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "复制",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "删除",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "复制",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "删除",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "复制",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "删除",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "复制",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "删除",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "复制",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "删除",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "复制",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "删除",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "复制",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "删除",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "复制",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "删除",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "复制",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "删除",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "复制",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "删除",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "复制",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "删除",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "复制",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "删除",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-unified-panel-slot flow-core-action-dock-view flow-unified-panel-surface-shell",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-frozen-host",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-frozen-calendar",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-main",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-col-side",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-refresh flow-core-icon-button",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-week-number is-off-window",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-off-window",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day-number",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-off-window",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day-number",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-off-window",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day-number",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-off-window",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day-number",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-off-window",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day-number",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-off-window",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day-number",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-off-window",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day-number",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-week-number is-off-window",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-off-window",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day-number",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-off-window",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day-number",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-off-window",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day-number",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-off-window",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day-number",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-off-window",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day-number",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-off-window",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day-number",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-off-window",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day-number",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-week-number is-off-window",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-off-window",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day-number",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-off-window",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day-number",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-off-window",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day-number",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-off-window",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day-number",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-outside-month is-off-window",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day-number",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-outside-month is-off-window",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day-number",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-outside-month is-off-window",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day-number",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-week-number is-off-window",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-outside-month is-off-window",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day-number",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-outside-month is-off-window",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day-number",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-outside-month is-off-window",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day-number",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-outside-month is-off-window",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day-number",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-outside-month is-off-window",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day-number",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-outside-month is-off-window",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day-number",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day is-outside-month is-off-window",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-calendar-day-number",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-side",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-card flow-card is-frame",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-card-head",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-card-title flow-title-3",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-card-meta",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-months",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-2 is-level-2",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-4 is-level-4",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-4 is-level-4",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-4 is-level-4",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-4 is-level-4",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-4 is-level-4",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-4 is-level-4",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-4 is-level-4",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-4 is-level-4",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-4 is-level-4",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-4 is-level-4",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-4 is-level-4",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-0 is-level-0",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-4 is-level-4",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-4 is-level-4",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-4 is-level-4",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-4 is-level-4",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-4 is-level-4",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-4 is-level-4",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-4 is-level-4",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-4 is-level-4",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-4 is-level-4",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-4 is-level-4",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-wide-heat-cell flow-heat-cell is-heat-4 is-level-4",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-col-main",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-input-expand",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-input-hint",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-newline flow-core-text-button",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-icon-button flow-quick-capture-popout-button flow-core-icon-button",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-timeline-actions",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-timeline-random flow-core-icon-button",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-timeline-collapse-all flow-core-icon-button",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-timeline-refresh flow-core-icon-button",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-dang",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-unified-panel-slot flow-recent-view flow-unified-panel-surface-shell",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-unified-panel-slot flow-creation-view flow-unified-panel-surface-shell",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-unified-panel-slot flow-focus-view",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-unified-panel-slot flow-checkin-view",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   }
+  ],
+  "text": [
+   {
+    "cls": "flow-quick-capture-input-hint",
+    "text": "⏎ 记录 · ⇧⏎ 换行",
+    "vis": false,
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    }
+   },
+   {
+    "cls": "flow-quick-capture-timeline-status",
+    "text": "今天 · 3 条",
+    "vis": true,
+    "rect": {
+     "x": 22,
+     "y": 355,
+     "w": 52,
+     "h": 13
+    }
+   }
+  ]
+ },
+ "panel-recent": {
+  "buttons": [
+   {
+    "cls": "flow-unified-panel-tab",
+    "label": "动作",
+    "rect": {
+     "x": 20,
+     "y": 10,
+     "w": 26,
+     "h": 16
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-unified-panel-tab",
+    "label": "速记",
+    "rect": {
+     "x": 66,
+     "y": 10,
+     "w": 26,
+     "h": 16
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-unified-panel-tab is-active",
+    "label": "收藏",
+    "rect": {
+     "x": 112,
+     "y": 10,
+     "w": 26,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-unified-panel-tab",
+    "label": "创作",
+    "rect": {
+     "x": 158,
+     "y": 10,
+     "w": 26,
+     "h": 16
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-unified-panel-tab",
+    "label": "专注",
+    "rect": {
+     "x": 204,
+     "y": 10,
+     "w": 26,
+     "h": 16
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-unified-panel-tab",
+    "label": "打卡",
+    "rect": {
+     "x": 250,
+     "y": 10,
+     "w": 26,
+     "h": 16
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-favorites-subtab flow-panel-tab",
+    "label": "收藏",
+    "rect": {
+     "x": 20,
+     "y": 63,
+     "w": 146,
+     "h": 28
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-favorites-subtab flow-panel-tab is-active",
+    "label": "最近打开",
+    "rect": {
+     "x": 174,
+     "y": 63,
+     "w": 146,
+     "h": 28
+    },
+    "vis": true
+   }
+  ],
+  "hidden": [
+   {
+    "cls": "flow-unified-panel-slot flow-core-action-dock-view flow-unified-panel-surface-shell",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-unified-panel-slot flow-quick-capture-view-shell flow-unified-panel-surface-shell",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-unified-panel-slot flow-creation-view flow-unified-panel-surface-shell",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-unified-panel-slot flow-focus-view",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-unified-panel-slot flow-checkin-view",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   }
+  ],
+  "text": []
+ },
+ "panel-creation": {
+  "buttons": [
+   {
+    "cls": "flow-unified-panel-tab",
+    "label": "动作",
+    "rect": {
+     "x": 20,
+     "y": 10,
+     "w": 26,
+     "h": 16
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-unified-panel-tab",
+    "label": "速记",
+    "rect": {
+     "x": 66,
+     "y": 10,
+     "w": 26,
+     "h": 16
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-unified-panel-tab",
+    "label": "收藏",
+    "rect": {
+     "x": 112,
+     "y": 10,
+     "w": 26,
+     "h": 16
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-unified-panel-tab is-active",
+    "label": "创作",
+    "rect": {
+     "x": 158,
+     "y": 10,
+     "w": 26,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-unified-panel-tab",
+    "label": "专注",
+    "rect": {
+     "x": 204,
+     "y": 10,
+     "w": 26,
+     "h": 16
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-unified-panel-tab",
+    "label": "打卡",
+    "rect": {
+     "x": 250,
+     "y": 10,
+     "w": 26,
+     "h": 16
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-creation-subtab flow-panel-tab is-active",
+    "label": "草稿",
+    "rect": {
+     "x": 20,
+     "y": 63,
+     "w": 146,
+     "h": 28
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-creation-subtab flow-panel-tab",
+    "label": "字数",
+    "rect": {
+     "x": 174,
+     "y": 63,
+     "w": 146,
+     "h": 28
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-scratch-buffer-input",
+    "label": "手动输入草稿",
+    "rect": {
+     "x": 44,
+     "y": 153,
+     "w": 251,
+     "h": 103
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-scratch-buffer-submit flow-core-icon-button",
+    "label": "保存到草稿",
+    "rect": {
+     "x": 271,
+     "y": 237,
+     "w": 28,
+     "h": 28
+    },
+    "vis": true
+   }
+  ],
+  "hidden": [
+   {
+    "cls": "flow-scratch-buffer-line-count",
+    "label": "折叠时显示 1 行",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-scratch-buffer-line-count is-active",
+    "label": "折叠时显示 2 行",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-scratch-buffer-line-count",
+    "label": "折叠时显示 3 行",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-scratch-buffer-line-count",
+    "label": "折叠时显示 4 行",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-scratch-buffer-line-count",
+    "label": "折叠时显示 5 行",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-scratch-buffer-toolbar-button flow-core-text-button",
+    "label": "全部展开",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-scratch-buffer-toolbar-button flow-core-text-button",
+    "label": "全部收起",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-unified-panel-slot flow-core-action-dock-view flow-unified-panel-surface-shell",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-unified-panel-slot flow-quick-capture-view-shell flow-unified-panel-surface-shell",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-unified-panel-slot flow-recent-view flow-unified-panel-surface-shell",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-creation-hairline",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-scratch-buffer-hint",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-scratch-buffer-toolbar",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-scratch-buffer-preview-lines",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-scratch-buffer-preview-label",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-scratch-buffer-line-count",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-scratch-buffer-line-count is-active",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-scratch-buffer-line-count",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-scratch-buffer-line-count",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-scratch-buffer-line-count",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-scratch-buffer-preview-unit",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-scratch-buffer-bulk-actions",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-scratch-buffer-toolbar-button flow-core-text-button",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-scratch-buffer-toolbar-button flow-core-text-button",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-unified-panel-slot flow-focus-view",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-unified-panel-slot flow-checkin-view",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   }
+  ],
+  "text": [
+   {
+    "cls": "flow-scratch-buffer-attribution",
+    "text": "未打开文档 · 0 条",
+    "vis": true,
+    "rect": {
+     "x": 32,
+     "y": 115,
+     "w": 275,
+     "h": 14
+    }
+   }
+  ]
+ },
+ "panel-focus": {
+  "buttons": [
+   {
+    "cls": "flow-unified-panel-tab",
+    "label": "动作",
+    "rect": {
+     "x": 20,
+     "y": 10,
+     "w": 26,
+     "h": 16
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-unified-panel-tab",
+    "label": "速记",
+    "rect": {
+     "x": 66,
+     "y": 10,
+     "w": 26,
+     "h": 16
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-unified-panel-tab",
+    "label": "收藏",
+    "rect": {
+     "x": 112,
+     "y": 10,
+     "w": 26,
+     "h": 16
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-unified-panel-tab",
+    "label": "创作",
+    "rect": {
+     "x": 158,
+     "y": 10,
+     "w": 26,
+     "h": 16
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-unified-panel-tab is-active",
+    "label": "专注",
+    "rect": {
+     "x": 204,
+     "y": 10,
+     "w": 26,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-unified-panel-tab",
+    "label": "打卡",
+    "rect": {
+     "x": 250,
+     "y": 10,
+     "w": 26,
+     "h": 16
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-focus-duration-link flow-core-text-button",
+    "label": "调整番茄时长",
+    "rect": {
+     "x": 154,
+     "y": 257,
+     "w": 65,
+     "h": 17
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-focus-button is-primary mod-cta flow-core-button-primary",
+    "label": "开始专注",
+    "rect": {
+     "x": 22,
+     "y": 302,
+     "w": 295,
+     "h": 30
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-focus-stats-title flow-focus-stats-link flow-title-3",
+    "label": "统计",
+    "rect": {
+     "x": 22,
+     "y": 387,
+     "w": 26,
+     "h": 19
+    },
+    "vis": true
+   }
+  ],
+  "hidden": [
+   {
+    "cls": "flow-focus-popout-button flow-core-icon-button",
+    "label": "弹出专注小窗",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-unified-panel-slot flow-core-action-dock-view flow-unified-panel-surface-shell",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-unified-panel-slot flow-quick-capture-view-shell flow-unified-panel-surface-shell",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-unified-panel-slot flow-recent-view flow-unified-panel-surface-shell",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-unified-panel-slot flow-creation-view flow-unified-panel-surface-shell",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-focus-popout-button flow-core-icon-button",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-focus-split-bar",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 22,
+     "y": 774,
+     "w": 295,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-focus-split-completed",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 22,
+     "y": 774,
+     "w": 260,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-focus-split-abandoned",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 282,
+     "y": 774,
+     "w": 35,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-unified-panel-slot flow-checkin-view",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   }
+  ],
+  "text": [
+   {
+    "cls": "flow-focus-status-line",
+    "text": "空闲 · 25 分钟番茄",
+    "vis": true,
+    "rect": {
+     "x": 38,
+     "y": 257,
+     "w": 263,
+     "h": 17
+    }
+   },
+   {
+    "cls": "flow-focus-doc-line flow-focus-doc-line-empty",
+    "text": "未打开文档，将进行纯专注",
+    "vis": true,
+    "rect": {
+     "x": 22,
+     "y": 344,
+     "w": 295,
+     "h": 14
+    }
+   },
+   {
+    "cls": "flow-focus-split-legend",
+    "text": "完成35 个88%中途终止5 个12%",
+    "vis": true,
+    "rect": {
+     "x": 22,
+     "y": 784,
+     "w": 295,
+     "h": 56
+    }
+   }
+  ]
+ },
+ "panel-checkin": {
+  "buttons": [
+   {
+    "cls": "flow-unified-panel-tab",
+    "label": "动作",
+    "rect": {
+     "x": 20,
+     "y": 10,
+     "w": 26,
+     "h": 16
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-unified-panel-tab",
+    "label": "速记",
+    "rect": {
+     "x": 66,
+     "y": 10,
+     "w": 26,
+     "h": 16
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-unified-panel-tab",
+    "label": "收藏",
+    "rect": {
+     "x": 112,
+     "y": 10,
+     "w": 26,
+     "h": 16
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-unified-panel-tab",
+    "label": "创作",
+    "rect": {
+     "x": 158,
+     "y": 10,
+     "w": 26,
+     "h": 16
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-unified-panel-tab",
+    "label": "专注",
+    "rect": {
+     "x": 204,
+     "y": 10,
+     "w": 26,
+     "h": 16
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-unified-panel-tab is-active",
+    "label": "打卡",
+    "rect": {
+     "x": 250,
+     "y": 10,
+     "w": 26,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-seg-button flow-panel-tab",
+    "label": "清单",
+    "rect": {
+     "x": 22,
+     "y": 67,
+     "w": 36,
+     "h": 28
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-seg-button flow-panel-tab is-active",
+    "label": "周格",
+    "rect": {
+     "x": 66,
+     "y": 67,
+     "w": 36,
+     "h": 28
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-word-nav",
+    "label": "上一周",
+    "rect": {
+     "x": 256,
+     "y": 71,
+     "w": 4,
+     "h": 19
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-word-nav",
+    "label": "下一周",
+    "rect": {
+     "x": 313,
+     "y": 71,
+     "w": 4,
+     "h": 19
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-cell is-hit",
+    "label": "早起 2026-12-07 已打卡",
+    "rect": {
+     "x": 153,
+     "y": 172,
+     "w": 20,
+     "h": 20
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-cell is-hit",
+    "label": "早起 2026-12-08 已打卡",
+    "rect": {
+     "x": 177,
+     "y": 172,
+     "w": 20,
+     "h": 20
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-cell is-hit",
+    "label": "早起 2026-12-09 已打卡",
+    "rect": {
+     "x": 201,
+     "y": 172,
+     "w": 20,
+     "h": 20
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-cell is-hit",
+    "label": "早起 2026-12-10 已打卡",
+    "rect": {
+     "x": 225,
+     "y": 172,
+     "w": 20,
+     "h": 20
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-cell is-hit is-today",
+    "label": "早起 2026-12-11 已打卡",
+    "rect": {
+     "x": 249,
+     "y": 172,
+     "w": 20,
+     "h": 20
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-cell is-future",
+    "label": "早起 2026-12-12",
+    "rect": {
+     "x": 273,
+     "y": 172,
+     "w": 20,
+     "h": 20
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-cell is-future",
+    "label": "早起 2026-12-13",
+    "rect": {
+     "x": 297,
+     "y": 172,
+     "w": 20,
+     "h": 20
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-cell",
+    "label": "阅读 30 分钟 2026-12-07",
+    "rect": {
+     "x": 153,
+     "y": 206,
+     "w": 20,
+     "h": 20
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-cell is-hit",
+    "label": "阅读 30 分钟 2026-12-08 已打卡",
+    "rect": {
+     "x": 177,
+     "y": 206,
+     "w": 20,
+     "h": 20
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-cell is-hit",
+    "label": "阅读 30 分钟 2026-12-09 已打卡",
+    "rect": {
+     "x": 201,
+     "y": 206,
+     "w": 20,
+     "h": 20
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-cell is-hit",
+    "label": "阅读 30 分钟 2026-12-10 已打卡",
+    "rect": {
+     "x": 225,
+     "y": 206,
+     "w": 20,
+     "h": 20
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-cell is-hit is-today",
+    "label": "阅读 30 分钟 2026-12-11 已打卡",
+    "rect": {
+     "x": 249,
+     "y": 206,
+     "w": 20,
+     "h": 20
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-cell is-future",
+    "label": "阅读 30 分钟 2026-12-12",
+    "rect": {
+     "x": 273,
+     "y": 206,
+     "w": 20,
+     "h": 20
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-cell is-future",
+    "label": "阅读 30 分钟 2026-12-13",
+    "rect": {
+     "x": 297,
+     "y": 206,
+     "w": 20,
+     "h": 20
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-cell is-hit",
+    "label": "写日记 2026-12-07 已打卡",
+    "rect": {
+     "x": 153,
+     "y": 240,
+     "w": 20,
+     "h": 20
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-cell",
+    "label": "写日记 2026-12-08",
+    "rect": {
+     "x": 177,
+     "y": 240,
+     "w": 20,
+     "h": 20
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-cell is-hit",
+    "label": "写日记 2026-12-09 已打卡",
+    "rect": {
+     "x": 201,
+     "y": 240,
+     "w": 20,
+     "h": 20
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-cell is-hit",
+    "label": "写日记 2026-12-10 已打卡",
+    "rect": {
+     "x": 225,
+     "y": 240,
+     "w": 20,
+     "h": 20
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-cell is-hit is-today",
+    "label": "写日记 2026-12-11 已打卡",
+    "rect": {
+     "x": 249,
+     "y": 240,
+     "w": 20,
+     "h": 20
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-cell is-future",
+    "label": "写日记 2026-12-12",
+    "rect": {
+     "x": 273,
+     "y": 240,
+     "w": 20,
+     "h": 20
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-cell is-future",
+    "label": "写日记 2026-12-13",
+    "rect": {
+     "x": 297,
+     "y": 240,
+     "w": 20,
+     "h": 20
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-cell is-hit",
+    "label": "力量训练 2026-12-07 已打卡",
+    "rect": {
+     "x": 153,
+     "y": 274,
+     "w": 20,
+     "h": 20
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-cell is-hit",
+    "label": "力量训练 2026-12-08 已打卡",
+    "rect": {
+     "x": 177,
+     "y": 274,
+     "w": 20,
+     "h": 20
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-cell",
+    "label": "力量训练 2026-12-09",
+    "rect": {
+     "x": 201,
+     "y": 274,
+     "w": 20,
+     "h": 20
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-cell is-hit",
+    "label": "力量训练 2026-12-10 已打卡",
+    "rect": {
+     "x": 225,
+     "y": 274,
+     "w": 20,
+     "h": 20
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-cell is-today",
+    "label": "力量训练 2026-12-11",
+    "rect": {
+     "x": 249,
+     "y": 274,
+     "w": 20,
+     "h": 20
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-cell is-future",
+    "label": "力量训练 2026-12-12",
+    "rect": {
+     "x": 273,
+     "y": 274,
+     "w": 20,
+     "h": 20
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-cell is-future",
+    "label": "力量训练 2026-12-13",
+    "rect": {
+     "x": 297,
+     "y": 274,
+     "w": 20,
+     "h": 20
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-cell is-hit",
+    "label": "记账 2026-12-07 已打卡",
+    "rect": {
+     "x": 153,
+     "y": 308,
+     "w": 20,
+     "h": 20
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-cell is-hit",
+    "label": "记账 2026-12-08 已打卡",
+    "rect": {
+     "x": 177,
+     "y": 308,
+     "w": 20,
+     "h": 20
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-cell is-hit",
+    "label": "记账 2026-12-09 已打卡",
+    "rect": {
+     "x": 201,
+     "y": 308,
+     "w": 20,
+     "h": 20
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-cell",
+    "label": "记账 2026-12-10",
+    "rect": {
+     "x": 225,
+     "y": 308,
+     "w": 20,
+     "h": 20
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-cell is-hit is-today",
+    "label": "记账 2026-12-11 已打卡",
+    "rect": {
+     "x": 249,
+     "y": 308,
+     "w": 20,
+     "h": 20
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-cell is-future",
+    "label": "记账 2026-12-12",
+    "rect": {
+     "x": 273,
+     "y": 308,
+     "w": 20,
+     "h": 20
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-cell is-future",
+    "label": "记账 2026-12-13",
+    "rect": {
+     "x": 297,
+     "y": 308,
+     "w": 20,
+     "h": 20
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-cell is-hit",
+    "label": "冥想 2026-12-07 已打卡",
+    "rect": {
+     "x": 153,
+     "y": 342,
+     "w": 20,
+     "h": 20
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-cell is-hit",
+    "label": "冥想 2026-12-08 已打卡",
+    "rect": {
+     "x": 177,
+     "y": 342,
+     "w": 20,
+     "h": 20
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-cell is-hit",
+    "label": "冥想 2026-12-09 已打卡",
+    "rect": {
+     "x": 201,
+     "y": 342,
+     "w": 20,
+     "h": 20
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-cell is-hit",
+    "label": "冥想 2026-12-10 已打卡",
+    "rect": {
+     "x": 225,
+     "y": 342,
+     "w": 20,
+     "h": 20
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-cell is-hit is-today",
+    "label": "冥想 2026-12-11 已打卡",
+    "rect": {
+     "x": 249,
+     "y": 342,
+     "w": 20,
+     "h": 20
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-cell is-future",
+    "label": "冥想 2026-12-12",
+    "rect": {
+     "x": 273,
+     "y": 342,
+     "w": 20,
+     "h": 20
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-cell is-future",
+    "label": "冥想 2026-12-13",
+    "rect": {
+     "x": 297,
+     "y": 342,
+     "w": 20,
+     "h": 20
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-stats-title flow-checkin-stats-link flow-title-3",
+    "label": "统计",
+    "rect": {
+     "x": 22,
+     "y": 398,
+     "w": 26,
+     "h": 19
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-manage-open flow-core-button-normal",
+    "label": "管理打卡目标",
+    "rect": {
+     "x": 215,
+     "y": 578,
+     "w": 102,
+     "h": 30
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-checkin-manage-open flow-checkin-journal-write flow-core-button-neutral",
+    "label": "将打卡动态写入日笔记",
+    "rect": {
+     "x": 22,
+     "y": 641,
+     "w": 295,
+     "h": 30
+    },
+    "vis": true
+   }
+  ],
+  "hidden": [
+   {
+    "cls": "flow-unified-panel-slot flow-core-action-dock-view flow-unified-panel-surface-shell",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-unified-panel-slot flow-quick-capture-view-shell flow-unified-panel-surface-shell",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-unified-panel-slot flow-recent-view flow-unified-panel-surface-shell",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-unified-panel-slot flow-creation-view flow-unified-panel-surface-shell",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-unified-panel-slot flow-focus-view",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-checkin-layout",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-checkin-journal-zone",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   }
+  ],
+  "text": []
+ },
+ "action-list": {
+  "buttons": [
+   {
+    "cls": "flow-core-report-tab is-active",
+    "label": "今日行动",
+    "rect": {
+     "x": 14,
+     "y": 2,
+     "w": 56,
+     "h": 36
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-core-report-tab",
+    "label": "未来规划",
+    "rect": {
+     "x": 167,
+     "y": 2,
+     "w": 56,
+     "h": 36
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-core-report-tab",
+    "label": "未读剪藏",
+    "rect": {
+     "x": 320,
+     "y": 2,
+     "w": 56,
+     "h": 36
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-action-seg-button flow-panel-tab is-active",
+    "label": "任务清单",
+    "rect": {
+     "x": 30,
+     "y": 56,
+     "w": 68,
+     "h": 28
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-action-seg-button flow-panel-tab",
+    "label": "项目清单",
+    "rect": {
+     "x": 106,
+     "y": 56,
+     "w": 68,
+     "h": 28
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-core-help-button flow-action-list-help",
+    "label": "清单说明",
+    "rect": {
+     "x": 239,
+     "y": 58,
+     "w": 24,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-core-text-button flow-core-text-button-link flow-action-checkin-summary",
+    "label": "今日打卡 5 / 6",
+    "rect": {
+     "x": 275,
+     "y": 58,
+     "w": 89,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-action-tier-tag",
+    "label": "已逾期任务",
+    "rect": {
+     "x": 30,
+     "y": 103,
+     "w": 82,
+     "h": 19
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini",
+    "label": "完成",
+    "rect": {
+     "x": 30,
+     "y": 140,
+     "w": 24,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-action-row-title",
+    "label": "核对更新签名与发布日志模板字段",
+    "rect": {
+     "x": 66,
+     "y": 140,
+     "w": 260,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini",
+    "label": "完成",
+    "rect": {
+     "x": 30,
+     "y": 189,
+     "w": 24,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-action-row-title",
+    "label": "完成移动端行动清单交互复核 2",
+    "rect": {
+     "x": 66,
+     "y": 189,
+     "w": 260,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini",
+    "label": "完成",
+    "rect": {
+     "x": 30,
+     "y": 238,
+     "w": 24,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-action-row-title",
+    "label": "重写周回顾模板的提问清单 2",
+    "rect": {
+     "x": 66,
+     "y": 238,
+     "w": 260,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini",
+    "label": "完成",
+    "rect": {
+     "x": 30,
+     "y": 287,
+     "w": 24,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-action-row-title",
+    "label": "排查日报生成脚本的时间戳问题 2",
+    "rect": {
+     "x": 66,
+     "y": 287,
+     "w": 260,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini",
+    "label": "完成",
+    "rect": {
+     "x": 30,
+     "y": 336,
+     "w": 24,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-action-row-title",
+    "label": "排查日报生成脚本的时间戳问题",
+    "rect": {
+     "x": 66,
+     "y": 336,
+     "w": 260,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini",
+    "label": "完成",
+    "rect": {
+     "x": 30,
+     "y": 385,
+     "w": 24,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-action-row-title",
+    "label": "复核年度计划拆解的季度目标",
+    "rect": {
+     "x": 66,
+     "y": 385,
+     "w": 260,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-action-tier-tag",
+    "label": "有计划结束",
+    "rect": {
+     "x": 30,
+     "y": 478,
+     "w": 82,
+     "h": 19
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini",
+    "label": "完成",
+    "rect": {
+     "x": 30,
+     "y": 515,
+     "w": 24,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-action-row-title",
+    "label": "补充 FLO.W 行动模块图标规范与对比表文案 3",
+    "rect": {
+     "x": 66,
+     "y": 515,
+     "w": 260,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini",
+    "label": "完成",
+    "rect": {
+     "x": 30,
+     "y": 564,
+     "w": 24,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-action-row-title",
+    "label": "清理历史剪藏测试文件标签字段 4",
+    "rect": {
+     "x": 66,
+     "y": 564,
+     "w": 260,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini",
+    "label": "完成",
+    "rect": {
+     "x": 30,
+     "y": 613,
+     "w": 24,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-action-row-title",
+    "label": "复核年度计划拆解的季度目标 6",
+    "rect": {
+     "x": 66,
+     "y": 613,
+     "w": 260,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini",
+    "label": "完成",
+    "rect": {
+     "x": 30,
+     "y": 662,
+     "w": 24,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-action-row-title",
+    "label": "归档旧版行动指南草稿并更新跳转链接 7",
+    "rect": {
+     "x": 66,
+     "y": 662,
+     "w": 260,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini",
+    "label": "完成",
+    "rect": {
+     "x": 30,
+     "y": 711,
+     "w": 24,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-action-row-title",
+    "label": "整理 11 月客户访谈录音转写稿并提炼 3 条核心痛点 8",
+    "rect": {
+     "x": 66,
+     "y": 711,
+     "w": 260,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-core-button-neutral flow-action-checklist-more",
+    "label": "显示剩余 39 项",
+    "rect": {
+     "x": 249,
+     "y": 756,
+     "w": 111,
+     "h": 30
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-action-tier-tag",
+    "label": "未排期",
+    "rect": {
+     "x": 30,
+     "y": 818,
+     "w": 60,
+     "h": 19
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini",
+    "label": "完成",
+    "rect": {
+     "x": 30,
+     "y": 855,
+     "w": 24,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-action-row-title",
+    "label": "完成移动端行动清单交互复核 3",
+    "rect": {
+     "x": 66,
+     "y": 855,
+     "w": 253,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini",
+    "label": "完成",
+    "rect": {
+     "x": 30,
+     "y": 904,
+     "w": 24,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-action-row-title",
+    "label": "归档旧版行动指南草稿并更新跳转链接 3",
+    "rect": {
+     "x": 66,
+     "y": 904,
+     "w": 253,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini",
+    "label": "完成",
+    "rect": {
+     "x": 30,
+     "y": 953,
+     "w": 24,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-action-row-title",
+    "label": "核对更新签名与发布日志模板字段 3",
+    "rect": {
+     "x": 66,
+     "y": 953,
+     "w": 260,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini",
+    "label": "完成",
+    "rect": {
+     "x": 30,
+     "y": 1002,
+     "w": 24,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-action-row-title",
+    "label": "整理 11 月发票与月度支出记录 3",
+    "rect": {
+     "x": 66,
+     "y": 1002,
+     "w": 253,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini",
+    "label": "完成",
+    "rect": {
+     "x": 30,
+     "y": 1051,
+     "w": 24,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-action-row-title",
+    "label": "重写周回顾模板的提问清单 3",
+    "rect": {
+     "x": 66,
+     "y": 1051,
+     "w": 254,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini",
+    "label": "完成",
+    "rect": {
+     "x": 30,
+     "y": 1100,
+     "w": 24,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-action-row-title",
+    "label": "排查日报生成脚本的时间戳问题 3",
+    "rect": {
+     "x": 66,
+     "y": 1100,
+     "w": 253,
+     "h": 24
+    },
+    "vis": true
+   }
+  ],
+  "hidden": [
+   {
+    "cls": "clickable-icon flow-core-icon-button flow-core-report-action",
+    "label": "主题色",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "clickable-icon flow-core-icon-button flow-core-report-action",
+    "label": "刷新",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "clickable-icon flow-core-icon-button flow-core-report-action",
+    "label": "关闭",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini flow-action-mini-secondary",
+    "label": "今天今",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini flow-action-mini-secondary",
+    "label": "今天今",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini flow-action-mini-secondary",
+    "label": "今天今",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini flow-action-mini-secondary",
+    "label": "今天今",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini flow-action-mini-secondary",
+    "label": "今天今",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini flow-action-mini-secondary",
+    "label": "今天今",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini flow-action-mini-secondary",
+    "label": "今天今",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini flow-action-mini-secondary",
+    "label": "今天今",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini flow-action-mini-secondary",
+    "label": "今天今",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini flow-action-mini-secondary",
+    "label": "今天今",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini flow-action-mini-secondary",
+    "label": "今天今",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini flow-action-mini-secondary",
+    "label": "今天今",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini flow-action-mini-secondary",
+    "label": "今天今",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini flow-action-mini-secondary",
+    "label": "今天今",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini flow-action-mini-secondary",
+    "label": "今天今",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini flow-action-mini-secondary",
+    "label": "今天今",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini flow-action-mini-secondary",
+    "label": "今天今",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-report-tab-icon",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-report-tab-icon",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-report-tab-icon",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-report-actions",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "clickable-icon flow-core-icon-button flow-core-report-action",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "clickable-icon flow-core-icon-button flow-core-report-action",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "clickable-icon flow-core-icon-button flow-core-report-action",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-plan flow-title-4",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-plan flow-title-4",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini flow-action-mini-secondary",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-short",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-trow-meta",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-object-picker-row-right is-tag flow-action-tag",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-due-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-due-short",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-plan",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-plan",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini flow-action-mini-secondary",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-short",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-trow-meta",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-object-picker-row-right is-tag flow-action-tag",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-due-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-due-short",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-plan",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-plan",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini flow-action-mini-secondary",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-short",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-trow-meta",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-object-picker-row-right is-tag flow-action-tag",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-due-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-due-short",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-plan",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-plan",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini flow-action-mini-secondary",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-short",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-trow-meta",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-object-picker-row-right is-tag flow-action-tag is-doing",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-due-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-due-short",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-plan",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-plan",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini flow-action-mini-secondary",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-short",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-trow-meta",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-object-picker-row-right is-tag flow-action-tag is-doing",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-due-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-due-short",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-plan",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-plan",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini flow-action-mini-secondary",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-short",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-trow-meta",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-object-picker-row-right is-tag flow-action-tag",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-due-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-due-short",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-plan",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-plan",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-tier-line",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 140,
+     "y": 487,
+     "w": 0,
+     "h": 1
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini flow-action-mini-secondary",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-short",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-trow-meta",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-object-picker-row-right is-tag flow-action-tag",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-due-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-due-short",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-plan",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-plan",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini flow-action-mini-secondary",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-short",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-trow-meta",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-object-picker-row-right is-tag flow-action-tag",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-due-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-due-short",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-plan",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-plan",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini flow-action-mini-secondary",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-short",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-trow-meta",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-object-picker-row-right is-tag flow-action-tag",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-due-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-due-short",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-plan",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-plan",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini flow-action-mini-secondary",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-short",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-trow-meta",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-object-picker-row-right is-tag flow-action-tag is-doing",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-due-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-due-short",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-plan",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-plan",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini flow-action-mini-secondary",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-short",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-trow-meta",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-object-picker-row-right is-tag flow-action-tag is-doing",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-due-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-due-short",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-plan",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-plan",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-tier-line",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 118,
+     "y": 827,
+     "w": 0,
+     "h": 1
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini flow-action-mini-secondary",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-short",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-trow-meta",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-object-picker-row-right is-tag flow-action-tag",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-due-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-due-short",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-plan",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-plan",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini flow-action-mini-secondary",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-short",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-trow-meta",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-object-picker-row-right is-tag flow-action-tag is-doing",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-due-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-due-short",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-plan",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-plan",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini flow-action-mini-secondary",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-short",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-trow-meta",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-object-picker-row-right is-tag flow-action-tag",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-due-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-due-short",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-plan",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-plan",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini flow-action-mini-secondary",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-short",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-trow-meta",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-object-picker-row-right is-tag flow-action-tag",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-due-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-due-short",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-plan",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-plan",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini flow-action-mini-secondary",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-short",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-trow-meta",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-object-picker-row-right is-tag flow-action-tag",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-due-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-due-short",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-plan",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-plan",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-mini flow-action-mini-secondary",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-mini-short",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-trow-meta",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-object-picker-row-right is-tag flow-action-tag is-doing",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-due-full",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-due-short",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-plan",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-plan",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   }
+  ],
+  "text": []
+ },
+ "action-calendar": {
+  "buttons": [
+   {
+    "cls": "flow-core-report-tab",
+    "label": "今日行动",
+    "rect": {
+     "x": 14,
+     "y": 2,
+     "w": 56,
+     "h": 36
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-core-report-tab is-active",
+    "label": "未来规划",
+    "rect": {
+     "x": 167,
+     "y": 2,
+     "w": 56,
+     "h": 36
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-core-report-tab",
+    "label": "未读剪藏",
+    "rect": {
+     "x": 320,
+     "y": 2,
+     "w": 56,
+     "h": 36
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-action-seg-button flow-panel-tab is-active",
+    "label": "任务规划",
+    "rect": {
+     "x": 30,
+     "y": 55,
+     "w": 68,
+     "h": 28
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-action-seg-button flow-panel-tab",
+    "label": "项目规划",
+    "rect": {
+     "x": 106,
+     "y": 55,
+     "w": 68,
+     "h": 28
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-tool is-icon",
+    "label": "上个月",
+    "rect": {
+     "x": 240,
+     "y": 91,
+     "w": 30,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-tool",
+    "label": "今天",
+    "rect": {
+     "x": 278,
+     "y": 91,
+     "w": 44,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-tool is-icon",
+    "label": "下个月",
+    "rect": {
+     "x": 330,
+     "y": 91,
+     "w": 30,
+     "h": 24
+    },
+    "vis": true
+   }
+  ],
+  "hidden": [
+   {
+    "cls": "clickable-icon flow-core-icon-button flow-core-report-action",
+    "label": "主题色",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "clickable-icon flow-core-icon-button flow-core-report-action",
+    "label": "刷新",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "clickable-icon flow-core-icon-button flow-core-report-action",
+    "label": "关闭",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-report-tab-icon",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-report-tab-icon",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-report-tab-icon",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-report-actions",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "clickable-icon flow-core-icon-button flow-core-report-action",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "clickable-icon flow-core-icon-button flow-core-report-action",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "clickable-icon flow-core-icon-button flow-core-report-action",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-toolbar-start",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-log-items",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 74,
+     "y": 128,
+     "w": 286,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-log-items",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 74,
+     "y": 177,
+     "w": 286,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-log-items",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 74,
+     "y": 226,
+     "w": 286,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-log-items",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 74,
+     "y": 275,
+     "w": 286,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-log-items",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 74,
+     "y": 324,
+     "w": 286,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-log-items",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 74,
+     "y": 373,
+     "w": 286,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-log-items",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 74,
+     "y": 422,
+     "w": 286,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-log-items",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 74,
+     "y": 471,
+     "w": 286,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-log-items",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 74,
+     "y": 520,
+     "w": 286,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-log-items",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 74,
+     "y": 569,
+     "w": 286,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-log-items",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 74,
+     "y": 618,
+     "w": 286,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-log-items",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 74,
+     "y": 667,
+     "w": 286,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-log-items",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 74,
+     "y": 716,
+     "w": 286,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-log-items",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 74,
+     "y": 765,
+     "w": 286,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-log-items",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 74,
+     "y": 814,
+     "w": 286,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-log-items",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 74,
+     "y": 863,
+     "w": 286,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-log-items",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 74,
+     "y": 912,
+     "w": 286,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-log-items",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 74,
+     "y": 961,
+     "w": 286,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-log-items",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 74,
+     "y": 1010,
+     "w": 286,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-log-items",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 74,
+     "y": 1059,
+     "w": 286,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-action-log-items",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 74,
+     "y": 1108,
+     "w": 286,
+     "h": 0
+    },
+    "vis": false
+   }
+  ],
+  "text": []
+ },
+ "action-reading": {
+  "buttons": [
+   {
+    "cls": "flow-core-report-tab",
+    "label": "今日行动",
+    "rect": {
+     "x": 14,
+     "y": 2,
+     "w": 56,
+     "h": 36
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-core-report-tab",
+    "label": "未来规划",
+    "rect": {
+     "x": 167,
+     "y": 2,
+     "w": 56,
+     "h": 36
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-core-report-tab is-active",
+    "label": "未读剪藏",
+    "rect": {
+     "x": 320,
+     "y": 2,
+     "w": 56,
+     "h": 36
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-report-range-button",
+    "label": "正序",
+    "rect": {
+     "x": 82,
+     "y": 55,
+     "w": 40,
+     "h": 30
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-report-range-button is-active",
+    "label": "倒序",
+    "rect": {
+     "x": 126,
+     "y": 55,
+     "w": 40,
+     "h": 30
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-panel-tab is-active",
+    "label": "全部",
+    "rect": {
+     "x": 33,
+     "y": 98,
+     "w": 44,
+     "h": 28
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-panel-tab",
+    "label": "播客",
+    "rect": {
+     "x": 85,
+     "y": 98,
+     "w": 44,
+     "h": 28
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-panel-tab",
+    "label": "视频",
+    "rect": {
+     "x": 137,
+     "y": 98,
+     "w": 44,
+     "h": 28
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-panel-tab",
+    "label": "书籍",
+    "rect": {
+     "x": 189,
+     "y": 98,
+     "w": 44,
+     "h": 28
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-panel-tab",
+    "label": "帖子",
+    "rect": {
+     "x": 241,
+     "y": 98,
+     "w": 44,
+     "h": 28
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-panel-tab",
+    "label": "文章",
+    "rect": {
+     "x": 293,
+     "y": 98,
+     "w": 44,
+     "h": 28
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-action-row-title",
+    "label": "周回顾流程清单 126",
+    "rect": {
+     "x": 114,
+     "y": 152,
+     "w": 246,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-action-row-title",
+    "label": "微信读书划线速记法 122",
+    "rect": {
+     "x": 114,
+     "y": 201,
+     "w": 246,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-action-row-title",
+    "label": "月度支出分类标准 152",
+    "rect": {
+     "x": 114,
+     "y": 250,
+     "w": 246,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-action-row-title",
+    "label": "日笔记模板字段说明 108",
+    "rect": {
+     "x": 114,
+     "y": 299,
+     "w": 246,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-action-row-title",
+    "label": "客户访谈提纲 127",
+    "rect": {
+     "x": 114,
+     "y": 348,
+     "w": 246,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-action-row-title",
+    "label": "Obsidian Bases 语法备忘 117",
+    "rect": {
+     "x": 114,
+     "y": 397,
+     "w": 246,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-action-row-title",
+    "label": "客户访谈提纲 135",
+    "rect": {
+     "x": 114,
+     "y": 446,
+     "w": 246,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-action-row-title",
+    "label": "日笔记模板字段说明 116",
+    "rect": {
+     "x": 114,
+     "y": 495,
+     "w": 246,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-action-row-title",
+    "label": "周回顾流程清单 102",
+    "rect": {
+     "x": 114,
+     "y": 544,
+     "w": 246,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-action-row-title",
+    "label": "Obsidian Bases 语法备忘 133",
+    "rect": {
+     "x": 114,
+     "y": 593,
+     "w": 246,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-action-row-title",
+    "label": "Obsidian Bases 语法备忘 101",
+    "rect": {
+     "x": 114,
+     "y": 642,
+     "w": 246,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-action-row-title",
+    "label": "月度支出分类标准 128",
+    "rect": {
+     "x": 114,
+     "y": 691,
+     "w": 246,
+     "h": 24
+    },
+    "vis": true
+   },
+   {
+    "cls": "flow-core-button-neutral flow-core-button-compact flow-action-reading-more",
+    "label": "查看更多（还有 48 条）",
+    "rect": {
+     "x": 30,
+     "y": 740,
+     "w": 144,
+     "h": 24
+    },
+    "vis": true
+   }
+  ],
+  "hidden": [
+   {
+    "cls": "clickable-icon flow-core-icon-button flow-core-report-action",
+    "label": "主题色",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "clickable-icon flow-core-icon-button flow-core-report-action",
+    "label": "刷新",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "clickable-icon flow-core-icon-button flow-core-report-action",
+    "label": "关闭",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-report-tab-icon",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-report-tab-icon",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-report-tab-icon",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "flow-core-report-actions",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "clickable-icon flow-core-icon-button flow-core-report-action",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "clickable-icon flow-core-icon-button flow-core-report-action",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   },
+   {
+    "cls": "clickable-icon flow-core-icon-button flow-core-report-action",
+    "label": "(zero-size)",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "vis": false
+   }
+  ],
+  "text": []
+ }
+}

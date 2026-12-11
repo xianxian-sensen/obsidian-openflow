@@ -47,7 +47,8 @@ function bucketDays(days, bucketCount = 5) {
 
 /** 年度热力图（demo：flow-year-heatmap） */
 function yearHeatmap(records, opts = {}) {
-  const { getDay, year = new Date().getFullYear(), title = '创建热力图' } = opts;
+  const { getDay, year = new Date().getFullYear(), title = '创建热力图', onPrev, onNext, onToday } = opts;
+  const isThisYear = year === new Date().getFullYear();
   const counts = new Map();
   for (const r of records) {
     const d = getDay(r);
@@ -80,9 +81,10 @@ function yearHeatmap(records, opts = {}) {
     h('div', { class: 'flow-core-report-section-head' },
       h('div', {}, h('div', { class: 'flow-core-report-section-title flow-title-3', text: title })),
       h('div', { class: 'flow-heatmap-year-navigator flow-word-navigation' },
-        h('button', { class: 'flow-word-nav', type: 'button', 'aria-label': '上一年', text: '‹' }),
-        h('button', { class: 'flow-word-nav', type: 'button', 'aria-label': '回到今年', 'aria-current': 'date', text: '今年' }),
-        h('button', { class: 'flow-word-nav', type: 'button', 'aria-label': '下一年', disabled: '', text: '›' }))),
+        h('button', { class: 'flow-word-nav', type: 'button', 'aria-label': '上一年', text: '‹', onClick: () => onPrev && onPrev() }),
+        h('button', { class: 'flow-word-nav', type: 'button', 'aria-label': '回到今年', 'aria-current': isThisYear ? 'date' : null, text: '今年', onClick: () => onToday && onToday() }),
+        h('button', { class: 'flow-word-nav', type: 'button', 'aria-label': '下一年', disabled: isThisYear ? '' : null, text: '›', onClick: () => { if (!isThisYear && onNext) onNext(); } }))),
+    h('div', { class: 'flow-year-heatmap-label', text: String(year) + ' 年' }),
     h('div', { class: 'flow-year-heatmap', style: { '--flow-year-heatmap-columns': '53', '--flow-year-heatmap-grid-min': '740px' } },
       h('div', { class: 'flow-year-heatmap-months' }, months),
       h('div', { class: 'flow-year-heatmap-body' },
