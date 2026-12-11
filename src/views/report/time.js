@@ -348,7 +348,7 @@ function render(root, ctx) {
   const view = state.timeView || '人生余额';
   root.textContent = '';
   const tabs = h('div', { class: 'flow-report-time-switch' },
-    h('div', { class: 'flow-panel-tabs flow-report-time-view-switch', role: 'tablist', 'aria-label': '时间报表子视图' },
+    h('div', { class: 'flow-panel-tabs flow-report-time-view-switch is-wrapped', role: 'tablist', 'aria-label': '时间报表子视图' },
       SUBVIEWS.map(name => h('button', {
         class: ['flow-panel-tab', name === view ? 'is-active' : ''], role: 'tab', type: 'button', 'aria-selected': name === view ? 'true' : 'false', text: name,
         onClick: () => { state.timeView = name; if (ctx.rerender) ctx.rerender(); },

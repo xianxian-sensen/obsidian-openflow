@@ -3604,3 +3604,5 @@ button.flow-core-button-inline.flow-core-button-danger:not(#\#):disabled,button.
 .obsidian-sim.is-mobile .flow-action-checklist .flow-action-mini.flow-action-mini-secondary{display:none}
 /* 手机端范围切换不显示「自定义」（与 demo 手机版一致） */
 .obsidian-sim.is-mobile .flow-report-range-button[data-range-kind="custom"]{display:none}
+/* 手机端底部是 Obsidian 悬浮工具栏，给报表/行动内容留出空间，避免最后一行被挡住 */
+.obsidian-sim.is-mobile .flow-core-report-body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
