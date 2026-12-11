@@ -155,7 +155,7 @@ test('onload 注册 3 个视图、9 条命令、3 个侧栏图标与设置页，
   assert.equal(plugin._ribbon.length, 3);
   assert.equal(plugin._settingTabs.length, 1);
   assert.equal(plugin._intervals.length, 1, '插件应注册 1 秒主循环');
-  assert.equal(plugin.manifest.version, '1.0.1');
+  assert.equal(plugin.manifest.version, '1.0.2');
   // 主循环 tick 在无计时器时不抛错
   await plugin.tick();
   await settled();

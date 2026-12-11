@@ -356,6 +356,7 @@ const NOTE_TYPE_META = {
   How: { label: '方法论', tone: 7 },
   Idea: { label: '灵感', tone: 8 },
   Ref: { label: '读书笔记', tone: 1 },
+  Diary: { label: '日记', tone: 6 },
   Concept: { label: '概念', tone: 2 },
   Project: { label: '项目记录', tone: 6 },
   Review: { label: '复盘', tone: 3 },

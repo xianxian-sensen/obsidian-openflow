@@ -20,7 +20,7 @@ const local = (y, mo, d, h = 12, mi = 0) => new Date(y, mo - 1, d, h, mi);
 // ---------------------------------------------------------------------------
 test('常量：对象类型、笔记类型与默认设置', () => {
   assert.deepEqual(M.OBJECTS, { Note: '笔记', Task: '任务', Project: '项目', Area: '领域', Info: '信息' });
-  assert.deepEqual(M.NOTE_TYPES, ['Log', 'Ask', 'Exp', 'How', 'Idea', 'Ref']);
+  assert.deepEqual(M.NOTE_TYPES, ['Log', 'Ask', 'Exp', 'How', 'Idea', 'Ref', 'Diary']);
   assert.equal(M.DEFAULT_SETTINGS.dailyFolder, '笔记/Log');
   assert.equal(M.DEFAULT_SETTINGS.focusMinutes, 25);
   assert.equal(M.DEFAULT_SETTINGS.captureDays, 365);
@@ -32,9 +32,9 @@ test('常量：对象类型、笔记类型与默认设置', () => {
   }
 });
 
-test('defaultRoutes / routes：3×5 状态路由 + 6 篇笔记类型路由，去重且自定义优先', () => {
+test('defaultRoutes / routes：3×5 状态路由 + 7 篇笔记类型路由，去重且自定义优先', () => {
   const defaults = M.defaultRoutes();
-  assert.equal(defaults.length, 21);
+  assert.equal(defaults.length, 22);
   const taskDoing = defaults.find((r) => r.type === 'Task' && r.value === 'Doing');
   const taskTodo = defaults.find((r) => r.type === 'Task' && r.value === 'Todo');
   const taskDone = defaults.find((r) => r.type === 'Task' && r.value === 'Done');
@@ -43,12 +43,14 @@ test('defaultRoutes / routes：3×5 状态路由 + 6 篇笔记类型路由，去
   assert.equal(taskDone.folder, '任务/已完成');
   const noteLog = defaults.find((r) => r.type === 'Note' && r.value === 'Log');
   assert.deepEqual(noteLog, { type: 'Note', field: '笔记类型', value: 'Log', folder: '笔记/Log' });
-  assert.equal(M.routes().length, 21);
-  assert.equal(M.routes({ routes: [] }).length, 21);
+  const noteDiary = defaults.find((r) => r.type === 'Note' && r.value === 'Diary');
+  assert.deepEqual(noteDiary, { type: 'Note', field: '笔记类型', value: 'Diary', folder: '日记' });
+  assert.equal(M.routes().length, 22);
+  assert.equal(M.routes({ routes: [] }).length, 22);
   // 自定义规则同 (type,value) 时覆盖默认
   const custom = { type: 'Task', field: 'Status', value: 'Doing', folder: '我的任务' };
   const merged = M.routes({ routes: [custom] });
-  assert.equal(merged.length, 21);
+  assert.equal(merged.length, 22);
   assert.equal(merged.find((r) => r.type === 'Task' && r.value === 'Doing').folder, '我的任务');
   // 每次返回新数组，不污染调用方
   assert.notEqual(M.routes(), M.routes());
@@ -79,6 +81,16 @@ test('localStamp：本地时间 YYYY-MM-DDTHH:mm', () => {
   assert.equal(M.localStamp(local(2026, 6, 7, 23, 59)), '2026-06-07T23:59');
   // 输出可作为计划时间的输入被 new Date 解析
   assert.ok(!Number.isNaN(new Date(M.localStamp()).getTime()));
+});
+
+test('parseStamp：创建时间支持日期与日期时刻，非法值返回 0', () => {
+  assert.equal(M.parseStamp('2026-08-11'), local(2026, 8, 11, 0, 0).getTime());
+  assert.equal(M.parseStamp('2026-08-11T21:30'), local(2026, 8, 11, 21, 30).getTime());
+  assert.equal(M.parseStamp('2026-08-11 21:30'), local(2026, 8, 11, 21, 30).getTime());
+  assert.equal(M.parseStamp(local(2026, 8, 11, 9, 0)), local(2026, 8, 11, 9, 0).getTime());
+  assert.equal(M.parseStamp(''), 0);
+  assert.equal(M.parseStamp('昨天'), 0);
+  assert.equal(M.parseStamp(undefined), 0);
 });
 
 test('回归：dayKey 对非法字符串返回 "NaN-NaN-NaN" 而非报错/回退', () => {

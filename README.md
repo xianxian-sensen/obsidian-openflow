@@ -34,6 +34,7 @@
 npm install
 scripts/deploy.sh                  # 默认装到 /sdcard/Documents/测试版
 scripts/deploy.sh "/path/to/vault"  # 或指定库
+node scripts/import-vault.js --from "/path/原库" --to "/path/目标库"   # 把老库笔记导入并补属性（可加 --dry）
 ```
 
 ## 功能
@@ -141,6 +142,9 @@ P2 也已补上大部分：状态分布行点开对应「主页/*总览.base」�
 
 1.0.1：补 AI 协作层。初始化时在 `工具/插件/AI/` 铺 `AGENTS.md`、10 个 `SKILL.md`、`flow-core-create-contract.json`；
 规则按本插件真实的路径与属性写（五种对象、状态值、笔记类型、模板与路由）；skill 只在缺失时写入，contract 随设置重写。
+
+1.0.2：自用扩展。笔记类型新增 `Diary`（日记，固定落 `日记/`，不参与自动归位）；
+索引优先读笔记里的 `创建时间` 属性（没写就退回文件时间），迁移老库时统计时间线才准。
 
 1.0.0-stable：复刻收尾定版。到 0.3.3 为止，demo 里能对照的区块、口径、交互都已逐页对齐；此版本打 `1.0.0-stable` tag，
 作为复刻基线冻结。此后维护者按自用需求继续改，新版本不再保证与 demo / 原版一致。

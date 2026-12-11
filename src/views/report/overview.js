@@ -378,7 +378,7 @@ function render(root, ctx) {
     notesCard(ctx), ratioCard(ctx, 'tasks', '任务总数', ctx.records.filter(vm.isTask), '个'),
     ratioCard(ctx, 'projects', '项目总数', ctx.records.filter(vm.isProject), '个'),
     ratioCard(ctx, 'clippings', '剪藏总数', ctx.records.filter(vm.isInfo), '条'), areasCard(ctx)));
-  const diary = ctx.records.filter(r => vm.isNote(r) && r.noteType === 'Log');
+  const diary = ctx.records.filter(r => vm.isNote(r) && (r.noteType === 'Log' || r.noteType === 'Diary'));
   const captures = ctx.app.captures || [];
   const diaryDays = new Map();
   for (const r of diary) diaryDays.set(vm.dayKey(new Date(r.created)), (diaryDays.get(vm.dayKey(new Date(r.created))) || 0) + 1);
