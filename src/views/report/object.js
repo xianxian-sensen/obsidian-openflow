@@ -98,13 +98,63 @@ function wordsPieCard(ctx, notes) {
 }
 
 function clippingLinksCard(ctx, infos) {
-  const byStatus = [['已读', infos.filter(r => vm.isDone(r)).length], ['未读', infos.filter(r => !vm.isDone(r)).length]];
+  const DAY2 = 86400000;
+  const ranges = [['周', 7], ['月', 30], ['季', 90], ['半年', 180], ['年', 365], ['全部', 0]];
+  const kinds = [
+    ['笔记', '关联笔记'],
+    ['任务', '关联任务'],
+    ['项目', '关联项目'],
+    ['领域', '关联领域'],
+    ['剪藏', '关联'],
+  ];
+  const maxPct = 100;
+  const typeByPath = new Map();
+  for (const r of ctx.records) typeByPath.set(r.path.replace(/\.md$/, ''), r.type);
+  const linkedKinds = r => {
+    const kindsSet = new Set();
+    for (const t of vm.linkTargets(r)) {
+      const type = typeByPath.get(String(t).replace(/\.md$/, ''));
+      if (type) kindsSet.add(type);
+    }
+    for (const [kindLabel, field] of kinds) if (r.fm && r.fm[field] && (Array.isArray(r.fm[field]) ? r.fm[field].length : true)) kindsSet.add(kindLabel === '剪藏' ? 'Info' : ({ 笔记: 'Note', 任务: 'Task', 项目: 'Project', 领域: 'Area' })[kindLabel]);
+    return kindsSet;
+  };
+  const kindToType = { 笔记: 'Note', 任务: 'Task', 项目: 'Project', 领域: 'Area', 剪藏: 'Info' };
+  const level = pctValue => (pctValue <= 0 ? 0 : pctValue < 15 ? 1 : pctValue < 30 ? 2 : pctValue < 50 ? 3 : 4);
+  const table = h('div', { class: 'flow-clipping-link-table' });
+  table.appendChild(h('div', { class: 'flow-clipping-link-corner', 'aria-hidden': 'true' }));
+  ranges.forEach(([label], i) => table.appendChild(h('div', { class: 'flow-clipping-link-head' + (i === 1 ? ' is-current' : ''), text: label })));
+  const values = [];
+  for (const [kindLabel, field] of kinds) {
+    const row = h('div', { style: 'display: contents' });
+    row.appendChild(h('div', { class: 'flow-clipping-link-kind', text: kindLabel }));
+    for (const [rangeLabel, days] of ranges) {
+      const pool = days ? infos.filter(r => new Date(r.created) >= new Date(ctx.now.getTime() - days * DAY2)) : infos;
+      const linked = pool.filter(r => linkedKinds(r).has(kindToType[kindLabel])).length;
+      const pctValue = pool.length ? Math.round((linked / pool.length) * 100) : 0;
+      values.push(pctValue);
+      row.appendChild(h('div', {
+        class: `flow-heat-cell is-heat-${level(pctValue)} flow-clipping-link-cell`,
+        role: 'img', title: `${kindLabel} · ${rangeLabel} · ${linked} 条 · 占 ${pctValue}%`,
+        'aria-label': `关联${kindLabel} · ${rangeLabel} · ${linked} 条 · 占 ${pctValue}%`, text: `${pctValue}%`,
+      }));
+    }
+    table.appendChild(row);
+  }
+  const total = infos.length;
+  const linkedTotal = infos.filter(r => linkedKinds(r).size > 0).length;
+  const legend = h('div', { class: 'flow-clipping-link-legend' },
+    h('span', { text: '0%' }),
+    [1, 2, 3, 4].map(n => h('i', { class: `flow-heat-cell is-heat-${n}`, 'aria-hidden': 'true' })),
+    h('span', { text: `${Math.max(0, ...values)}%` }));
   return h('div', { class: 'flow-card is-section flow-core-report-section flow-dash-card is-side-top flow-object-clipping-links' },
     h('div', { class: 'flow-core-report-section-title flow-dash-card-title flow-title-3', text: '剪藏关联' }),
+    h('div', { class: 'flow-dash-card-side' },
+      legend,
+      h('span', { class: 'flow-dash-icon is-help', 'aria-label': '剪藏关联说明', 'aria-description': '剪藏资料被后续笔记、任务或项目引用的情况，让信息收藏不止于囤积。', html: HELP })),
     h('div', { class: 'flow-dash-card-subtitle flow-dash-readout' },
-      h('span', { class: 'flow-dash-readout-rest', text: `共 ${infos.length} 条剪藏` })),
-    h('div', { class: 'flow-dash-card-side' }, h('span', { class: 'flow-dash-icon is-help', 'aria-label': '剪藏关联说明', html: HELP })),
-    pieChart(byStatus.map(([label, count]) => ({ label, value: count, count })), { unit: '条' }));
+      h('span', { class: 'flow-dash-readout-rest', text: `近一月剪藏 ${infos.filter(r => new Date(r.created) >= new Date(ctx.now.getTime() - 30 * DAY2)).length} 条，其中 ${linkedTotal} 条已建立关联（${total ? Math.round((linkedTotal / total) * 100) : 0}%）` })),
+    h('div', { class: 'flow-clipping-link-body' }, table));
 }
 
 function vizStack(ctx, records, title, unit) {
