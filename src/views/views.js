@@ -87,6 +87,17 @@ async function buildCtx(plugin, view, tab) {
       openToday() { return p.guard(async () => p.openFile(await p.core.periodic('day'))); },
       openDay(key) { return p.guard(async () => p.openFile(await p.core.periodic('day', new Date(String(key) + 'T12:00:00')))); },
       openPeriodic(kind, date) { const d = date instanceof Date ? date : new Date(); return p.guard(async () => p.openFile(await p.core.periodic(kind, d))); },
+      openBase(type, status) {
+        const names = { Task: '任务', Project: '项目', Note: '笔记', Area: '领域', Info: '剪藏' };
+        const label = names[type] || '任务';
+        const path = `主页/${label}总览.base`;
+        const file = p.app.vault.getAbstractFileByPath(path);
+        if (file instanceof TFile) {
+          return p.app.workspace.getLeaf(false).openFile(file).then(() => status);
+        }
+        p.notify('还没有生成「' + label + '总览」Base，可在插件设置里补建主页 Base');
+        return Promise.resolve(null);
+      },
       openReportTime(sub) {
         return Promise.resolve(p.openReport('time')).then(leaf => {
           if (leaf && leaf.view) {
@@ -166,6 +177,17 @@ async function buildCtx(plugin, view, tab) {
         if (!path) return Promise.resolve();
         if (p.data.reminders) delete p.data.reminders[path];
         if (p.data.notified) delete p.data.notified[path];
+        return p.guard(() => p.saveData()).then(() => rerenderView(view));
+      },
+      updateCountdown(id, patch) {
+        const list = p.data.countdowns || [];
+        const item = list.find(c => c.id === id);
+        if (!item) return Promise.resolve();
+        Object.assign(item, patch || {});
+        return p.guard(() => p.saveData()).then(() => rerenderView(view));
+      },
+      deleteCountdown(id) {
+        p.data.countdowns = (p.data.countdowns || []).filter(c => c.id !== id);
         return p.guard(() => p.saveData()).then(() => rerenderView(view));
       },
       addCountdown(name, date) {

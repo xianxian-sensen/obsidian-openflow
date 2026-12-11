@@ -3779,6 +3779,11 @@ button.flow-core-button-inline.flow-core-button-danger:not(#\#):disabled,button.
   .flow-activity-time-recent .flow-activity-time-recent-chart { min-height: 130px; }
   .flow-activity-time-types .flow-activity-time-share-name { min-width: 2.5em; font-size: var(--flow-font-small); }
 }
+.flow-countdown-row.is-manage{align-items:center;gap:10px}
+.flow-countdown-row.is-manage .flow-countdown-date{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.flow-countdown-date-input{width:auto;min-width:130px;height:30px;padding:0 8px;border-radius:var(--flow-radius-sm);border:1px solid var(--border,#e5e5e7);background:var(--flow-surface);color:var(--flow-text);font-size:12px}
+.flow-countdown-yearly{display:inline-flex;align-items:center;gap:4px;color:var(--flow-muted);font-size:12px}
+.flow-countdown-delete{height:26px;min-height:26px;padding:0 8px}
 
 
 /* ===== panel-extra.css ===== */

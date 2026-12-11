@@ -329,13 +329,24 @@ function calendarPane(ctx) {
   const base = new Date(ctx.now.getFullYear(), ctx.now.getMonth() + offset, 1);
   const monthLabel = `${base.getFullYear()} 年 ${base.getMonth() + 1} 月`;
   const records = ctx.records.filter(r => (planType === 'task' ? vm.isTask(r) : vm.isProject(r)) && !vm.isDone(r));
+  // demo 口径：计划开始当天出现「日程」，计划结束当天出现「待办」；同一天两个日期只出现一次（日程优先）
   const byDay = new Map();
   for (const r of records) {
-    const d = vm.planStart(r) || vm.planEnd(r);
-    if (!d || d.getMonth() !== base.getMonth() || d.getFullYear() !== base.getFullYear()) continue;
-    const key = vm.dayKey(d);
-    if (!byDay.has(key)) byDay.set(key, []);
-    byDay.get(key).push({ r, day: d });
+    const startD = vm.planStart(r);
+    const endD = vm.planEnd(r);
+    const add = (d, kind) => {
+      if (!d || d.getMonth() !== base.getMonth() || d.getFullYear() !== base.getFullYear()) return;
+      const key = vm.dayKey(d);
+      if (!byDay.has(key)) byDay.set(key, []);
+      const list = byDay.get(key);
+      if (list.some(x => x.r === r)) {
+        if (kind === 'schedule') list.find(x => x.r === r).kind = 'schedule';
+        return;
+      }
+      list.push({ r, day: d, kind });
+    };
+    add(startD, 'schedule');
+    add(endD, 'todo');
   }
   const createKey = state.actionCreateDate;
   const openCreate = key => { state.actionCreateDate = key; if (ctx.rerender) ctx.rerender(); };
@@ -362,13 +373,13 @@ function calendarPane(ctx) {
       h('span', { class: 'flow-action-log-day', text: String(day) }),
       h('span', { class: 'flow-action-log-weekday', text: isToday ? '今天' : weekday })));
     const itemsEl = h('div', { class: 'flow-action-log-items' });
-    for (const { r } of items) {
-      const hasReminder = !!(r.fm && (r.fm['提醒'] || r.fm['日程'] || r.fm['重复']));
-      const tag = hasReminder ? '日程' : '待办';
+    for (const { r, kind } of items) {
+      const isSchedule = kind === 'schedule' || !!(r.fm && (r.fm['提醒'] || r.fm['日程'] || r.fm['重复']));
+      const tag = isSchedule ? '日程' : '待办';
       itemsEl.appendChild(h('div', { class: 'flow-action-log-item' },
         h('div', { class: 'flow-action-log-detail' },
           h('button', { class: 'flow-action-log-title', type: 'button', text: r.name, onClick: () => ctx.actions && ctx.actions.openPath && ctx.actions.openPath(r.path) })),
-        h('span', { class: 'flow-object-picker-row-right is-tag is-type flow-action-log-tag' + (hasReminder ? ' is-schedule' : ''), text: tag })));
+        h('span', { class: 'flow-object-picker-row-right is-tag is-type flow-action-log-tag' + (isSchedule ? ' is-schedule' : ''), text: tag })));
     }
     rowEl.appendChild(itemsEl);
     if (!isOpen) {

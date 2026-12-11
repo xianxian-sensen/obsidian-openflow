@@ -515,6 +515,11 @@ function openStatus(ctx, cfg, row) {
   const act = ctx.actions || {};
   const title = `${cfg.noun} · ${row.label} 视图`;
   const body = `查看当前处于「${row.label}」阶段的${cfg.noun}清单（全库共 ${fmtNum(row.count)} ${cfg.unit}）。`;
+  if (act.openBase) {
+    const baseType = { tasks: 'Task', projects: 'Project', notes: 'Note', clippings: 'Info' }[cfg.kind] || 'Task';
+    Promise.resolve(act.openBase(baseType, row.label)).catch(() => {});
+    return;
+  }
   if (act.help) act.help(title, body);
   else if (act.notify) act.notify(title);
 }

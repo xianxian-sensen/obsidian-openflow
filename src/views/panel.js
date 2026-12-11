@@ -148,6 +148,15 @@ function openHabitDialog(ctx) {
 // ---------------------------------------------------------------------------
 // 动作 dock
 // ---------------------------------------------------------------------------
+// 「当前页」组里按当前对象类型置灰不适用的动作（demo 用 .is-inapplicable）
+const OBJECT_ONLY = { complete: ['Task', 'Project', 'Info'], schedule: ['Task', 'Project', 'Info', 'Note'] };
+function isApplicable(ctx, groupId, actionId) {
+  const rule = OBJECT_ONLY[actionId];
+  if (!rule) return true;
+  if (!ctx.current) return false;
+  return rule.includes(ctx.current.type);
+}
+
 function actionHandler(ctx, id) {
   const a = ctx.actions || {};
   const current = ctx.current;
@@ -201,10 +210,19 @@ function actionDock(ctx) {
       body.appendChild(h('section', { class: 'flow-core-action-dock-current-object flow-card is-fill is-compact', 'data-current-page-object': ctx.current ? ctx.current.type : '' }, `当前对象：${typeLabel}`));
     } else if (item.type === 'strip') {
       const strip = h('div', { class: 'flow-core-action-dock-strip' },
-        item.commands.map(c => h('button', {
-          class: 'flow-core-action-dock-command', type: 'button', 'aria-label': c.label, 'data-action-id': c.id,
-          onClick: () => actionHandler(ctx, c.id),
-        }, h('span', { class: 'flow-core-action-dock-command-icon', html: c.icon }), h('span', { class: 'flow-core-action-dock-command-label', text: c.label }))));
+        item.commands.map(c => {
+          const applicable = isApplicable(ctx, groupId, c.id);
+          return h('button', {
+            class: ['flow-core-action-dock-command', applicable ? '' : 'is-inapplicable'],
+            type: 'button', 'aria-label': c.label, 'data-action-id': c.id,
+            disabled: applicable ? null : '',
+            title: applicable ? c.label : c.label + '（当前对象不适用）',
+            onClick: () => {
+              if (!applicable) { if (ctx.actions && ctx.actions.notify) ctx.actions.notify(c.label + '：当前对象不适用'); return; }
+              actionHandler(ctx, c.id);
+            },
+          }, h('span', { class: 'flow-core-action-dock-command-icon', html: c.icon }), h('span', { class: 'flow-core-action-dock-command-label', text: c.label }));
+        }));
       body.appendChild(h('div', { class: 'flow-core-action-dock-strip-wrap' }, strip));
     }
   }
@@ -668,9 +686,8 @@ function creationPanel(ctx) {
   for (const d of drafts.slice().reverse()) {
     const date = new Date(d.created || Date.now());
     const lines = String(d.text || '').split(/\n/);
-    const shown = collapse ? lines.slice(0, collapse).join('\n') : String(d.text || '');
-    list.appendChild(h('div', { class: 'flow-scratch-buffer-card' + (collapse ? '' : ' is-measured'), style: { '--flow-scratch-preview-lines': String(Math.max(1, collapse || lines.length)) } },
-      h('div', { class: 'flow-scratch-buffer-card-content is-rendered' }, h('p', { dir: 'auto', text: shown + (collapse && lines.length > collapse ? '…' : '') })),
+    list.appendChild(h('div', { class: 'flow-scratch-buffer-card' + (collapse ? '' : ' is-open'), style: { '--flow-scratch-preview-lines': String(Math.max(1, collapse || lines.length)) } },
+      h('div', { class: 'flow-scratch-buffer-card-content is-rendered' }, h('p', { dir: 'auto', style: 'white-space:pre-wrap;margin:0', text: String(d.text || '') })),
       h('div', { class: 'flow-scratch-buffer-card-meta' },
         h('div', { class: 'flow-scratch-buffer-card-time', text: `${pad2(date.getMonth() + 1)}-${pad2(date.getDate())} ${pad2(date.getHours())}:${pad2(date.getMinutes())} · ${M.countWords(d.text || '')} 字` }),
         h('div', { class: 'flow-scratch-buffer-card-trail' },
@@ -720,8 +737,9 @@ function focusPanel(ctx) {
   const weekStart = new Date(ctx.now.getTime() - ((ctx.now.getDay() + 6) % 7) * 86400000);
   const weekSessions = sessions.filter(s0 => new Date(s0.start) >= weekStart);
   const minutes = arr => Math.round(arr.reduce((a, s0) => a + (s0.seconds || 0), 0) / 60);
-  const completed = sessions.filter(s0 => s0.status === 'completed').length;
-  const abandoned = sessions.filter(s0 => s0.status !== 'completed').length;
+  const counted = sessions.filter(s0 => s0.status !== 'cancelled');
+  const completed = counted.filter(s0 => s0.status === 'completed').length;
+  const abandoned = counted.filter(s0 => s0.status !== 'completed').length;
   const totalSessions = Math.max(1, completed + abandoned);
   const rate = Math.round((completed / totalSessions) * 100);
   const dial = h('div', { class: 'flow-focus-clock-card flow-card is-fill' },

@@ -686,7 +686,7 @@ function makeApp() {
 
 function makeCtx(overrides = {}) {
   const records = makeRecords();
-  return {
+  const ctx = {
     now: new Date(),
     records,
     app: makeApp(),
@@ -707,6 +707,31 @@ function makeCtx(overrides = {}) {
       complete() {}, schedule() {}, capture() {}, convertCapture() {}, deleteCapture() {},
     },
   };
+  ctx.settings.focusMinutes = 45;
+  // 面板/行动预览需要「当前文档 / 最近打开 / 收藏 / 草稿 / 字数目标 / 冲刺 / 提醒」这些真实库才有的数据
+  const notes = records.filter(r => r.type === 'Note');
+  const doc = notes.find(r => r.noteType === 'Log') || notes[0] || null;
+  if (doc) {
+    ctx.current = { path: doc.path, name: doc.name, type: doc.type, words: doc.words || 0 };
+    const docPath = doc.path;
+    ctx.app.goals = { [docPath]: { words: 2000, setAt: Date.now() - 20 * 86400000 } };
+    ctx.app.sprint = { path: docPath, start: Date.now() - 6 * 60000, end: Date.now() + 18 * 60000, initialWords: Math.max(0, (doc.words || 0) - 186), target: 500 };
+    ctx.app.drafts = [
+      { id: 'd1', path: docPath, text: '首屏只回答三个问题：这是什么、对我有什么用、下一步点哪里。其余全部让位。', created: Date.now() - 2 * 86400000 },
+      { id: 'd2', path: docPath, text: '备选标题：让记录自己长出来 / 别急着整理，先收集起来。两条都还不够顺，先放着。', created: Date.now() - 3 * 86400000 },
+    ];
+  }
+  ctx.app.recent = notes.slice(0, 10).map((r, i) => ({ path: r.path, time: Date.now() - i * 3600000 }));
+  ctx.app.favorites = [
+    { path: notes[0] ? notes[0].path : '主页/笔记总览.md', group: '默认' },
+    { path: notes[1] ? notes[1].path : '主页/任务总览.md', group: '常用入口' },
+    { path: notes[2] ? notes[2].path : '主页/项目总览.md', group: '常用入口' },
+    { path: notes[3] ? notes[3].path : '主页/剪藏总览.md', group: '2026-W48' },
+  ];
+  ctx.app.favoriteGroups = ['默认', '常用入口', '2026-W48'];
+  const reminderTask = records.find(r => r.type === 'Task' && r.fm && r.fm['计划结束'] && new Date(String(r.fm['计划结束']).replace(' ', 'T')) < new Date());
+  if (reminderTask) ctx.app.reminders = { [reminderTask.path]: { basis: '计划结束', advanceDays: 0 } };
+  return ctx;
 }
 
 module.exports = { makeCtx, makeRecords, makeApp, AREAS, ARCHIVED_AREAS, NOTE_TYPES, TASK_TITLES, PROJECT_TITLES };

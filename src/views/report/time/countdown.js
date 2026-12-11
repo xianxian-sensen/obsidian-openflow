@@ -32,11 +32,10 @@ function render(ctx) {
         onClick: () => { state.countdownSort = value; if (ctx.rerender) ctx.rerender(); },
       }))),
     h('button', {
-      class: 'flow-core-text-button flow-countdown-manage-button', type: 'button', text: '管理',
-      onClick: () => {
-        if (ctx.actions && ctx.actions.openSettings) ctx.actions.openSettings();
-        else if (ctx.actions && ctx.actions.notify) ctx.actions.notify('管理倒数纪念');
-      },
+      class: 'flow-core-text-button flow-countdown-manage-button', type: 'button',
+      text: state.countdownManage ? '完成' : '管理',
+      'aria-expanded': state.countdownManage ? 'true' : 'false',
+      onClick: () => { state.countdownManage = !state.countdownManage; if (ctx.rerender) ctx.rerender(); },
     }));
 
   const row = (c, isUpcoming) => h('div', {
@@ -100,6 +99,39 @@ function render(ctx) {
       }))),
   });
 
+  const manageCard = state.countdownManage ? u.sectionCard(ctx, {
+    title: '管理倒数纪念',
+    subtitle: `${(ctx.app.countdowns || []).length} 个`,
+    icon: u.ICONS.calendarPlus,
+    desc: '改日期、切换每年重复、删除。改动立即写入插件数据。',
+    className: 'flow-countdown-manage-section',
+    body: h('div', { class: 'flow-countdown-list' },
+      (ctx.app.countdowns || []).length
+        ? (ctx.app.countdowns || []).map(c => h('div', { class: 'flow-countdown-row is-manage' },
+          h('div', { class: 'flow-countdown-copy' },
+            h('div', { class: 'flow-countdown-title', text: c.name }),
+            h('div', { class: 'flow-countdown-date' },
+              h('input', {
+                class: 'flow-input flow-countdown-date-input', type: 'date', value: c.date,
+                'aria-label': c.name + ' 日期',
+                onChange: e => { if (ctx.actions && ctx.actions.updateCountdown) ctx.actions.updateCountdown(c.id, { date: e.currentTarget.value }); },
+              }),
+              h('label', { class: 'flow-countdown-yearly' },
+                h('input', {
+                  type: 'checkbox', checked: c.yearly ? '' : null,
+                  onChange: e => { if (ctx.actions && ctx.actions.updateCountdown) ctx.actions.updateCountdown(c.id, { yearly: !!e.currentTarget.checked }); },
+                }),
+                h('span', { text: '每年' })))),
+          h('div', { class: 'flow-countdown-value' },
+            h('span', { text: String(Math.abs(c.days || 0)) }),
+            h('span', { class: 'flow-unit flow-countdown-value-unit', text: c.days >= 0 ? '天后' : '天' }),
+            h('button', {
+              class: 'flow-core-text-button flow-core-text-button-danger flow-countdown-delete', type: 'button', text: '删除',
+              onClick: () => { if (ctx.actions && ctx.actions.deleteCountdown) ctx.actions.deleteCountdown(c.id); },
+            }))))
+        : h('div', { class: 'flow-countdown-list-empty', text: '还没有倒数纪念，用下方「快速添加」加一个。' })),
+  }) : null;
+
   return h('div', { class: 'flow-countdown-dash flow-dash-page' },
     h('div', { class: 'flow-dash-head' },
       h('div', { class: 'flow-dash-card-subtitle', text: `将要 ${upcoming.length} 个 · 已经 ${elapsed.length} 个` }),
@@ -107,7 +139,8 @@ function render(ctx) {
     h('div', { class: 'flow-dash-row' },
       group('将要', upcoming, true),
       group('已经', elapsed, false)),
-    presetCard);
+    presetCard,
+    manageCard);
 }
 
 module.exports = { render };
