@@ -243,20 +243,20 @@ test('core.rebuildIndex / files 识别 FLO.W、状态、字数和链接', async 
 test('core.createObject 使用默认模板、按路由落盘并更新索引', async () => {
   const { app, plugin } = await setup();
   const file = await plugin.core.createObject('Task', '买咖啡');
-  assert.match(file.path, new RegExp('^任务/' + compact(today) + ' - 买咖啡\\.md$'));
+  assert.match(file.path, new RegExp('^任务/待处理/' + compact(today) + ' - 买咖啡\\.md$'));
   const content = await app.vault.read(file);
   assert.match(content, /^---\n/, '应写入 frontmatter');
   assert.match(content, /FLO\.W:\n  - Task/);
-  assert.match(content, /Status: Doing/);
+  assert.match(content, /Status: Todo/);
   assert.ok(content.includes('# 买咖啡'), '默认模板 {{title}} 应被替换');
   assert.ok(content.includes('## 下一步'), '应套用 Task 默认模板');
   assert.equal(plugin.core.index.get(file.path).type, 'Task');
-  assert.equal(plugin.core.index.get(file.path).status, 'Doing');
+  assert.equal(plugin.core.index.get(file.path).status, 'Todo');
 
   // 重复标题不覆盖
   const second = await plugin.core.createObject('Task', '买咖啡');
   assert.notEqual(second.path, file.path);
-  assert.match(second.path, /买咖啡 - 2\.md$/);
+  assert.match(second.path, /^任务\/待处理\/.*买咖啡 - 2\.md$/);
 
   // 其他对象类型的默认路由
   const note = await plugin.core.createObject('Note', '一条笔记');
@@ -1583,4 +1583,24 @@ test('河流报表「全部」按库里最早的日记算，能看到旧日记�
   assert.ok(text.includes('旧日记里的河流'), '「全部」应把 2025-07 的旧日记也算进来：' + text.slice(0, 200));
   await view.onClose();
   assertNoInternalErrors('report-river-all');
+});
+
+test('自动路由：随手建在库根的笔记按 FLO.W 归类，日记子目录不动', async () => {
+  const { app, plugin } = await setup();
+  const root = await app.vault.create('库根任务.md', ['---', 'FLO.W:', '  - Task', 'Status: Done', '---', '', '# 库根任务', ''].join('\n'));
+  await plugin.core.refreshFile(root);
+  await plugin.core.routeFile(root);
+  await env.flush();
+  assert.ok(app.vault.getAbstractFileByPath('任务/已完成/库根任务.md'), '库根的任务应按状态归到 任务/已完成');
+  assert.equal(app.vault.getAbstractFileByPath('库根任务.md'), null, '原位置的临时文件应已移走');
+
+  for (const dir of ['日记', '日记/2025', '日记/2025/07']) {
+    if (!app.vault.getAbstractFileByPath(dir)) await app.vault.createFolder(dir);
+  }
+  const diary = await app.vault.create('日记/2025/07/2025-07-05.md', ['---', 'FLO.W:', '  - Note', '笔记类型: Diary', '---', '', '# 旧日记', ''].join('\n'));
+  await plugin.core.refreshFile(diary);
+  await plugin.core.routeFile(diary);
+  await env.flush();
+  assert.ok(app.vault.getAbstractFileByPath('日记/2025/07/2025-07-05.md'), '日记子目录是自由区，不能被压平到 日记/ 根');
+  assertNoInternalErrors('auto-route');
 });

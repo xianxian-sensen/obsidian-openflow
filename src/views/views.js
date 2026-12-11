@@ -433,8 +433,10 @@ class QuickCreateModal extends Modal {
     new Setting(this.contentEl).setName('标题').addText(t => { t.setPlaceholder('输入标题'); t.onChange(v => { value = v; }); t.inputEl.focus(); });
     new Setting(this.contentEl).addButton(b => b.setButtonText('创建').setCta().onClick(async () => {
       if (!value.trim()) { this.p.notify('请输入标题'); return; }
-      await this.p.guard(() => this.p.core.createObject(this.type, value.trim()));
+      const file = await this.p.guard(() => this.p.core.createObject(this.type, value.trim()));
+      this.p.notify('已新建' + this.title + '：' + (file && file.path ? file.path : ''));
       this.close();
+      if (file && file.path) await this.p.guard(() => this.p.app.workspace.openLinkText(file.path, '', false));
     })).addButton(b => b.setButtonText('取消').onClick(() => this.close()));
   }
   onClose() { this.contentEl.empty(); }
