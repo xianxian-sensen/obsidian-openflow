@@ -1,0 +1,10 @@
+/* ===== shell.css — OpenFlow 新界面容器（复用 demo 的真实插件样式） ===== */
+/* demo 里所有 --flow-* 令牌定义在 .obsidian-sim 上，所以视图根节点必须带这个类。 */
+.obsidian-sim.openflow-surface{display:flex;flex-direction:column;width:100%;height:100%;min-height:0;overflow:hidden;background:var(--flow-surface,var(--background-primary));color:var(--flow-text,var(--text-normal));font-size:var(--flow-font-body,13px);line-height:1.45}
+.obsidian-sim.openflow-surface .view-content{flex:1 1 auto;min-height:0}
+/* 手机（Obsidian 移动端）里插件视图就是整屏，滚动交给内部报表体 */
+.is-mobile .obsidian-sim.openflow-surface{height:100%}
+/* Obsidian 的 ItemView 容器：host 本身当作 .obsidian-sim 包裹层，去掉宿主 padding。 */
+.view-content.openflow-host{padding:0;overflow:hidden;display:flex;flex-direction:column;height:100%;min-height:0}
+.view-content.openflow-host>.workspace-leaf-content{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;background:var(--flow-surface,var(--background-primary))}
+.view-content.openflow-host>.workspace-leaf-content>.view-content{flex:1 1 auto;min-height:0;padding:0}

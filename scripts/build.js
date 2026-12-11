@@ -10,7 +10,7 @@ const esbuild = require('esbuild');
 
 const ROOT = path.resolve(__dirname, '..');
 const prod = process.argv.includes('--prod');
-const STYLE_ORDER = ['base.css', 'panel-add.css', 'report-add.css'];
+const STYLE_ORDER = ['imported.css', 'shell.css'];
 
 async function buildScript() {
   await esbuild.build({

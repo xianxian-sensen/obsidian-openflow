@@ -1,0 +1,466 @@
+{
+ "tabs": [
+  {
+   "id": "common",
+   "label": "常用"
+  },
+  {
+   "id": "create",
+   "label": "新建"
+  },
+  {
+   "id": "page",
+   "label": "当前页"
+  },
+  {
+   "id": "general",
+   "label": "通用"
+  }
+ ],
+ "groups": [
+  {
+   "id": null,
+   "items": [
+    {
+     "type": "title",
+     "text": "常用按钮",
+     "badge": ""
+    },
+    {
+     "type": "strip",
+     "commands": [
+      {
+       "id": "open-report",
+       "label": "打开报表",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><path d=\"M3 3v18h18\"></path><path d=\"M7 16v-3M12 16V8M17 16v-6\"></path><path d=\"m14 7 3-3 3 3\"></path></svg>"
+      },
+      {
+       "id": "open-action-page",
+       "label": "打开行动",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><path d=\"m3 6 2 2 4-4M12 6h9M3 13h18M3 20h13\" stroke-width=\"1.8\"></path></svg>"
+      },
+      {
+       "id": "create-task",
+       "label": "创建任务",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"></rect><path d=\"M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2\"></path><path d=\"m8.5 13 2.5 2.5L16 10\"></path></svg>"
+      },
+      {
+       "id": "set-reminder",
+       "label": "排期",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"13\" r=\"8\"></circle><path d=\"M12 9v4l2 2\"></path><path d=\"M5 3 2 6\"></path><path d=\"m22 6-3-3\"></path><path d=\"M6.38 18.7 4 21\"></path><path d=\"M17.64 18.67 20 21\"></path></svg>"
+      },
+      {
+       "id": "complete-flow-object",
+       "label": "完成任务",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"9\"></circle><path d=\"m8 12 2.5 2.5L16 9\"></path></svg>"
+      },
+      {
+       "id": "toggle-appearance",
+       "label": "明暗主题",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><path d=\"M12 8a2.83 2.83 0 0 0 4 4 4 4 0 1 1-4-4\"></path><path d=\"M12 2v2\"></path><path d=\"M12 20v2\"></path><path d=\"m4.9 4.9 1.4 1.4\"></path><path d=\"m17.7 17.7 1.4 1.4\"></path><path d=\"M2 12h2\"></path><path d=\"M20 12h2\"></path><path d=\"m6.3 17.7-1.4 1.4\"></path><path d=\"m19.1 4.9-1.4 1.4\"></path></svg>"
+      },
+      {
+       "id": "pick-theme-color",
+       "label": "主题色",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><circle cx=\"13.5\" cy=\"6.5\" r=\".5\"></circle><circle cx=\"17.5\" cy=\"10.5\" r=\".5\"></circle><circle cx=\"8.5\" cy=\"7.5\" r=\".5\"></circle><circle cx=\"6.5\" cy=\"12.5\" r=\".5\"></circle><path d=\"M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z\"></path></svg>"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": null,
+   "items": [
+    {
+     "type": "title",
+     "text": "新建对象",
+     "badge": ""
+    },
+    {
+     "type": "strip",
+     "commands": [
+      {
+       "id": "create-task",
+       "label": "创建任务",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"></rect><path d=\"M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2\"></path><path d=\"m8.5 13 2.5 2.5L16 10\"></path></svg>"
+      },
+      {
+       "id": "create-project",
+       "label": "创建项目",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><path d=\"M3.5 7.5h6l2 2H20.5v9.5H3.5z\"></path><path d=\"M3.5 7.5v-2h6l2 2M12 13v5M9.5 15.5h5\"></path></svg>"
+      },
+      {
+       "id": "create-note",
+       "label": "创建笔记",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><path d=\"m18.226 5.226-2.52-2.52A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-.351\"></path><path d=\"M21.378 12.626a1 1 0 0 0-3.004-3.004l-4.01 4.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z\"></path><path d=\"M8 18h1\"></path></svg>"
+      },
+      {
+       "id": "create-area",
+       "label": "创建领域",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><circle cx=\"5\" cy=\"6\" r=\"3\"></circle><path d=\"M5 9v6\"></path><circle cx=\"5\" cy=\"18\" r=\"3\"></circle><path d=\"M12 3v18\"></path><circle cx=\"19\" cy=\"6\" r=\"3\"></circle><path d=\"M16 15.7A9 9 0 0 0 19 9\"></path></svg>"
+      },
+      {
+       "id": "create-base",
+       "label": "创建 Base",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><path d=\"M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18\"></path></svg>"
+      },
+      {
+       "id": "create-canvas",
+       "label": "创建 Canvas",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"></rect><circle cx=\"9\" cy=\"9\" r=\"2\"></circle><rect width=\"6\" height=\"5\" x=\"12\" y=\"12\" rx=\"1\"></rect></svg>"
+      }
+     ]
+    },
+    {
+     "type": "divider"
+    },
+    {
+     "type": "title",
+     "text": "新建模板",
+     "badge": ""
+    },
+    {
+     "type": "strip",
+     "commands": [
+      {
+       "id": "create-custom-task-template",
+       "label": "新建任务模板",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><path d=\"M11.35 22H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v5.35\"></path><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"></path><path d=\"M14 19h6\"></path><path d=\"M17 16v6\"></path></svg>"
+      },
+      {
+       "id": "create-custom-note-template",
+       "label": "新建笔记模板",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><path d=\"M11.35 22H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v5.35\"></path><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"></path><path d=\"M14 19h6\"></path><path d=\"M17 16v6\"></path></svg>"
+      },
+      {
+       "id": "create-custom-project-template",
+       "label": "新建项目模板",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><path d=\"M11.35 22H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v5.35\"></path><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"></path><path d=\"M14 19h6\"></path><path d=\"M17 16v6\"></path></svg>"
+      }
+     ]
+    },
+    {
+     "type": "title",
+     "text": "任务模板",
+     "badge": ""
+    },
+    {
+     "type": "strip",
+     "commands": [
+      {
+       "id": "template-task",
+       "label": "任务示例模板",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"></path><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"></path><circle cx=\"12\" cy=\"14\" r=\"2\"></circle></svg>"
+      }
+     ]
+    },
+    {
+     "type": "title",
+     "text": "项目模板",
+     "badge": ""
+    },
+    {
+     "type": "strip",
+     "commands": [
+      {
+       "id": "template-project",
+       "label": "项目示例模板",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"></path><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"></path><circle cx=\"12\" cy=\"14\" r=\"2\"></circle></svg>"
+      }
+     ]
+    },
+    {
+     "type": "title",
+     "text": "笔记模板",
+     "badge": ""
+    },
+    {
+     "type": "strip",
+     "commands": [
+      {
+       "id": "template-note",
+       "label": "笔记示例模板",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"></path><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"></path><circle cx=\"12\" cy=\"14\" r=\"2\"></circle></svg>"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "page",
+   "items": [
+    {
+     "type": "current",
+     "html": "<section class=\"flow-core-action-dock-current-object flow-card is-fill is-compact\" data-current-page-object=\"task\">当前对象：任务</section>"
+    },
+    {
+     "type": "title",
+     "text": "添加关联（Beta）",
+     "badge": "（Beta）"
+    },
+    {
+     "type": "strip",
+     "commands": [
+      {
+       "id": "insert-relation-note",
+       "label": "关联笔记",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><path d=\"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20\"></path><path d=\"M8 11h8\"></path><path d=\"M8 7h6\"></path></svg>"
+      },
+      {
+       "id": "insert-relation-task",
+       "label": "关联任务",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"></rect><path d=\"M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2\"></path><path d=\"m8.5 13 2.5 2.5L16 10\"></path></svg>"
+      },
+      {
+       "id": "insert-relation-project",
+       "label": "关联项目",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><path d=\"M6 17h12l3-8H9.5L8 12H3V6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v1\"></path><path d=\"M3 12v5a2 2 0 0 0 2 2h13\"></path></svg>"
+      },
+      {
+       "id": "insert-relation-area",
+       "label": "关联领域",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><circle cx=\"5\" cy=\"6\" r=\"3\"></circle><path d=\"M5 9v6\"></path><circle cx=\"5\" cy=\"18\" r=\"3\"></circle><path d=\"M12 3v18\"></path><circle cx=\"19\" cy=\"6\" r=\"3\"></circle><path d=\"M16 15.7A9 9 0 0 0 19 9\"></path></svg>"
+      },
+      {
+       "id": "insert-relation-clip",
+       "label": "关联剪藏",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><path d=\"m16 6 4 14\"></path><path d=\"M12 6v14\"></path><path d=\"M8 8v12\"></path><path d=\"M4 4v16\"></path></svg>"
+      },
+      {
+       "id": "insert-relation-recent",
+       "label": "最近打开",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"></path><path d=\"M3 3v5h5\"></path><path d=\"M12 7v5l4 2\"></path></svg>"
+      }
+     ]
+    },
+    {
+     "type": "divider"
+    },
+    {
+     "type": "title",
+     "text": "任务执行",
+     "badge": ""
+    },
+    {
+     "type": "strip",
+     "commands": [
+      {
+       "id": "set-reminder",
+       "label": "排期",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"13\" r=\"8\"></circle><path d=\"M12 9v4l2 2\"></path><path d=\"M5 3 2 6\"></path><path d=\"m22 6-3-3\"></path><path d=\"M6.38 18.7 4 21\"></path><path d=\"M17.64 18.67 20 21\"></path></svg>"
+      },
+      {
+       "id": "clear-current-page-reminder",
+       "label": "取消提醒",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><path d=\"M6.87 6.87a8 8 0 1 0 11.26 11.26\"></path><path d=\"M19.9 14.25a8 8 0 0 0-9.15-9.15\"></path><path d=\"m22 6-3-3\"></path><path d=\"M6.26 18.67 4 21\"></path><path d=\"m2 2 20 20\"></path><path d=\"M4 4 2 6\"></path></svg>"
+      },
+      {
+       "id": "complete-flow-object",
+       "label": "完成任务",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"9\"></circle><path d=\"m8 12 2.5 2.5L16 9\"></path></svg>"
+      },
+      {
+       "id": "set-current-page-start-today",
+       "label": "开始 - 设为今天",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><path d=\"M16 19h6\"></path><path d=\"M16 2v4\"></path><path d=\"M19 16v6\"></path><path d=\"M21 12.598V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8.5\"></path><path d=\"M3 10h18\"></path><path d=\"M8 2v4\"></path></svg>"
+      },
+      {
+       "id": "set-current-page-today",
+       "label": "结束 - 设为今天",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"18\" rx=\"2\"></rect><path d=\"M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01\"></path></svg>"
+      }
+     ]
+    },
+    {
+     "type": "divider"
+    },
+    {
+     "type": "title",
+     "text": "插入关联 Base",
+     "badge": ""
+    },
+    {
+     "type": "strip",
+     "commands": [
+      {
+       "id": "insert-related-projects-base",
+       "label": "项目 Base",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><path d=\"M6 17h12l3-8H9.5L8 12H3V6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v1\"></path><path d=\"M3 12v5a2 2 0 0 0 2 2h13\"></path></svg>"
+      },
+      {
+       "id": "insert-related-tasks-base",
+       "label": "任务 Base",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"></rect><path d=\"M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2\"></path><path d=\"m8.5 13 2.5 2.5L16 10\"></path></svg>"
+      },
+      {
+       "id": "insert-related-notes-base",
+       "label": "笔记 Base",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"></path><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"></path><path d=\"M10 9H8M16 13H8M16 17H8\"></path></svg>"
+      },
+      {
+       "id": "insert-related-info-base",
+       "label": "信息 Base",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><path d=\"m16 6 4 14\"></path><path d=\"M12 6v14\"></path><path d=\"M8 8v12\"></path><path d=\"M4 4v16\"></path></svg>"
+      }
+     ]
+    },
+    {
+     "type": "divider"
+    },
+    {
+     "type": "title",
+     "text": "插入笔记属性",
+     "badge": ""
+    },
+    {
+     "type": "strip",
+     "commands": [
+      {
+       "id": "insert-field-plan-start",
+       "label": "计划开始",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><path d=\"M8 2v4\"></path><path d=\"M16 2v4\"></path><rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"></rect><path d=\"M3 10h18\"></path></svg>"
+      },
+      {
+       "id": "insert-field-plan-end",
+       "label": "计划结束",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"18\" rx=\"2\"></rect><path d=\"M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01\"></path></svg>"
+      },
+      {
+       "id": "insert-field-area",
+       "label": "领域",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><circle cx=\"5\" cy=\"6\" r=\"3\"></circle><path d=\"M5 9v6\"></path><circle cx=\"5\" cy=\"18\" r=\"3\"></circle><path d=\"M12 3v18\"></path><circle cx=\"19\" cy=\"6\" r=\"3\"></circle><path d=\"M16 15.7A9 9 0 0 0 19 9\"></path></svg>"
+      },
+      {
+       "id": "clear-current-page-empty-fields",
+       "label": "清空空属性",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><path d=\"M18 6 6 18M6 6l12 12\"></path></svg>"
+      },
+      {
+       "id": "create-custom-insert-field",
+       "label": "自定义属性",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><path d=\"M5 12h14\"></path><path d=\"M12 5v14\"></path></svg>"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": null,
+   "items": [
+    {
+     "type": "title",
+     "text": "当前文件小工具",
+     "badge": ""
+    },
+    {
+     "type": "strip",
+     "commands": [
+      {
+       "id": "refresh-current-page",
+       "label": "刷新识别",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><path d=\"M21 12a9 9 0 1 1-3-6.7\"></path><path d=\"M21 4v6h-6\"></path></svg>"
+      },
+      {
+       "id": "copy-current-page-link",
+       "label": "复制内链",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><path d=\"M10 13a5 5 0 0 0 7.1 0l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1\"></path><path d=\"M14 11a5 5 0 0 0-7.1 0l-2 2a5 5 0 0 0 7.1 7.1l1.1-1.1\"></path></svg>"
+      },
+      {
+       "id": "copy-current-page-path",
+       "label": "复制路径",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><rect x=\"9\" y=\"9\" width=\"13\" height=\"13\" rx=\"2\"></rect><rect x=\"2\" y=\"2\" width=\"13\" height=\"13\" rx=\"2\"></rect></svg>"
+      },
+      {
+       "id": "fold-current-file-lists",
+       "label": "折叠列表",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><path d=\"m7 20 5-5 5 5\"></path><path d=\"m7 4 5 5 5-5\"></path></svg>"
+      },
+      {
+       "id": "unfold-current-file-lists",
+       "label": "展开列表",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><path d=\"m7 15 5 5 5-5\"></path><path d=\"m7 9 5-5 5 5\"></path></svg>"
+      },
+      {
+       "id": "add-current-file-cover",
+       "label": "添加封面",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" ry=\"2\"></rect><circle cx=\"9\" cy=\"9\" r=\"2\"></circle><path d=\"m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21\"></path></svg>"
+      },
+      {
+       "id": "add-current-file-time-prefix",
+       "label": "标题添加时间",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"18\" rx=\"2\"></rect><path d=\"M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01\"></path></svg>"
+      },
+      {
+       "id": "set-page-line-width",
+       "label": "展开行宽",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><path d=\"m18 8 4 4-4 4\"></path><path d=\"m6 8-4 4 4 4\"></path><path d=\"M2 12h20\"></path></svg>"
+      },
+      {
+       "id": "reveal-file-in-explorer",
+       "label": "显示文件位置",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><circle cx=\"17\" cy=\"17\" r=\"3\"></circle><path d=\"M10.7 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v4.5\"></path><path d=\"m21 21-1.9-1.9\"></path></svg>"
+      }
+     ]
+    },
+    {
+     "type": "divider"
+    },
+    {
+     "type": "title",
+     "text": "全局",
+     "badge": ""
+    },
+    {
+     "type": "strip",
+     "commands": [
+      {
+       "id": "open-core-settings",
+       "label": "Core 设置",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"3\"></circle><path d=\"M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.4H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.88l-.06-.06A2 2 0 1 1 7.03 4.2l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 .6 1.5 1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 .6 1 1.7 1.7 0 0 0 1.1.4h.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.7.6Z\"></path></svg>"
+      },
+      {
+       "id": "open-report",
+       "label": "打开报表",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><path d=\"M3 3v18h18\"></path><path d=\"M7 16v-3M12 16V8M17 16v-6\"></path><path d=\"m14 7 3-3 3 3\"></path></svg>"
+      },
+      {
+       "id": "open-action-page",
+       "label": "FLO.W 行动",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><path d=\"m3 6 2 2 4-4M12 6h9M3 13h18M3 20h13\" stroke-width=\"1.8\"></path></svg>"
+      },
+      {
+       "id": "toggle-appearance",
+       "label": "明暗主题",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><path d=\"M12 8a2.83 2.83 0 0 0 4 4 4 4 0 1 1-4-4\"></path><path d=\"M12 2v2\"></path><path d=\"M12 20v2\"></path><path d=\"m4.9 4.9 1.4 1.4\"></path><path d=\"m17.7 17.7 1.4 1.4\"></path><path d=\"M2 12h2\"></path><path d=\"M20 12h2\"></path><path d=\"m6.3 17.7-1.4 1.4\"></path><path d=\"m19.1 4.9-1.4 1.4\"></path></svg>"
+      },
+      {
+       "id": "pick-theme-color",
+       "label": "主题色",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><circle cx=\"13.5\" cy=\"6.5\" r=\".5\"></circle><circle cx=\"17.5\" cy=\"10.5\" r=\".5\"></circle><circle cx=\"8.5\" cy=\"7.5\" r=\".5\"></circle><circle cx=\"6.5\" cy=\"12.5\" r=\".5\"></circle><path d=\"M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z\"></path></svg>"
+      },
+      {
+       "id": "toggle-file-list",
+       "label": "文件列表",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"></rect><path d=\"M9 3v18\"></path><path d=\"m16 15-3-3 3-3\"></path></svg>"
+      },
+      {
+       "id": "close-unified-panel",
+       "label": "收起面板",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"></rect><path d=\"M15 3v18\"></path><path d=\"m8 9 3 3-3 3\"></path></svg>"
+      },
+      {
+       "id": "toggle-readable-line-length",
+       "label": "全局行宽限制",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><path d=\"M12 3v18\"></path><path d=\"m8 8-4 4 4 4\"></path><path d=\"m16 8 4 4-4 4\"></path></svg>"
+      },
+      {
+       "id": "toggle-stacked-tabs",
+       "label": "堆叠标签页",
+       "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><path d=\"M4 10c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h4c1.1 0 2 .9 2 2\"></path><path d=\"M10 16c-1.1 0-2-.9-2-2v-4c0-1.1.9-2 2-2h4c1.1 0 2 .9 2 2\"></path><rect width=\"8\" height=\"8\" x=\"14\" y=\"14\" rx=\"2\"></rect></svg>"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

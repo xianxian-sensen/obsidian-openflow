@@ -193,7 +193,8 @@ test('startupPanel 默认开启时，启动会通过工作区打开面板视图'
   assert.equal(plugin.settings.startupPanel, true);
   assert.equal(app.workspace.getLeavesOfType('openflow-panel').length, 1);
   const leaf = app.workspace.getLeavesOfType('openflow-panel')[0];
-  assert.ok(leaf.view.contentEl.textContent.includes('动作'));
+  assert.ok(leaf.view.contentEl.classList.contains('openflow-host'), '面板应挂载到新版视图容器');
+  assert.ok(leaf.view.contentEl.classList.contains('obsidian-sim'), '面板应渲染 demo 样式的作用域容器');
   assertNoInternalErrors('startup-panel');
 });
 
@@ -750,11 +751,12 @@ test('plugin.openPanel/openReport/openAction 通过工作区叶子打开三个�
   const panelLeaf = await plugin.openPanel('速记');
   assert.equal(panelLeaf.view.getViewType(), 'openflow-panel');
   assert.equal(panelLeaf.view.tab, '速记');
-  assert.ok(panelLeaf.view.contentEl.textContent.includes('速记'));
+  assert.ok(panelLeaf.view.contentEl.classList.contains('openflow-host'));
+  assert.ok(panelLeaf.view.contentEl.classList.contains('obsidian-sim'));
   const reportLeaf = await plugin.openReport('任务');
   assert.equal(reportLeaf.view.getViewType(), 'openflow-report');
   assert.equal(app.workspace.getLeavesOfType('openflow-report').length, 1);
-  assert.ok(reportLeaf.view.contentEl.textContent.includes('OpenFlow'));
+  assert.ok(reportLeaf.view.contentEl.textContent.includes('总览'), '报表应有 7 个页签');
   const actionLeaf = await plugin.openAction();
   assert.equal(actionLeaf.view.getViewType(), 'openflow-action');
   // 重复打开复用已有叶子
