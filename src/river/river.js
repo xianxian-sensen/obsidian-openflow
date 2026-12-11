@@ -431,24 +431,29 @@ class RiverLogPlugin {
     this.app.workspace.revealLeaf(leaf);
   }
 
-  /* ----- 嵌在 OpenFlow 面板页签里的河流 ----- */
+  /* ----- 嵌在 OpenFlow 面板 / 报表页里的河流（可多个） ----- */
   mountEmbedded(el, opts) {
-    this._embedded = { el, opts: opts || {} };
-    this._embKey = '';
-    this.refreshEmbedded(true);
+    if (!this._embeds) this._embeds = [];
+    this._embeds = this._embeds.filter((x) => x.el !== el);
+    this._embeds.push({ el, opts: opts || {}, key: '' });
+    this._refreshOne(el, true);
     this._startUiTicker();
   }
 
   unmountEmbedded(el) {
-    if (this._embedded && (!el || this._embedded.el === el)) this._embedded = null;
+    if (!this._embeds) return;
+    if (el) this._embeds = this._embeds.filter((x) => x.el !== el);
+    else this._embeds = [];
   }
 
-  async refreshEmbedded(force) {
-    const emb = this._embedded;
-    if (!emb || !emb.el) return;
+  async _refreshOne(el, force) {
+    const targets = this._embeds || [];
+    const item = targets.find((x) => x.el === el);
+    if (!item || !item.el) return;
     const active = document.activeElement;
-    if (active && emb.el.contains(active) && /^(INPUT|TEXTAREA)$/.test(active.tagName)) return;
-    const tab = this.settings.uiTab || 'timer';
+    if (active && item.el.contains(active) && /^(INPUT|TEXTAREA)$/.test(active.tagName)) return;
+    const opts = item.opts || {};
+    const tab = opts.tab || this.settings.uiTab || 'timer';
     const status = await this.buildStatus();
     const pomo = this.settings.pomo;
     const key = statusKey(status, {
@@ -457,33 +462,46 @@ class RiverLogPlugin {
       err: this.lastWriteError ? 1 : 0,
       undo: (this.undoStack || []).length
     });
-    if (key === this._embKey && !force) { this.tickEmbedded(); return; }
-    this._embKey = key;
-    await renderRiverUI(emb.el, this, { tab, status, refresh: () => this.refreshEmbedded(true) });
+    if (key === item.key && !force) { this._tickOne(item); return; }
+    item.key = key;
+    await renderRiverUI(item.el, this, {
+      tab: opts.tab,
+      compact: opts.compact,
+      status,
+      refresh: () => this._refreshOne(item.el, true)
+    });
+  }
+
+  async refreshEmbedded(force) {
+    for (const item of (this._embeds || []).slice()) await this._refreshOne(item.el, force);
   }
 
   /** 只推秒数，不整块重建 */
-  tickEmbedded() {
-    const emb = this._embedded;
-    if (!emb || !emb.el) return;
+  _tickOne(item) {
+    const box = item && item.el;
+    if (!box) return;
     const now = Date.now();
     const run = this.settings.running;
-    const el = emb.el.querySelector('.river-timer');
+    const el = box.querySelector('.river-timer');
     if (el && run) el.setText(fmtClock(now - run.start));
-    const totalEl = emb.el.querySelector('.river-total-live');
-    if (totalEl && typeof emb.el._riverBaseMin === 'number') {
+    const totalEl = box.querySelector('.river-total-live');
+    if (totalEl && typeof box._riverBaseMin === 'number') {
       const extra = run ? (now - run.start) / 60000 : 0;
-      totalEl.setText(fmtDurMin(emb.el._riverBaseMin + extra));
+      totalEl.setText(fmtDurMin(box._riverBaseMin + extra));
     }
     if (run) {
-      const dur = emb.el.querySelector('.river-log.is-running .river-log-dur');
+      const dur = box.querySelector('.river-log.is-running .river-log-dur');
       if (dur) dur.setText(fmtDurMin((now - run.start) / 60000));
     }
     const p = this.settings.pomo;
     if (p && !p.paused) {
       const t = pomoClock(pomoRemainMs(p, now));
-      emb.el.querySelectorAll('.river-pomo-clock, .river-pomo-mini-clock').forEach((n) => n.setText(t));
+      box.querySelectorAll('.river-pomo-clock, .river-pomo-mini-clock').forEach((n) => n.setText(t));
     }
+  }
+
+  tickEmbedded() {
+    for (const item of (this._embeds || []).slice()) this._tickOne(item);
   }
 
   /** 合并同一轮里的多次刷新；immediate 时立刻重绘 */
@@ -504,7 +522,7 @@ class RiverLogPlugin {
     for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE)) {
       if (leaf.view && typeof leaf.view.refresh === 'function') leaf.view.refresh();
     }
-    if (this._embedded) this.refreshEmbedded();
+    if (this._embeds && this._embeds.length) this.refreshEmbedded();
     // 日记里的 ```river 内嵌块由 Obsidian 在文件变化后自己重绘
   }
 

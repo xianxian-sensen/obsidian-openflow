@@ -7,7 +7,7 @@
 const { h } = require('../../ui/dom');
 const helpers = require('./time/helpers');
 const checkin = require('./time/checkin');
-const focus = require('./time/focus');
+const riverView = require('./time/river');
 const countdown = require('./time/countdown');
 const life = require('./time/life');
 const curve = require('./time/curve');
@@ -16,7 +16,7 @@ const activity = require('./time/activity');
 
 const VIEWS = {
   '打卡统计': checkin,
-  '番茄时钟': focus,
+  '河流': riverView,
   '倒数纪念': countdown,
   '人生余额': life,
   '人生曲线': curve,
@@ -24,7 +24,7 @@ const VIEWS = {
   '活跃时段': activity,
 };
 
-const RANGE_VIEWS = new Set(['打卡统计', '番茄时钟']);
+const RANGE_VIEWS = new Set(['打卡统计', '河流']);
 
 function render(root, ctx) {
   const state = ctx.state || (ctx.state = {});

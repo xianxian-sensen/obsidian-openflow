@@ -73,6 +73,27 @@ class SettingsUI {
     return input;
   }
 
+  riverField(parent, label, key, type, description) {
+    const row = this.row(parent, label, description || ''), p = this.p;
+    const input = el(row, 'input');
+    input.type = type === 'checkbox' ? 'checkbox' : (type === 'number' ? 'number' : 'text');
+    input.setAttribute('aria-label', label);
+    const settings = (p.river && p.river.settings) || {};
+    if (type === 'checkbox') input.checked = !!settings[key];
+    else input.value = settings[key] ?? '';
+    input.onchange = safe(p, async () => {
+      if (!p.river) throw Error('河流模块未加载');
+      const value = type === 'checkbox' ? input.checked : type === 'number' ? Number(input.value) : String(input.value).trim();
+      if (type === 'number' && !Number.isFinite(value)) throw Error('请输入有效数字');
+      if (key === 'pomoPick' && (value < 5 || value > 180)) throw Error('番茄时长范围为 5–180 分钟');
+      if (['pomoBreak', 'pomoLong'].includes(key) && (value < 1 || value > 60)) throw Error('休息时长范围为 1–60 分钟');
+      if (key === 'pomoEvery' && (value < 2 || value > 12)) throw Error('长休间隔范围为 2–12');
+      p.river.settings[key] = value;
+      await p.river.saveSettings();
+    });
+    return input;
+  }
+
   render() {
     const p = this.p, r = this.root;
     clear(r);
@@ -186,9 +207,20 @@ class SettingsUI {
     const panel = this.section('侧边组件', '速记、收藏、专注与打卡');
     this.field(panel, '速记回溯天数', 'captureDays', 'number');
     this.field(panel, '最近打开条数', 'recentLimit', 'number');
-    this.field(panel, '番茄时长（分钟）', 'focusMinutes', 'number', '5–180 分钟，从下次专注生效');
+
     this.field(panel, '面板打开方式', 'panelMode', '', '侧边栏与桌面一致；主标签页适合手机全屏使用', [['sidebar', '右侧边栏（默认，与桌面一致）'], ['tab', '主标签页（全屏）']]);
     this.field(panel, '打卡同步到日笔记', 'writeHabits', 'checkbox');
+
+    const riverBox = this.section('河流与番茄', 'Time River 并入后的河流打点与番茄钟（取代原「专注」页签）');
+    this.riverField(riverBox, '河流日记文件夹', 'dailyFolder', '', '与核心日记一致，默认 日记');
+    this.riverField(riverBox, '日记日期格式', 'dailyFormat', '', 'moment 格式，默认 YYYY/MM/YYYY-MM-DD');
+    this.riverField(riverBox, '河流标题关键字', 'sectionWord', '', '日记里「#### 🌊 河流」的那个词');
+    this.riverField(riverBox, '日记模板路径', 'templatePath', '', '新建日记时套用的模板；留空则不套');
+    this.riverField(riverBox, '番茄时长（分钟）', 'pomoPick', 'number', '5–180 分钟，从下次番茄生效');
+    this.riverField(riverBox, '短休（分钟）', 'pomoBreak', 'number');
+    this.riverField(riverBox, '长休（分钟）', 'pomoLong', 'number');
+    this.riverField(riverBox, '几个番茄后长休', 'pomoEvery', 'number');
+    this.riverField(riverBox, '番茄结束顺手结束河流', 'pomoStopRiver', 'checkbox');
 
     const reports = this.section('报表设置', '真实统计、索引刷新与字数排除');
     const exclude = this.row(reports, '字数排除文件夹', '每行一项；仅对后续索引与变化记录生效');

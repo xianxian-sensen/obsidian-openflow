@@ -151,8 +151,8 @@ test('onload 注册视图、命令、侧栏图标与设置页，且不抛错', a
   assert.deepEqual([...app.workspace._viewFactories.keys()].sort(), ['openflow-action', 'openflow-panel', 'openflow-report', 'openflow-river-panel']);
   const ids = plugin._commands.map((c) => c.id);
   const base = ids.filter((id) => !id.startsWith('river-'));
-  assert.equal(base.length, 11);
-  assert.deepEqual(base.sort(), ['action', 'capture', 'complete', 'focus', 'import-tasks', 'import-tasks-all', 'initialize', 'panel', 'report', 'settings', 'today']);
+  assert.equal(base.length, 10);
+  assert.deepEqual(base.sort(), ['action', 'capture', 'complete', 'import-tasks', 'import-tasks-all', 'initialize', 'panel', 'report', 'settings', 'today']);
   assert.deepEqual(ids.filter((id) => id.startsWith('river-')).sort(), ['river-add-entry', 'river-history', 'river-open-panel', 'river-pomodoro', 'river-quick-switch', 'river-stop-current', 'river-test-write', 'river-undo']);
   for (const command of plugin._commands) assert.match(command.name, /^(OpenFlow|河流)：/, '命令名称前缀: ' + command.id);
   assert.equal(plugin._ribbon.length, 4);
@@ -909,19 +909,6 @@ test('QuickModal 打开速记/专注小窗并关闭不抛错', async () => {
   assertNoInternalErrors('QuickModal');
 });
 
-test('主循环 tick：到点的专注自动完成并通知', async () => {
-  const { plugin } = await setup();
-  await plugin.core.startFocus('任务/写测试.md');
-  // 把开始时间推到计时结束之后
-  plugin.data.timer.startedAt = Date.now() - plugin.data.timer.durationMs - 1000;
-  await plugin.tick();
-  await env.flush();
-  assert.equal(plugin.data.timer, null);
-  assert.equal(plugin.data.focusSessions.length, 1);
-  assert.equal(plugin.data.focusSessions[0].status, 'completed');
-  assert.ok(env.notices.some((n) => n.message.includes('专注完成')));
-});
-
 test('main.tick 打开排期提醒弹窗（启用提醒时）', async () => {
   env.reset();
   consoleErrors.length = 0;
@@ -1514,4 +1501,27 @@ test('河流页签挂在面板里，能开始一段并写进日记的 🌊 河�
   assert.match(text, /^#### 🌊 河流$/m, '日记里应有河流标题');
   assert.match(text, /- @\d{1,2}:\d{2}-\d{1,2}:\d{2}\s+写测试\s+\d+m/, '应写入 @起-止 名称 时长 的行：' + text);
   assertNoInternalErrors('river-write');
+});
+
+test('报表时间页的「河流」子视图读到日记河流段', async () => {
+  const { ReportView } = require('../src/views/views.js');
+  const { app, plugin } = await setup();
+  const river = plugin.river;
+  await river.startWith('写报表');
+  river.settings.running.start = Date.now() - 30 * 60000;
+  await river.stopCurrent();
+  await env.flush();
+  const view = new ReportView(env.createLeaf(app), plugin);
+  await view.onOpen();
+  view.tab = 'time';
+  view._uiState = { reportTab: 'time', timeView: '河流' };
+  await view.render();
+  await env.flush();
+  await env.waitFor(() => view.contentEl.textContent.includes('河流时长'), '河流报表填充');
+  const text = view.contentEl.textContent;
+  assert.ok(text.includes('时间去向') && text.includes('活动分布'), '应渲染河流统计区块');
+  assert.ok(text.includes('写报表'), '应聚合到活动名');
+  assert.ok(!text.includes('番茄时钟'), '旧番茄时钟页签应被河流取代');
+  await view.onClose();
+  assertNoInternalErrors('report-river');
 });
