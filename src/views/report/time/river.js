@@ -33,6 +33,7 @@ function render(ctx) {
     box.appendChild(h('div', { class: 'flow-note', text: '河流模块未加载' }));
     return box;
   }
+  if (river.unmountGroup) river.unmountGroup('report');
   box.appendChild(h('div', { class: 'flow-note', text: '正在读取日记里的河流…' }));
   window.setTimeout(() => { fill(box, ctx, river).catch(err => {
     box.textContent = '';

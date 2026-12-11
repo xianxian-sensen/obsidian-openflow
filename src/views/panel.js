@@ -1241,7 +1241,7 @@ function riverPanel(ctx) {
   const host = h('div', { class: 'flow-river-host' });
   const river = ctx.plugin && ctx.plugin.river;
   if (!river) return h('div', { class: 'flow-note', text: '河流模块未加载' });
-  window.setTimeout(() => river.mountEmbedded(host), 0);
+  window.setTimeout(() => river.mountEmbedded(host, { group: 'panel' }), 0);
   return host;
 }
 
@@ -1254,7 +1254,7 @@ function render(root, ctx, opts = {}) {
   const rawTab = state.tab || opts.tab || ctx.tab || 'dock';
   const tab = TABS.some(t => t[0] === rawTab) ? rawTab : (LABELS[rawTab] || 'dock');
   const riverHost = ctx.plugin && ctx.plugin.river;
-  if (riverHost) riverHost.unmountEmbedded();
+  if (riverHost) riverHost.unmountGroup('panel');
   root.textContent = '';
   ctx.__panelRoot = root;
   const leaf = surface(root, ctx, 'flow-core-unified-panel');

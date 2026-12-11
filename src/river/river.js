@@ -435,7 +435,7 @@ class RiverLogPlugin {
   mountEmbedded(el, opts) {
     if (!this._embeds) this._embeds = [];
     this._embeds = this._embeds.filter((x) => x.el !== el);
-    this._embeds.push({ el, opts: opts || {}, key: '' });
+    this._embeds.push({ el, opts: opts || {}, key: '', group: (opts && opts.group) || '' });
     this._refreshOne(el, true);
     this._startUiTicker();
   }
@@ -444,6 +444,11 @@ class RiverLogPlugin {
     if (!this._embeds) return;
     if (el) this._embeds = this._embeds.filter((x) => x.el !== el);
     else this._embeds = [];
+  }
+
+  unmountGroup(group) {
+    if (!this._embeds) return;
+    this._embeds = this._embeds.filter((x) => x.group !== group);
   }
 
   async _refreshOne(el, force) {
