@@ -1017,6 +1017,25 @@ test('新版报表视图：7 个页签，切换与刷新后保持当前页签', 
   assert.ok(host.querySelector('.flow-report-tab-panel-tasks'), '刷新后仍停在任务页签');
 });
 
+test('回归：总览渲染不再覆盖 ctx.rerender，时间子页签点击可切换', async () => {
+  const { plugin } = await setup();
+  const leaf = await plugin.openReport();
+  await env.flush();
+  const host = leaf.view.contentEl;
+  // openReport 默认渲染总览；总览不能把 ctx.rerender 换成本页自己的重绘，
+  // 否则之后所有共用同一个 ctx 的页签都点不动。
+  host.querySelector('[data-tab-id="time"]').dispatchEvent(new env.window.MouseEvent('click', { bubbles: true }));
+  await env.flush();
+  const btn = [...host.querySelectorAll('.flow-report-time-view-switch .flow-panel-tab')]
+    .find(b => b.textContent.trim() === '打卡统计');
+  assert.ok(btn, '时间页应有子页签');
+  btn.dispatchEvent(new env.window.MouseEvent('click', { bubbles: true }));
+  await env.flush();
+  const active = host.querySelector('.flow-report-time-view-switch .flow-panel-tab.is-active');
+  assert.equal(active && active.textContent.trim(), '打卡统计', '点击后应切到打卡统计');
+  assert.ok(host.querySelector('.flow-report-tab-panel-time'), '仍应停在时间页签');
+});
+
 test('新版行动视图：3 个页签且可切换', async () => {
   const { plugin } = await setup();
   const leaf = await plugin.openAction();

@@ -203,7 +203,7 @@ function growthCard(ctx) {
         'data-range-kind': value === 'custom' ? 'custom' : '',
         title: value === 7 ? '最近 7 天' : value === 30 ? '最近 30 天' : `最近 ${value} 天`,
         text: label,
-        onClick: e => { e.stopPropagation(); if (!ctx.reportState) ctx.reportState = {}; ctx.reportState.growthRange = value; if (ctx.rerender) ctx.rerender(); },
+        onClick: e => { e.stopPropagation(); if (!ctx.reportState) ctx.reportState = {}; ctx.reportState.growthRange = value; const fn = ctx.rerender || ctx._overviewRerender; if (fn) fn(); },
       }))),
     helpIcon('新增文档', DESCS.growth, ICON.growth));
   const card = h('section', { class: 'flow-card is-section flow-core-report-section flow-dash-card flow-overview-growth', 'aria-label': '新增文档统计' },
@@ -326,7 +326,9 @@ function exploreCard(ctx) {
 // ---------------------------------------------------------------------------
 function render(root, ctx) {
   root.textContent = '';
-  ctx.rerender = () => render(root, ctx);
+  // 只在本地保留一个"重绘本页"的入口；ctx.rerender 属于整个报表视图，
+  // 一旦被总览覆盖，之后切到别的页签（共用同一个 ctx）就再也点不动了。
+  ctx._overviewRerender = () => render(root, ctx);
   const page = h('div', { class: 'flow-dash-page flow-overview-dash' });
   page.appendChild(h('header', { class: 'flow-dash-head' },
     h('span', { class: 'flow-dash-card-subtitle', text: dateCN(ctx.now) }),
