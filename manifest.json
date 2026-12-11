@@ -1,0 +1,10 @@
+{
+  "id": "openflow",
+  "name": "OpenFlow",
+  "version": "0.1.0",
+  "minAppVersion": "1.5.0",
+  "description": "本地优先的知识工作系统：对象路由、六页签面板、速记、专注、打卡、创作与原生报表。",
+  "author": "线线",
+  "authorUrl": "",
+  "isDesktopOnly": false
+}
