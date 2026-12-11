@@ -44,7 +44,9 @@ const PANELS = {
 };
 
 function render(root, ctx, opts = {}) {
-  const tab = opts.tab || ctx.tab || 'overview';
+  const state = ctx.state || (ctx.state = {});
+  const tab = state.reportTab || opts.tab || ctx.tab || 'overview';
+  state.reportTab = tab;
   root.textContent = '';
   const leaf = surface(root, ctx, 'flow-core-report');
   const viewClasses = ['view-content', 'flow-core-report-root', 'is-report-header-v2', 'obs-view-content'];
@@ -57,7 +59,7 @@ function render(root, ctx, opts = {}) {
       const btn = h('button', {
         class: ['flow-core-report-tab', id === tab ? 'is-active' : ''],
         type: 'button', role: 'tab', 'data-tab-id': id, 'aria-selected': id === tab ? 'true' : 'false',
-        onClick: () => render(root, ctx, { ...opts, tab: id }),
+        onClick: () => { state.reportTab = id; render(root, ctx, { ...opts, tab: id }); },
       }, h('span', { class: 'flow-core-report-tab-icon', 'aria-hidden': 'true', html: TAB_ICONS[id] }), h('span', { class: 'flow-core-report-tab-label', text: label }));
       return btn;
     }));

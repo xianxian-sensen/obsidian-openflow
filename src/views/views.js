@@ -37,6 +37,7 @@ async function buildCtx(plugin, view, tab) {
   try { captures = p.core.getCaptures ? await p.core.getCaptures() : []; } catch (_) { captures = []; }
   const ctx = {
     now: new Date(),
+    state: view ? (view._uiState || (view._uiState = {})) : {},
     records,
     current: (() => { try { const r = p.core.current(); return r ? { path: r.path, name: r.name, type: r.type } : null; } catch (_) { return null; } })(),
     app: Object.assign({}, p.data, { captures }),
