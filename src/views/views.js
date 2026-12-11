@@ -74,6 +74,8 @@ async function buildCtx(plugin, view, tab) {
       focusToggle() { const t = p.data.timer; return p.guard(() => t && t.status === 'running' ? p.core.pauseFocus() : p.core.resumeFocus()); },
       focusFinish() { return p.guard(() => p.core.finishFocus('completed')); },
       popout(kind) { return p.popout(kind); },
+      addDraft(path, text) { return p.guard(() => p.core.addDraft(path, text)); },
+      deleteDraft(id) { p.data.drafts = (p.data.drafts || []).filter(d => d.id !== id); return p.guard(() => p.saveData()).then(() => ctx.rerender && ctx.rerender()); },
       close() { try { if (view && view.leaf) view.leaf.detach(); } catch (_) { /* ignore */ } },
       openSettings() { p.openSettings(); },
       setTab(t) { if (view) { view.tab = t; view.render(); } },

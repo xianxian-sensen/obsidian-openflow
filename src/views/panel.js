@@ -6,6 +6,7 @@
  */
 const { h, svg, surface, fmtNum, dateCN, shortMD, dayKey, pad2, weekdayCN } = require('../ui/dom');
 const vm = require('../ui/vm');
+const M = require('../model');
 const ACTIONS_DATA = require('./panel/actions-data.json');
 
 const TABS = [
@@ -287,22 +288,73 @@ function recentPanel(ctx) {
 // 创作
 // ---------------------------------------------------------------------------
 function creationPanel(ctx) {
-  const cards = [
-    ['AI 写作', '从一段速记扩写成完整笔记', 'sparkles'],
-    ['本月回顾', '把这个月的日笔记收拢成一篇回顾', 'book-open'],
-    ['随机漫游', '随机打开一篇旧笔记做回顾', 'shuffle'],
-  ];
+  const state = ctx.state || (ctx.state = {});
+  const mode = state.creationMode || 'draft';
+  const collapse = state.creationCollapse || 2;
+  const currentPath = ctx.current ? ctx.current.path : '';
+  const drafts = (ctx.app.drafts || []).filter(d => !currentPath || d.path === currentPath);
+  const subtabs = h('div', { class: 'flow-creation-subtabs' },
+    h('div', { class: 'flow-creation-subtab-list flow-panel-tabs' },
+      [['draft', '草稿'], ['words', '字数']].map(([id, label]) => h('button', {
+        class: ['flow-creation-subtab flow-panel-tab', mode === id ? 'is-active' : ''], type: 'button', text: label,
+        onClick: () => { state.creationMode = id; if (ctx.rerender) ctx.rerender(); },
+      }))));
+  const content = h('div', { class: 'flow-creation-content' });
+  if (mode === 'words') {
+    const words = ctx.current ? ctx.current.words || 0 : 0;
+    const total = ctx.records.reduce((a, r) => a + (vm.isNote(r) ? r.words : 0), 0);
+    content.appendChild(h('div', { class: 'flow-creation-sub-slot' },
+      h('div', { class: 'flow-card is-fill is-compact' },
+        h('div', { class: 'flow-dash-muted', text: '当前文档字数' }),
+        h('div', { class: 'flow-dash-metric-value', style: 'font-size:var(--flow-font-title)', text: fmtNum(words) })),
+      h('div', { class: 'flow-card is-fill is-compact' },
+        h('div', { class: 'flow-dash-muted', text: '全库笔记字数' }),
+        h('div', { class: 'flow-dash-metric-value', style: 'font-size:var(--flow-font-title)', text: fmtNum(total) }))));
+    return h('div', { class: 'flow-unified-panel-surface flow-creation-panel flow-panel-surface' }, subtabs, h('div', { class: 'flow-creation-hairline' }), content);
+  }
+  const attribution = h('div', { class: 'flow-scratch-buffer-attribution',
+    text: (ctx.current ? ctx.current.name : '未打开文档') + ` · ${drafts.length} 条` });
+  const input = h('textarea', { class: 'flow-scratch-buffer-input', rows: '3', 'aria-label': '手动输入草稿', placeholder: '草稿只绑定当前 Markdown' });
+  const send = () => {
+    const text = (input.value || '').trim();
+    if (!text) return;
+    input.value = '';
+    if (ctx.actions && ctx.actions.addDraft) return Promise.resolve(ctx.actions.addDraft(currentPath, text)).then(() => ctx.rerender && ctx.rerender());
+  };
+  const composer = h('div', { class: 'flow-scratch-buffer-composer' }, input,
+    h('div', { class: 'flow-scratch-buffer-hint', text: '⏎ 保存 · ⇧⏎ 换行' }),
+    h('button', { class: 'flow-scratch-buffer-submit flow-core-icon-button', type: 'button', 'aria-label': '保存到草稿', title: '保存到草稿', html: ICON.send, onClick: send }));
+  const toolbar = h('div', { class: 'flow-scratch-buffer-toolbar' },
+    h('div', { class: 'flow-scratch-buffer-preview-lines' },
+      h('span', { class: 'flow-scratch-buffer-preview-label', text: '折叠显示' }),
+      [1, 2, 3, 4, 5].map(n => h('button', {
+        class: ['flow-scratch-buffer-line-count', collapse === n ? 'is-active' : ''],
+        type: 'button', 'aria-label': `折叠时显示 ${n} 行`, 'aria-pressed': collapse === n ? 'true' : 'false', text: String(n),
+        onClick: () => { state.creationCollapse = n; if (ctx.rerender) ctx.rerender(); },
+      })),
+      h('span', { class: 'flow-scratch-buffer-preview-unit', text: '行' })),
+    h('div', { class: 'flow-scratch-buffer-bulk-actions' },
+      h('button', { class: 'flow-scratch-buffer-toolbar-button flow-core-text-button', type: 'button', text: '全部展开', onClick: () => { state.creationCollapse = 0; if (ctx.rerender) ctx.rerender(); } }),
+      h('button', { class: 'flow-scratch-buffer-toolbar-button flow-core-text-button', type: 'button', text: '全部收起', onClick: () => { state.creationCollapse = 1; if (ctx.rerender) ctx.rerender(); } })));
+  const list = h('div', { class: 'flow-scratch-buffer-list' });
+  for (const d of drafts.slice().reverse()) {
+    const date = new Date(d.created || Date.now());
+    const lines = String(d.text || '').split(/\n/);
+    const shown = collapse ? lines.slice(0, collapse).join('\n') : String(d.text || '');
+    list.appendChild(h('div', { class: 'flow-scratch-buffer-card' + (collapse ? '' : ' is-measured'), style: { '--flow-scratch-preview-lines': String(Math.max(1, collapse || lines.length)) } },
+      h('div', { class: 'flow-scratch-buffer-card-content is-rendered' }, h('p', { dir: 'auto', text: shown + (collapse && lines.length > collapse ? '…' : '') })),
+      h('div', { class: 'flow-scratch-buffer-card-meta' },
+        h('div', { class: 'flow-scratch-buffer-card-time', text: `${pad2(date.getMonth() + 1)}-${pad2(date.getDate())} ${pad2(date.getHours())}:${pad2(date.getMinutes())} · ${M.countWords(d.text || '')} 字` }),
+        h('div', { class: 'flow-scratch-buffer-card-trail' },
+          h('div', { class: 'flow-scratch-buffer-card-actions' },
+            h('button', { class: 'flow-scratch-buffer-card-action flow-core-text-button', type: 'button', 'aria-label': '复制草稿', text: '复制', onClick: () => { try { navigator.clipboard.writeText(d.text); } catch (_) {} } }),
+            h('button', { class: 'flow-scratch-buffer-card-action is-delete flow-core-text-button flow-core-text-button-danger', type: 'button', 'aria-label': '删除草稿', text: '删除', onClick: () => ctx.actions && ctx.actions.deleteDraft && ctx.actions.deleteDraft(d.id) }))))));
+  }
+  if (!drafts.length) list.appendChild(h('div', { class: 'flow-quick-capture-empty', text: '还没有草稿。上面写两句，保存后会绑定到当前文档。' }));
+  content.appendChild(h('div', { class: 'flow-creation-sub-slot' },
+    h('div', { class: 'flow-scratch-buffer-view', style: { '--flow-scratch-preview-lines': String(Math.max(1, collapse || 2)) } }, attribution, composer, toolbar, list)));
   return h('div', { class: 'flow-unified-panel-surface flow-creation-panel flow-panel-surface' },
-    h('div', { class: 'flow-creation-subtabs' },
-      h('div', { class: 'flow-creation-subtab-list flow-panel-tabs' },
-        h('button', { class: 'flow-creation-subtab flow-panel-tab is-active', type: 'button', text: '开始写' }))),
-    h('div', { class: 'flow-creation-hairline' }),
-    h('div', { class: 'flow-creation-content' },
-      h('div', { class: 'flow-creation-sub-slot' },
-        cards.map(([title, desc]) => h('button', {
-          class: 'flow-creation-card flow-card is-frame', type: 'button',
-          onClick: () => ctx.actions && ctx.actions.notify && ctx.actions.notify(title),
-        }, h('span', { class: 'flow-creation-card-title', text: title }), h('span', { class: 'flow-creation-card-sub', text: desc }))))));
+    subtabs, h('div', { class: 'flow-creation-hairline' }), content);
 }
 
 // ---------------------------------------------------------------------------
