@@ -146,13 +146,16 @@ afterEach(() => assertNoInternalErrors('afterEach'));
 // ---------------------------------------------------------------------------
 // 1. Plugin lifecycle
 // ---------------------------------------------------------------------------
-test('onload 注册 3 个视图、11 条命令、3 个侧栏图标与设置页，且不抛错', async () => {
+test('onload 注册视图、命令、侧栏图标与设置页，且不抛错', async () => {
   const { app, plugin } = await setup();
-  assert.deepEqual([...app.workspace._viewFactories.keys()].sort(), ['openflow-action', 'openflow-panel', 'openflow-report']);
-  assert.equal(plugin._commands.length, 11);
-  assert.deepEqual(plugin._commands.map((c) => c.id).sort(), ['action', 'capture', 'complete', 'focus', 'import-tasks', 'import-tasks-all', 'initialize', 'panel', 'report', 'settings', 'today']);
-  for (const command of plugin._commands) assert.match(command.name, /^OpenFlow：/, '命令名称前缀: ' + command.id);
-  assert.equal(plugin._ribbon.length, 3);
+  assert.deepEqual([...app.workspace._viewFactories.keys()].sort(), ['openflow-action', 'openflow-panel', 'openflow-report', 'openflow-river-panel']);
+  const ids = plugin._commands.map((c) => c.id);
+  const base = ids.filter((id) => !id.startsWith('river-'));
+  assert.equal(base.length, 11);
+  assert.deepEqual(base.sort(), ['action', 'capture', 'complete', 'focus', 'import-tasks', 'import-tasks-all', 'initialize', 'panel', 'report', 'settings', 'today']);
+  assert.deepEqual(ids.filter((id) => id.startsWith('river-')).sort(), ['river-add-entry', 'river-history', 'river-open-panel', 'river-pomodoro', 'river-quick-switch', 'river-stop-current', 'river-test-write', 'river-undo']);
+  for (const command of plugin._commands) assert.match(command.name, /^(OpenFlow|河流)：/, '命令名称前缀: ' + command.id);
+  assert.equal(plugin._ribbon.length, 4);
   assert.equal(plugin._settingTabs.length, 1);
   assert.equal(plugin._intervals.length, 1, '插件应注册 1 秒主循环');
   assert.equal(plugin.manifest.version, '1.0.2');
@@ -1283,7 +1286,7 @@ test('新版面板视图：6 个页签且可切换', async () => {
   const leaf = await plugin.openPanel();
   const host = leaf.view.contentEl;
   const tabs = [...host.querySelectorAll('[data-flow-unified-tab]')].map(b => b.getAttribute('data-flow-unified-tab'));
-  assert.deepEqual(tabs, ['dock', 'capture', 'recent', 'creation', 'focus', 'checkin']);
+  assert.deepEqual(tabs, ['dock', 'capture', 'recent', 'creation', 'river', 'checkin']);
   leaf.view._uiState.tab = 'checkin';
   await leaf.view.render();
   await env.flush();
@@ -1483,4 +1486,32 @@ test('面板动作页：复制路径、设今天、插入 Base、清空空属性
   await env.flush();
   assert.ok(app.vault.getAbstractFileByPath('任务/' + M.dayKey().replace(/-/g, '') + ' - 写测试.md'), '文件名应加上日期前缀');
   assertNoInternalErrors('panel-actions-effects');
+});
+
+// ---------------------------------------------------------------------------
+// 河流（Time River 并入后取代「专注」番茄）
+// ---------------------------------------------------------------------------
+test('河流页签挂在面板里，能开始一段并写进日记的 🌊 河流', async () => {
+  const { app, plugin } = await setup();
+  const leaf = await plugin.openPanel('河流');
+  const host = leaf.view.contentEl;
+  await env.flush();
+  await env.waitFor(() => host.querySelector('.river-view'), '河流页签挂载');
+  assert.ok(host.textContent.includes('河流') || host.textContent.includes('今天的河流'), '应渲染河流界面');
+  assertNoInternalErrors('river-panel-mount');
+
+  const river = plugin.river;
+  await river.startWith('写测试');
+  assert.ok(river.settings.running && river.settings.running.name === '写测试', '开始后应有 running 状态');
+  river.settings.running.start = Date.now() - 8 * 60000; // 假装已经做了 8 分钟
+  await river.stopCurrent();
+  await env.flush();
+
+  const path = river.datePath(M.dayKey());
+  const file = app.vault.getAbstractFileByPath(path);
+  assert.ok(file, '结束一段后应创建/找到当天日记：' + path);
+  const text = await app.vault.read(file);
+  assert.match(text, /^#### 🌊 河流$/m, '日记里应有河流标题');
+  assert.match(text, /- @\d{1,2}:\d{2}-\d{1,2}:\d{2}\s+写测试\s+\d+m/, '应写入 @起-止 名称 时长 的行：' + text);
+  assertNoInternalErrors('river-write');
 });

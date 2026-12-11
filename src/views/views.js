@@ -56,6 +56,7 @@ async function buildCtx(plugin, view, tab) {
     records,
     current: (() => { try { const r = p.core.current(); return r ? { path: r.path, name: r.name, type: r.type, words: r.words || 0 } : null; } catch (_) { return null; } })(),
     app: Object.assign({}, p.data, { captures }),
+    plugin: p,
     settings: p.settings,
     mobile: !!Platform.isMobile,
     dark: document.body.classList.contains('theme-dark'),

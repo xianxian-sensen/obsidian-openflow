@@ -14,7 +14,7 @@ const TABS = [
   ['capture', '速记'],
   ['recent', '收藏'],
   ['creation', '创作'],
-  ['focus', '专注'],
+  ['river', '河流'],
   ['checkin', '打卡'],
 ];
 const SLOT_CLASS = {
@@ -22,7 +22,7 @@ const SLOT_CLASS = {
   capture: 'flow-quick-capture-view-shell flow-unified-panel-surface-shell',
   recent: 'flow-recent-view flow-unified-panel-surface-shell',
   creation: 'flow-creation-view flow-unified-panel-surface-shell',
-  focus: 'flow-focus-view',
+  river: 'flow-river-view flow-unified-panel-surface-shell',
   checkin: 'flow-checkin-view',
 };
 const ICON = {
@@ -1235,13 +1235,26 @@ function checkinPanel(ctx) {
 }
 
 // ---------------------------------------------------------------------------
+// 河流（Time River 并入 OpenFlow 后取代原「专注」页签）
+// ---------------------------------------------------------------------------
+function riverPanel(ctx) {
+  const host = h('div', { class: 'flow-river-host' });
+  const river = ctx.plugin && ctx.plugin.river;
+  if (!river) return h('div', { class: 'flow-note', text: '河流模块未加载' });
+  window.setTimeout(() => river.mountEmbedded(host), 0);
+  return host;
+}
+
+// ---------------------------------------------------------------------------
 // shell
 // ---------------------------------------------------------------------------
 function render(root, ctx, opts = {}) {
   const state = ctx.state || (ctx.state = {});
-  const LABELS = { 动作: 'dock', 速记: 'capture', 收藏: 'recent', 创作: 'creation', 专注: 'focus', 打卡: 'checkin' };
+  const LABELS = { 动作: 'dock', 速记: 'capture', 收藏: 'recent', 创作: 'creation', 河流: 'river', 打卡: 'checkin' };
   const rawTab = state.tab || opts.tab || ctx.tab || 'dock';
   const tab = TABS.some(t => t[0] === rawTab) ? rawTab : (LABELS[rawTab] || 'dock');
+  const riverHost = ctx.plugin && ctx.plugin.river;
+  if (riverHost) riverHost.unmountEmbedded();
   root.textContent = '';
   ctx.__panelRoot = root;
   const leaf = surface(root, ctx, 'flow-core-unified-panel');
@@ -1250,7 +1263,7 @@ function render(root, ctx, opts = {}) {
     capture: () => capturePanel(ctx),
     recent: () => recentPanel(ctx),
     creation: () => creationPanel(ctx),
-    focus: () => focusPanel(ctx),
+    river: () => riverPanel(ctx),
     checkin: () => checkinPanel(ctx),
   };
   const tabButtons = TABS.map(([id, label]) => h('button', {
