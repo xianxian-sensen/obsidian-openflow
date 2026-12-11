@@ -4914,3 +4914,7 @@ body.is-mobile .river-view {
   padding: 0 2px 16px;
 }
 .flow-unified-panel-slot.flow-river-view .river-view { padding: 0; }
+
+
+/* ===== management.css ===== */
+.flow-management{max-width:760px;margin:auto;color:var(--text-normal)}.flow-management-toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.flow-management-toolbar input{min-width:120px;flex:1}.flow-management button[aria-pressed=true]{background:var(--flow-accent,var(--interactive-accent));color:var(--text-on-accent)}.flow-management-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid var(--background-modifier-border)}.flow-management-row small{width:100%;overflow-wrap:anywhere;color:var(--text-muted)}.flow-management-field{display:flex;flex-direction:column;gap:6px;margin:14px 0}.flow-management-field input,.flow-management-field textarea,.flow-management-field select{width:100%;box-sizing:border-box}.flow-management-field select[multiple]{min-height:100px}.flow-management button{min-height:36px}.flow-management-field textarea{resize:vertical}.flow-management fieldset{border:1px solid var(--background-modifier-border);border-radius:10px;margin:12px 0;max-height:220px;overflow:auto}.flow-management-choice{display:flex;align-items:center;gap:10px;min-height:44px;overflow-wrap:anywhere}.flow-management-choice input{flex-shrink:0}@media(max-width:480px){.flow-management-toolbar>*{flex:1 1 auto}.flow-management{width:100%}}

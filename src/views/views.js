@@ -76,7 +76,7 @@ async function buildCtx(plugin, view, tab) {
       patch(path, fields) { return p.core.patch(path, fields); },
       complete(path) { return p.core.complete(path); },
       schedule(path, start, end) { return p.core.schedule(path, start, end); },
-      capture(text) { return p.core.capture(text); },
+      capture(text, date) { return p.core.capture(text, date); },
       convertCapture(c, type, title) { return p.core.convertCapture(c, type, title); },
       deleteCapture(c) { return p.core.deleteCapture(c); },
       refresh() { if (view) view.render(); else p.refreshViews(); },
@@ -109,13 +109,14 @@ async function buildCtx(plugin, view, tab) {
           else p.refreshViews();
         });
       },
-      create(type) { new QuickCreateModal(p, type).open(); },
+      create(type) { if(p.settings.vaultMode==='adapted'&&['Task','Project','Area'].includes(type)){const {ManagementModal}=require('../management');const modal=new ManagementModal(p,type);modal.open();modal.editor();return;}new QuickCreateModal(p, type).open(); },
       createBase() { return p.guard(() => p.core.createBase()); },
       createCanvas() { return p.guard(() => p.core.createCanvas()); },
       openToday() { return p.guard(async () => p.openFile(await p.core.periodic('day'))); },
       openDay(key) { return p.guard(async () => p.openFile(await p.core.periodic('day', new Date(String(key) + 'T12:00:00')))); },
       openPeriodic(kind, date) { const d = date instanceof Date ? date : new Date(); return p.guard(async () => p.openFile(await p.core.periodic(kind, d))); },
       openBase(type, status) {
+        if(p.settings.vaultMode==='adapted'&&['Task','Project','Area'].includes(type)){return p.openManagement(type,status);}
         const names = { Task: '任务', Project: '项目', Note: '笔记', Area: '领域', Info: '剪藏' };
         const label = names[type] || '任务';
         const path = `主页/${label}总览.base`;
@@ -783,6 +784,7 @@ class RelationModal extends Modal {
   onClose() { this.contentEl.empty(); }
 }
 
+function managementEntry(host,p){if(p.settings.vaultMode!=='adapted')return;const bar=document.createElement('div');bar.className='flow-management-toolbar';const button=document.createElement('button');button.textContent='任务 · 项目 · 领域';button.onclick=()=>p.openManagement();bar.appendChild(button);host.prepend(bar);}
 class ReportView extends ItemView {
   constructor(leaf, plugin) { super(leaf); this.p = plugin; this.tab = 'overview'; }
   getViewType() { return 'openflow-report'; }
@@ -798,7 +800,7 @@ class ActionView extends ItemView {
   getDisplayText() { return 'FLO.W 行动'; }
   getIcon() { return 'list-checks'; }
   async onOpen() { await this.render(); }
-  async render() { const host = resetHost(this); fitInsets(host); return action.render(host, await buildCtx(this.p, this, this.tab), { tab: this.tab }); }
+  async render() { const host = resetHost(this); fitInsets(host); const result=await action.render(host, await buildCtx(this.p, this, this.tab), { tab: this.tab });managementEntry(host,this.p);return result; }
 }
 
 class PanelView extends ItemView {
@@ -807,7 +809,7 @@ class PanelView extends ItemView {
   getDisplayText() { return 'FLO.W 面板'; }
   getIcon() { return 'panels-top-left'; }
   async onOpen() { await this.render(); }
-  async render() { const host = resetHost(this); fitInsets(host); return panel.render(host, await buildCtx(this.p, this, this.tab), { tab: this.tab }); }
+  async render() { const host = resetHost(this); fitInsets(host); const result=await panel.render(host, await buildCtx(this.p, this, this.tab), { tab: this.tab });managementEntry(host,this.p);return result; }
 }
 
 module.exports = { ReportView, ActionView, PanelView, QuickCreateModal, ThemeColorModal, HelpModal, WritingGoalModal, SprintModal, CustomRangeModal, buildCtx, buildRecords, rerenderView };

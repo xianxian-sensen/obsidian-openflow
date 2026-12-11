@@ -89,7 +89,10 @@ class SettingsUI {
       if (['pomoBreak', 'pomoLong'].includes(key) && (value < 1 || value > 60)) throw Error('休息时长范围为 1–60 分钟');
       if (key === 'pomoEvery' && (value < 2 || value > 12)) throw Error('长休间隔范围为 2–12');
       p.river.settings[key] = value;
+      if (key === 'dailyFolder') p.settings.diaryFolder = value;
+      if (key === 'dailyFormat') p.settings.diaryFormat = value;
       await p.river.saveSettings();
+      if (key === 'dailyFolder' || key === 'dailyFormat') await p.saveSettings();
     });
     return input;
   }
@@ -137,20 +140,60 @@ class SettingsUI {
     this.none.hidden = true;
 
     const intro = this.section('使用教程', '秩序 → 链接 → 行动 → 校准');
-    el(intro, 'p', '① 初始化库结构，或给现有笔记添加 FLO.W: Task / Project / Note / Info / Area。② 在面板新建并关联对象，属性决定自动归位。③ 在行动页完成、排期或编辑原文 checkbox。④ 报表只统计真实记录；专注、打卡与字数变化从启用插件后开始积累。', 'flow-setting-help');
+    el(intro, 'p', p.settings.vaultMode==='adapted'?'通过“任务 · 项目 · 领域”管理独立文件：新建、关联、排期及完成。面板和报表入口共用同一份 Markdown 数据；不扫描日记勾选框为任务、不自动迁移或移动旧笔记。速记、河流等其他功能保留，只有主动操作时才写入。':'① 初始化库结构。② 新建并关联对象。③ 在行动页完成和排期。④ 报表只统计真实记录。', 'flow-setting-help');
     btn(intro, '打开动作面板', p, () => p.openPanel('动作'));
     btn(intro, '打开行动', p, () => p.openAction());
     btn(intro, '打开报表', p, () => p.openReport());
-    btn(intro, '初始化库结构', p, async () => { await p.core.initializeVault(); p.notify('库结构已初始化；已有文件不会被覆盖'); });
+    btn(intro, p.settings.vaultMode==='adapted'?'刷新对象索引':'初始化库结构', p, async () => { await p.core.initializeVault(); p.notify(p.settings.vaultMode==='adapted'?'索引已刷新，未写入笔记':'库结构已初始化；已有文件不会被覆盖'); });
+
+    const adapted=p.settings.vaultMode==='adapted';
+    const integration=this.section('任务系统 2.0','对象驱动：Task/Project 独立文件，Bases 聚合，不自动迁移旧数据');
+    el(integration,'p',adapted?'当前为适配模式：启动只读索引，不铺系统目录、不搬文件。任务与项目按下方的目录创建；仪表盘与模板在点“建立任务仪表盘与模板”时生成，不自动创建。':'当前为原版兼容模式；切换适配模式不会移动或改写已有文件。');
+    btn(integration,'打开任务与项目',p,()=>p.openManagement());
+    btn(integration,'建立任务仪表盘与模板',p,async()=>{const made=await p.core.ensureTaskSystem();p.notify('已建立：'+made.join('、'));});
+    btn(integration,'打开任务总览',p,async()=>{await p.core.openDashboard('Task');});
+    btn(integration,'打开项目总览',p,async()=>{await p.core.openDashboard('Project');});
+    btn(integration,'打开项目日历',p,async()=>{await p.core.openDashboard('Calendar');});
+    if(!adapted)btn(integration,'启用安全适配模式',p,async()=>{p.settings.vaultMode='adapted';p.settings.autoRoute=false;await this.save();this.render();});
+    for(const [type,label]of [['Task','任务目录'],['Project','项目目录']]){const row=this.row(integration,label,'仅影响之后新建文件，不移动已有文件');const input=el(row,'input');input.value=p.settings.objectFolders?.[type]||require('./model').OBJECTS[type];input.setAttribute('aria-label',label);input.onchange=safe(p,async()=>{const model=require('./model');const folders={...p.settings.objectFolders,[type]:input.value};model.objectFolder(type,{objectFolders:folders});p.settings.objectFolders=folders;await this.save();});}
+    const diary = this.section('日记', '原知识库格式：日记/年/月/日期.md，标题＝周+农历+节气，正文 📖 日记 / ✅ 待办 / 🌊 河流');
+    el(diary, 'p', adapted ? '速记直接追加到「📖 日记」；河流写「🌊 河流」；不再生成 FLOW 的「日笔记（快速捕捉 / 今日打卡）」。迁移只搬速记内容、只给旧日记补 日记: true，不改日记正文。' : '日记文件夹与日期格式同时用于河流；旧模式下的日笔记仍按原规则生成。', 'flow-setting-help');
+    const diaryFolderRow = this.row(diary, '日记文件夹', '库内相对路径，默认 日记；河流也写这里');
+    const diaryFolderInput = el(diaryFolderRow, 'input');
+    diaryFolderInput.value = p.settings.diaryFolder || '日记';
+    diaryFolderInput.setAttribute('aria-label', '日记文件夹');
+    diaryFolderInput.onchange = safe(p, async () => {
+      const value = String(diaryFolderInput.value || '').trim().replace(/\/+$/, '');
+      if (!value || value.startsWith('/') || value.includes('..')) throw Error('请输入库内相对文件夹');
+      p.settings.diaryFolder = value;
+      if (p.river) { p.river.settings.dailyFolder = value; await p.river.saveSettings(); }
+      await this.save();
+    });
+    const diaryFormatRow = this.row(diary, '日记日期格式', 'moment 格式，默认 YYYY/MM/YYYY-MM-DD');
+    const diaryFormatInput = el(diaryFormatRow, 'input');
+    diaryFormatInput.value = p.settings.diaryFormat || 'YYYY/MM/YYYY-MM-DD';
+    diaryFormatInput.setAttribute('aria-label', '日记日期格式');
+    diaryFormatInput.onchange = safe(p, async () => {
+      const value = String(diaryFormatInput.value || '').trim();
+      if (!value || value.includes('..')) throw Error('请输入有效日期格式');
+      p.settings.diaryFormat = value;
+      if (p.river) { p.river.settings.dailyFormat = value; await p.river.saveSettings(); }
+      await this.save();
+    });
+    btn(diary, '打开今天日记', p, async () => { const file = await p.core.periodic('day'); if (file) await p.app.workspace.openLinkText(file.path, '', false); });
+    btn(diary, '迁移旧日笔记到日记', p, async () => { const r = await p.core.migrateDiaries(); p.notify(`迁移完成：旧日笔记 ${r.dailyNotes} 篇、速记 ${r.entries} 条、补 日记: true ${r.property} 篇`); this.render(); });
+    btn(diary, '只给旧日记补 日记: true', p, async () => { const n = await p.core.migrateDiaryFlag(); p.notify('已补 ' + n + ' 篇日记的 日记: true'); this.render(); });
 
     const defaults = this.section('默认设置', '启动入口、新建对象与日笔记');
     this.field(defaults, '启动时打开面板', 'startupPanel', 'checkbox');
     this.field(defaults, '标题添加时间前缀', 'titlePrefix', 'checkbox');
-    this.field(defaults, '日笔记文件夹', 'dailyFolder', 'text', '库内相对路径');
+    this.field(defaults, '旧日笔记文件夹', 'dailyFolder', 'text', adapted ? '仅用于迁移：这个目录里的 FLOW 日笔记会搬进日记' : '库内相对路径');
     this.field(defaults, '主题强调色', 'accent', 'color');
 
     const route = this.section('自动路由', '按对象类型、状态和笔记类型自动归位');
-    this.field(route, '启用自动路由', 'autoRoute', 'checkbox');
+    if(adapted)el(route,'p','适配模式不执行自动归位；目录设置只影响新建对象。');
+    const routeControls=el(route,'fieldset');routeControls.disabled=adapted;
+    this.field(routeControls, '启用自动路由', 'autoRoute', 'checkbox');
     el(route, 'p', '自定义规则按类型与属性值精确匹配，优先于默认规则。任务/项目/剪藏需填写状态，笔记需填写笔记类型。领域路径由 core 管理。应用规则前请先检查目标路径。', 'flow-setting-help');
     for (const [i, item] of (p.settings.routes || []).entries()) {
       const row = el(route, 'div', undefined, 'flow-setting-editor');
@@ -186,6 +229,7 @@ class SettingsUI {
       btn(row, area.status === 'Archived' ? '恢复' : '归档', p, async () => { await p.core.patch(area.path, { Status: area.status === 'Archived' ? 'Doing' : 'Archived' }); this.render(); });
     }
 
+    if(adapted)for(const input of route.querySelectorAll('input,select,button'))input.disabled=true;
     const templates = this.section('模板管理', '查看默认模板、自定义模板与新建对象');
     el(templates, 'p', '模板是当前库中的 Markdown 文件，可直接编辑；不下载或覆盖第三方模板。', 'flow-setting-help');
     for (const [type, label] of [['Task', '任务'], ['Project', '项目'], ['Note', '笔记'], ['Info', '剪藏'], ['Area', '领域']]) {
@@ -204,12 +248,12 @@ class SettingsUI {
       });
     }
 
-    const panel = this.section('侧边组件', '速记、收藏、专注与打卡');
+    const panel = this.section('侧边组件', '速记、收藏与打卡');
     this.field(panel, '速记回溯天数', 'captureDays', 'number');
     this.field(panel, '最近打开条数', 'recentLimit', 'number');
 
     this.field(panel, '面板打开方式', 'panelMode', '', '侧边栏与桌面一致；主标签页适合手机全屏使用', [['sidebar', '右侧边栏（默认，与桌面一致）'], ['tab', '主标签页（全屏）']]);
-    this.field(panel, '打卡同步到日笔记', 'writeHabits', 'checkbox');
+    if(!adapted)this.field(panel, '打卡同步到日笔记', 'writeHabits', 'checkbox');
 
     const riverBox = this.section('河流与番茄', 'Time River 并入后的河流打点与番茄钟（取代原「专注」页签）');
     this.riverField(riverBox, '河流日记文件夹', 'dailyFolder', '', '与核心日记一致，默认 日记');

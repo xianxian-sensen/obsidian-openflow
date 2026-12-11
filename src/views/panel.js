@@ -576,8 +576,8 @@ function capturePanel(ctx) {
     const text = (input.value || '').trim();
     if (!text) return;
     input.value = '';
-    if (ctx.actions && ctx.actions.capture) return Promise.resolve(ctx.actions.capture(text)).then(() => {
-      if (ctx.actions.notify) ctx.actions.notify('已记录到今日速记');
+    if (ctx.actions && ctx.actions.capture) return Promise.resolve(ctx.actions.capture(text, selectedKey)).then(() => {
+      if (ctx.actions.notify) ctx.actions.notify('已追加到日记：' + selectedKey + ' · 📖 日记');
       if (ctx.rerender) return ctx.rerender();
     });
   };
@@ -920,179 +920,6 @@ function creationPanel(ctx) {
     subtabs, h('div', { class: 'flow-creation-hairline' }), content);
 }
 
-// ---------------------------------------------------------------------------
-// 专注
-// ---------------------------------------------------------------------------
-function focusPanel(ctx) {
-  const state = ctx.state || (ctx.state = {});
-  const timer = ctx.app.timer;
-  // 番茄时长：demo 点击「45 分钟番茄」在 45 → 60 → 25 之间循环，立即改表盘。
-  // 优先用本会话的覆盖值，其次 settings.focusMinutes；可选 action 负责持久化。
-  const settingDuration = Number(ctx.settings.focusMinutes) || 45;
-  const durationMin = timer
-    ? Math.max(1, Math.round(timer.durationMs / 60000))
-    : (Number(state.focusMinutes) || settingDuration);
-  const DURATION_CYCLE = [45, 60, 25];
-  const cycleDuration = () => {
-    if (timer) { if (ctx.actions.notify) ctx.actions.notify('专注进行中，先结束本次专注再调整时长'); return; }
-    const idx = DURATION_CYCLE.indexOf(durationMin);
-    const next = DURATION_CYCLE[(idx + 1 + DURATION_CYCLE.length) % DURATION_CYCLE.length];
-    state.focusMinutes = next;
-    if (ctx.actions.setFocusMinutes) {
-      Promise.resolve(ctx.actions.setFocusMinutes(next)).then(() => ctx.rerender && ctx.rerender());
-    } else if (ctx.rerender) {
-      ctx.rerender();
-    }
-    if (ctx.actions.notify) ctx.actions.notify(`番茄时长已切换为 ${next} 分钟` + (ctx.actions.setFocusMinutes ? '' : '（本次会话生效；持久化在 设置 → OpenFlow → 专注时长）'));
-  };
-  const remainingSec = timer ? Math.max(0, Math.round((timer.remainingMs - (timer.status === 'running' ? Date.now() - timer.startedAt : 0)) / 1000)) : durationMin * 60;
-  const mm = Math.floor(remainingSec / 60), ss = remainingSec % 60;
-  const progress = timer ? Math.max(0, Math.min(1, (timer.durationMs - remainingSec * 1000) / timer.durationMs)) : 0;
-  const c = 2 * Math.PI * 68;
-  const sessions = (ctx.app.focusSessions || []);
-  const todayKey = dayKey(new Date());
-  const todaySessions = sessions.filter(s0 => dayKey(new Date(s0.start)) === todayKey);
-  const weekStart = new Date(ctx.now.getTime() - ((ctx.now.getDay() + 6) % 7) * 86400000);
-  const weekSessions = sessions.filter(s0 => new Date(s0.start) >= weekStart);
-  const minutes = arr => Math.round(arr.reduce((a, s0) => a + (s0.seconds || 0), 0) / 60);
-  const counted = sessions.filter(s0 => s0.status !== 'cancelled');
-  const completed = counted.filter(s0 => s0.status === 'completed').length;
-  const abandoned = counted.filter(s0 => s0.status !== 'completed').length;
-  const totalSessions = Math.max(1, completed + abandoned);
-  const rate = Math.round((completed / totalSessions) * 100);
-  const dial = h('div', { class: 'flow-focus-clock-card flow-card is-fill' },
-    btnIcon(ICON.popout, 'flow-focus-popout-button flow-core-icon-button', '弹出专注小窗', () => ctx.actions && ctx.actions.popout && ctx.actions.popout('focus')),
-    h('div', { class: 'flow-focus-dial-wrap' },
-      svg(`<svg aria-hidden="true" class="flow-focus-dial" viewBox="0 0 160 160"><circle class="flow-focus-dial-track" cx="80" cy="80" r="68"></circle><circle class="flow-focus-dial-arc" cx="80" cy="80" r="68" stroke-dasharray="${(c * progress).toFixed(1)} ${(c * (1 - progress)).toFixed(1)}" transform="rotate(-90 80 80)"></circle></svg>`),
-      h('div', { class: 'flow-focus-dial-center' },
-        h('span', { class: 'flow-focus-dial-time', text: `${pad2(mm)}:${pad2(ss)}` }),
-        h('span', { class: 'flow-focus-dial-sub', text: timer ? (timer.status === 'running' ? '专注中' : '已暂停') : '准备就绪' }))),
-    h('div', { class: 'flow-focus-status-line' },
-      h('span', { class: 'flow-focus-status-word' + (timer && timer.status === 'running' ? ' is-running' : ''), text: timer ? (timer.status === 'running' ? '专注中' : '已暂停') : '空闲' }),
-      h('span', { text: ' · ' }),
-      h('button', { class: 'flow-focus-duration-link flow-core-text-button', type: 'button', 'aria-label': '调整番茄时长', title: '点击切换番茄时长（45 / 60 / 25 分钟）', text: `${durationMin} 分钟番茄`, onClick: cycleDuration })));
-  // demo：进行中三键「暂停 / 终止 / 取消」；终止记入中途终止，取消不留记录。
-  const finishTimer = (kind) => {
-    const actions = ctx.actions || {};
-    const notify = t => actions.notify && actions.notify(t);
-    if (kind === 'cancel') {
-      // 「取消」= 不留记录；views.js 有 focusCancel 时用它，否则提示（不要误写成完成）
-      if (actions.focusCancel) {
-        Promise.resolve(actions.focusCancel()).then(() => { if (ctx.rerender) return ctx.rerender(); }).catch(() => {});
-        notify('已取消本次专注');
-      } else {
-        notify('取消专注需要在 views.js 里接 focusCancel，当前请先「暂停」或「终止」');
-      }
-      return;
-    }
-    // 「终止」= 记录为中途终止；views.js 有 focusAbort 时用它，否则退回结束（会记为完成）
-    const run = actions.focusAbort ? actions.focusAbort() : (actions.focusFinish ? actions.focusFinish() : null);
-    Promise.resolve(run).then(() => { if (ctx.rerender) return ctx.rerender(); }).catch(() => {});
-    notify('已终止本次专注');
-  };
-  const controls = h('div', { class: 'flow-focus-controls' + (timer ? '' : ' is-single') },
-    timer
-      ? h('button', { class: 'flow-focus-button is-soft flow-core-button-neutral', type: 'button', text: timer.status === 'running' ? '暂停' : '继续专注', onClick: () => ctx.actions && ctx.actions.focusToggle && ctx.actions.focusToggle() })
-      : h('button', { class: 'flow-focus-button is-primary mod-cta flow-core-button-primary', type: 'button', onClick: () => {
-        if (ctx.actions && ctx.actions.focusStart) {
-          if (state.focusMinutes && !ctx.actions.setFocusMinutes && state.focusMinutes !== settingDuration && ctx.actions.notify) {
-            ctx.actions.notify(`实际计时按设置的 ${settingDuration} 分钟（本次会话预览 ${state.focusMinutes} 分钟）`);
-          }
-          return ctx.actions.focusStart();
-        }
-      }},
-        h('span', { class: 'flow-focus-button-icon', html: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="m6 3 14 9-14 9V3z"></path></svg>' }),
-        h('span', { text: '开始专注' })),
-    timer ? h('button', { class: 'flow-focus-button is-quiet flow-core-button-neutral', type: 'button', text: '终止', onClick: () => finishTimer('abort') }) : null,
-    timer ? h('button', { class: 'flow-focus-button is-quiet is-cancel flow-core-button-neutral', type: 'button', text: '取消', onClick: () => finishTimer('cancel') }) : null);
-  const docLine = h('div', { class: 'flow-focus-doc-line' + (ctx.current ? '' : ' flow-focus-doc-line-empty'), text: ctx.current ? ctx.current.name : '未打开文档，将进行纯专注' });
-  const statCell = (label, value, unit) => h('div', { class: 'flow-stat-cell flow-card is-fill is-compact' },
-    h('div', { class: 'flow-stat-label', text: label }),
-    h('div', { class: 'flow-stat-value' }, h('span', { text: value }), h('span', { class: 'flow-stat-unit flow-unit', text: unit })));
-  const stats = h('div', { class: 'flow-focus-stats flow-stat-grid' },
-    statCell('今日番茄', String(todaySessions.length), '个'),
-    statCell('今日专注', String(minutes(todaySessions)), '分'),
-    statCell('本周番茄', String(weekSessions.length), '个'),
-    statCell('本周专注', String(minutes(weekSessions)), '分'));
-  const statsHead = h('div', { class: 'flow-focus-stats-head' },
-    h('button', {
-      class: 'flow-focus-stats-title flow-focus-stats-link flow-title-3', type: 'button', text: '统计',
-      'aria-label': '打开专注报表', title: '打开专注报表',
-      onClick: () => ctx.actions && ctx.actions.openReportTime ? ctx.actions.openReportTime('番茄时钟') : ctx.actions && ctx.actions.openView && ctx.actions.openView('report', 'time'),
-    }));
-  // 时段分布（demo: summary-widget > module-head(标题+图例 少▫▫▫▫多) + half-bottom(hours+axis)）
-  const hourCounts = Array.from({ length: 24 }, () => 0);
-  for (const s0 of sessions) { const h0 = new Date(s0.start).getHours(); if (hourCounts[h0] !== undefined) hourCounts[h0] += 1; }
-  const hourMax = Math.max(1, ...hourCounts);
-  const hours = h('div', { class: 'flow-focus-hours' }, hourCounts.map((count, hh) => {
-    const level = count === 0 ? 0 : Math.min(4, Math.ceil((count / hourMax) * 4));
-    return h('div', { class: `flow-focus-hour-cell flow-heat-cell is-l${level} is-heat-${level}`, title: `${hh} 时 ${count} 个番茄`, 'aria-label': `${hh} 时 ${count} 个番茄` });
-  }));
-  const hoursAxis = h('div', { class: 'flow-focus-hours-axis' }, [0, 6, 12, 18, 23].map(hh => h('span', { text: `${hh} 时` })));
-  const heatLegend = h('span', { class: 'flow-focus-heat-legend' },
-    h('span', { text: '少' }),
-    [1, 2, 3, 4].map(l => h('span', { class: `flow-focus-heat-swatch flow-heat-cell is-l${l} is-heat-${l}` })),
-    h('span', { text: '多' }));
-  const hoursWidget = h('div', { class: 'flow-focus-summary-widget' },
-    h('div', { class: 'flow-focus-module-head' },
-      h('span', { class: 'flow-focus-module-title', text: '时段分布' }), heatLegend),
-    h('div', { class: 'flow-focus-half-bottom' }, hours, hoursAxis));
-  // 完成情况（demo: split-bar.flow-bar-track.is-mid + split-legend 两行带色块）
-  const splitWidget = h('div', { class: 'flow-focus-summary-widget' },
-    h('div', { class: 'flow-focus-module-head' },
-      h('span', { class: 'flow-focus-module-title', text: '完成情况' }),
-      h('span', { class: 'flow-focus-rate-value', text: `完成率 ${rate}%` })),
-    h('div', { class: 'flow-focus-split-bar flow-bar-track is-mid' },
-      h('div', { class: 'flow-focus-split-completed flow-bar-fill is-strong', style: { width: `${rate}%` } }),
-      h('div', { class: 'flow-focus-split-abandoned', style: { width: `${100 - rate}%` } })),
-    h('div', { class: 'flow-focus-split-legend' },
-      h('div', { class: 'flow-focus-split-row' },
-        h('span', { class: 'flow-focus-heat-swatch flow-heat-cell is-l4 is-heat-4' }),
-        h('span', { class: 'flow-focus-split-name', text: '完成' }),
-        h('span', { class: 'flow-focus-split-num' }, h('span', { text: `${completed} 个` }), h('span', { class: 'flow-focus-split-percent', text: `${rate}%` }))),
-      h('div', { class: 'flow-focus-split-row' },
-        h('span', { class: 'flow-focus-heat-swatch flow-heat-cell is-abandoned' }),
-        h('span', { class: 'flow-focus-split-name', text: '中途终止' }),
-        h('span', { class: 'flow-focus-split-num' }, h('span', { text: `${abandoned} 个` }), h('span', { class: 'flow-focus-split-percent', text: `${100 - rate}%` })))));
-  const summaryWidgets = h('div', { class: 'flow-focus-summary-widgets' }, hoursWidget, splitWidget);
-  const primary = h('div', { class: 'flow-focus-primary' }, dial, controls, docLine,
-    h('hr', { class: 'flow-focus-hairline' }), statsHead, stats);
-
-  const docName = path => {
-    const rec = (ctx.records || []).find(r => r.path === path);
-    return rec ? rec.name : String(path || '').replace(/^.*\//, '').replace(/\.md$/, '');
-  };
-  const recordsList = sessions.slice().reverse().slice(0, 30).map(s0 => {
-    const d = new Date(s0.start);
-    const label = `${d.getMonth() + 1} 月 ${d.getDate()} 日 ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
-    const secs = Math.round(s0.seconds || 0);
-    const duration = secs >= 60 ? `${Math.round(secs / 60)} 分钟` : secs > 0 ? `${secs} 秒` : '—';
-    return h('div', { class: 'flow-focus-recent-row' },
-      h('span', { class: 'flow-focus-recent-time', text: label }),
-      h('span', { class: 'flow-focus-recent-duration', text: duration }),
-      s0.status && s0.status !== 'completed' ? h('span', { class: 'flow-focus-recent-outcome', text: '· 放弃' }) : null,
-      s0.path
-        ? h('button', {
-          class: 'flow-focus-recent-doc', type: 'button', text: docName(s0.path), title: s0.path,
-          'aria-label': `打开绑定文档 ${docName(s0.path)}`,
-          onClick: () => ctx.actions && ctx.actions.openPath && ctx.actions.openPath(s0.path),
-        })
-        : h('span', { class: 'flow-focus-recent-doc is-empty', text: '—' }));
-  });
-  const recordsSection = h('div', { class: 'flow-focus-wide-records flow-core-report-section flow-focus-records-section flow-card is-frame' },
-    h('div', { class: 'flow-focus-stats-head' },
-      h('span', { class: 'flow-focus-stats-title flow-title-3', text: '专注记录' }),
-      h('span', { class: 'flow-focus-stats-asof', text: '最近 30 条' })),
-    h('div', { class: 'flow-focus-recent' },
-      recordsList.length ? recordsList : h('div', { class: 'flow-quick-capture-empty', text: '还没有专注记录，开始一次专注后会出现在这里。' })));
-  const secondary = h('div', { class: 'flow-focus-secondary' },
-    h('div', { class: 'flow-focus-summary' }, summaryWidgets),
-    recordsSection);
-  return h('div', { class: 'flow-focus-panel' },
-    h('div', { class: 'flow-focus-layout' }, primary, secondary));
-}
-
-// ---------------------------------------------------------------------------
 // 打卡
 // ---------------------------------------------------------------------------
 function checkinPanel(ctx) {
@@ -1235,6 +1062,7 @@ function checkinPanel(ctx) {
 }
 
 // ---------------------------------------------------------------------------
+
 // 河流（Time River 并入 OpenFlow 后取代原「专注」页签）
 // ---------------------------------------------------------------------------
 function riverPanel(ctx) {

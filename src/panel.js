@@ -5,7 +5,7 @@
 const { ItemView, Modal, Menu, MarkdownView, setIcon } = require('obsidian');
 const { dayKey, NOTE_TYPES, countdownDays, OBJECTS } = require('./model');
 
-const TABS = ['动作', '速记', '收藏', '创作', '专注', '打卡'];
+const TABS = ['动作', '速记', '收藏', '创作', '打卡'];
 const TYPES = [['Task', '任务'], ['Project', '项目'], ['Note', '笔记'], ['Area', '领域'], ['Info', '信息']];
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
 /* pickLink 的下拉框显示名 → core.addLink 期望的对象类型名（关联字段名由 core 决定）。 */
@@ -265,7 +265,6 @@ class PanelView extends ItemView {
       if (this.tab === '速记') this.renderCapture(token);
       if (this.tab === '收藏') this.renderFavorites();
       if (this.tab === '创作') this.renderCreation();
-      if (this.tab === '专注') this.renderFocus();
       if (this.tab === '打卡') this.renderHabits();
     } catch (e) { empty(this.body, '暂时无法显示', e.message); }
   }
@@ -696,97 +695,6 @@ class PanelView extends ItemView {
     fill.style.width = `${Math.max(0, Math.min(100, value))}%`;
   }
 
-  /* ---------------------------------------------------------------- 专注 */
-  renderFocus() {
-    const p = this.p;
-    const t = p.data.timer;
-    const c = current(p);
-    const selected = this.bindPath === undefined ? (c?.path || '') : this.bindPath;
-    const bound = t ? (t.path || '') : selected;
-
-    const card = el(this.body, 'div', 'flow-focus-card');
-    const pop = iconButton(card, 'picture-in-picture-2', p, () => p.popout('focus'), '独立小窗', 'flow-focus-pop');
-    pop.classList.add('flow-icon-btn-ghost');
-    const ring = el(card, 'div', 'flow-timer');
-    ring.style.setProperty('--flow-progress', t ? `${Math.max(0, Math.min(100, 100 * (1 - p.core.focusRemaining() / t.durationMs)))}%` : '0%');
-    const center = el(ring, 'div', 'flow-timer-center');
-    el(center, 'div', 'flow-timer-value', this.timeText(t ? p.core.focusRemaining() : p.settings.focusMinutes * 60000));
-    el(center, 'span', 'flow-muted', t ? (t.status === 'paused' ? '已暂停' : '专注中') : '准备就绪');
-    const minutes = Math.round((t ? t.durationMs : p.settings.focusMinutes * 60000) / 60000);
-    el(card, 'p', 'flow-focus-status', `${t ? (t.status === 'paused' ? '暂停中' : '专注中') : '空闲'} · ${minutes} 分钟番茄`);
-
-    const bindRow = el(this.body, 'div', 'flow-focus-bind');
-    if (bound) {
-      const tag = el(bindRow, 'span', 'flow-bind-tag');
-      icon(tag, 'target');
-      el(tag, 'span', 'flow-bind-name', nameOf(bound));
-      tag.title = bound;
-      if (!t) {
-        const x = el(tag, 'button', 'flow-bind-x', '×');
-        x.type = 'button';
-        x.setAttribute('aria-label', '取消绑定');
-        x.onclick = run(p, () => { this.bindPath = ''; this.render(); });
-      }
-    } else {
-      el(bindRow, 'span', 'flow-muted', '纯专注 · 不绑定文档');
-      if (!t) button(bindRow, '＋ 绑定文档', p, () => this.chooseBind(), 'flow-link flow-bind-choose');
-    }
-
-    const controls = el(this.body, 'div', 'flow-focus-controls');
-    if (!t) {
-      button(controls, '▷ 开始专注', p, async () => {
-        await p.core.startFocus(bound || undefined);
-        this.render();
-      }, 'flow-primary flow-full flow-focus-start');
-    } else {
-      button(controls, t.status === 'paused' ? '▷ 继续专注' : 'Ⅱ 暂停', p, async () => {
-        await p.core[t.status === 'paused' ? 'resumeFocus' : 'pauseFocus']();
-        this.render();
-      }, 'flow-primary flow-full flow-focus-start');
-      const row = el(controls, 'div', 'flow-focus-subrow');
-      button(row, '终止并记录', p, () => confirm(p, '提前结束本次专注？', '已专注的实际时间会记为「中途终止」。', async () => {
-        await p.core.finishFocus('terminated');
-        this.render();
-      }));
-      button(row, '取消，不留记录', p, () => confirm(p, '取消本次专注？', '本次计时作废，不会写入专注记录。', async () => {
-        await p.core.cancelFocus();
-        this.render();
-      }), 'flow-danger');
-    }
-
-    const duration = input(this.body, '下一个番茄时长 · 5–180 分钟', p.settings.focusMinutes, 'number');
-    duration.parentElement.classList.add('flow-focus-duration');
-    duration.min = '5';
-    duration.max = '180';
-    duration.onchange = run(p, async () => {
-      const value = Number(duration.value);
-      if (value < 5 || value > 180 || !Number.isFinite(value)) throw new Error('时长须在 5–180 分钟');
-      p.settings.focusMinutes = value;
-      await p.saveSettings();
-      if (!p.data.timer) this.render();
-    });
-
-    const sessions = p.data.focusSessions.filter(s => !c || s.path === c.path);
-    const total = Math.floor(sessions.reduce((n, s) => n + s.seconds, 0) / 60);
-    const stats = el(this.body, 'div', 'flow-focus-stats');
-    el(stats, 'span', 'flow-focus-stats-label', c ? '当前页专注' : '累计专注');
-    const value = el(stats, 'span', 'flow-focus-stats-value');
-    el(value, 'strong', '', `${Math.floor(total / 60)} 时 ${total % 60} 分`);
-    el(value, 'span', 'flow-muted', ` · ${sessions.length} 次`);
-    el(this.body, 'p', 'flow-footnote', '终止会照实记录已专注时间；取消不会留下记录。');
-  }
-  chooseBind() {
-    const p = this.p;
-    const c = current(p);
-    const selected = this.bindPath === undefined ? (c?.path || '') : this.bindPath;
-    new FormModal(p, '绑定专注文档', n => ({
-      doc: select(n, '文档', [['', '纯专注 · 不绑定文档'], ...p.core.files().map(f => [f.path, f.name])], selected),
-    }), f => {
-      this.bindPath = f.doc.value;
-      this.render();
-    }).open();
-  }
-
   /* ---------------------------------------------------------------- 打卡 */
   canCheck(date) {
     const today = new Date(dayKey() + 'T12:00:00');
@@ -972,7 +880,7 @@ class QuickModal extends Modal {
     const leaf = { containerEl: document.createElement('div') };
     this.panel = new PanelView(leaf, this.p);
     this.panel.contentEl = this.contentEl;
-    this.panel.tab = this.kind === 'focus' ? '专注' : '速记';
+    this.panel.tab = '速记';
     this.panel.render();
     this.interval = window.setInterval(() => this.panel.tick(), 1000);
   }

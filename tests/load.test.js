@@ -87,7 +87,7 @@ async function setup(options = {}) {
   consoleErrors.length = 0;
   const app = env.createApp();
   app.__pluginData = {
-    settings: { startupPanel: false, remindersEnabled: false, ...(options.settings || {}) },
+    settings: { vaultMode:'full', autoRoute:true, startupPanel: false, remindersEnabled: false, ...(options.settings || {}) },
     data: options.data ? options.data : emptyData(),
   };
   if (options.seed !== false) await seedLibrary(app);
@@ -151,11 +151,11 @@ test('onload 注册视图、命令、侧栏图标与设置页，且不抛错', a
   assert.deepEqual([...app.workspace._viewFactories.keys()].sort(), ['openflow-action', 'openflow-panel', 'openflow-report', 'openflow-river-panel']);
   const ids = plugin._commands.map((c) => c.id);
   const base = ids.filter((id) => !id.startsWith('river-'));
-  assert.equal(base.length, 10);
-  assert.deepEqual(base.sort(), ['action', 'capture', 'complete', 'import-tasks', 'import-tasks-all', 'initialize', 'panel', 'report', 'settings', 'today']);
+  assert.equal(base.length, 17);
+  assert.deepEqual(base.sort(), ['action', 'capture', 'complete', 'dashboard-calendar', 'dashboard-project', 'dashboard-task', 'import-tasks', 'import-tasks-all', 'initialize', 'manage', 'migrate-diary', 'panel', 'quick-task', 'report', 'settings', 'task-setup', 'today']);
   assert.deepEqual(ids.filter((id) => id.startsWith('river-')).sort(), ['river-add-entry', 'river-history', 'river-open-panel', 'river-pomodoro', 'river-quick-switch', 'river-stop-current', 'river-test-write', 'river-undo']);
   for (const command of plugin._commands) assert.match(command.name, /^(OpenFlow|河流)：/, '命令名称前缀: ' + command.id);
-  assert.equal(plugin._ribbon.length, 4);
+  assert.equal(plugin._ribbon.length, 5);
   assert.equal(plugin._settingTabs.length, 1);
   assert.equal(plugin._intervals.length, 1, '插件应注册 1 秒主循环');
   assert.equal(plugin.manifest.version, '1.0.2');
@@ -531,14 +531,14 @@ async function openTaskForViews(app) {
   return file;
 }
 
-test('PanelView：六个页签渲染均无「暂时无法显示/读取失败」占位', async () => {
+test('PanelView：五个页签渲染均无「暂时无法显示/读取失败」占位', async () => {
   const { app, plugin } = await setup();
   await openTaskForViews(app);
   const leaf = env.createLeaf(app);
   const view = new PanelView(leaf, plugin);
   await view.onOpen();
   assert.ok(view.contentEl.querySelectorAll('button').length > 0, '面板应有页签按钮');
-  for (const tab of ['动作', '速记', '收藏', '创作', '专注', '打卡']) {
+  for (const tab of ['动作', '速记', '收藏', '创作', '打卡']) {
     view.tab = tab;
     view.render();
     await env.flush();
@@ -698,40 +698,19 @@ test('PanelView 打卡页签可新增习惯、勾选今天、切换周格', asyn
   assert.equal(panelTextError(view.contentEl.textContent), false);
 });
 
-test('PanelView 专注页签：开始专注后 tick() 更新倒计时与圆环进度', async () => {
+test('番茄统一由河流接管：旧专注页签移除，popout(focus) 打开河流番茄', async () => {
   const { app, plugin } = await setup();
-  await plugin.core.startFocus('任务/写测试.md');
-  const view = new PanelView(env.createLeaf(app), plugin);
-  await view.onOpen();
-  view.tab = '专注';
-  view.render();
-  await env.flush();
-  assert.equal(panelTextError(view.contentEl.textContent), false);
-  const initial = view.contentEl.querySelector('.flow-timer-value');
-  assert.ok(initial, '应渲染倒计时数值');
-  assert.match(initial.textContent, /^\d{2}:\d{2}$/);
-  view.tick(); // 第一次 tick 因计时器签名变化会重渲染
-  await env.flush();
-  view.tick(); // 第二次只更新文本与圆环
-  const value = view.contentEl.querySelector('.flow-timer-value');
-  assert.ok(value && /^\d{2}:\d{2}$/.test(value.textContent), 'tick 后应仍有倒计时');
-  const ring = view.contentEl.querySelector('.flow-timer');
-  assert.ok(ring, '应有专注圆环');
-  assert.match(ring.style.getPropertyValue('--flow-progress'), /%$/, '圆环进度应为百分比');
-  // 暂停 / 继续 / 结束
-  await plugin.core.pauseFocus();
-  view.render();
-  view.tick();
-  await plugin.core.resumeFocus();
-  view.render();
-  view.tick();
-  await plugin.core.finishFocus('terminated');
-  view.render();
-  await env.flush();
-  assert.equal(panelTextError(view.contentEl.textContent), false);
-  assert.ok(view.contentEl.textContent.includes('专注'));
-  assert.equal(plugin.data.focusSessions.length, 1);
-  assert.equal(plugin.data.focusSessions[0].status, 'terminated');
+  const { QuickModal } = require('../src/panel.js');
+  const modal = new QuickModal(plugin, 'focus');
+  modal.open();
+  assert.equal(modal.panel.tab, '速记', 'QuickModal 不再有独立专注页');
+  modal.close();
+  let called = 0;
+  const original = plugin.river.openPomodoro;
+  plugin.river.openPomodoro = async () => { called++; };
+  await plugin.popout('focus');
+  assert.equal(called, 1, 'popout(focus) 应交给河流番茄');
+  plugin.river.openPomodoro = original;
 });
 
 test('PanelView 创作/收藏页签在打开文档后可渲染草稿与最近记录', async () => {
