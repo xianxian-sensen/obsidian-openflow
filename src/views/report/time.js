@@ -2,6 +2,7 @@
 /* 报表 · 时间（demo：7 个子视图，默认「人生余额」） */
 const { h, svg, fmtNum, shortMD, dayKey } = require('../../ui/dom');
 const vm = require('../../ui/vm');
+const { barsChart } = require('./charts');
 
 const HELP = '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><path d="M12 17h.01"></path></svg>';
 const DAY = 86400000;
@@ -86,54 +87,120 @@ const statCard = (label, value, unit) => h('div', { class: 'flow-stat-cell flow-
   h('div', { class: 'flow-stat-label', text: label }),
   h('div', { class: 'flow-stat-value' }, h('span', { text: String(value) }), unit ? h('span', { class: 'flow-stat-unit flow-unit', text: unit }) : null));
 
+const ICONS = {
+  target: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg>',
+  calendar: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path></svg>',
+  flame: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg>',
+  clock: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M12 6v6l4 2"></path><circle cx="12" cy="12" r="10"></circle></svg>',
+  hourglass: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M5 22h14"></path><path d="M5 2h14"></path><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"></path><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"></path></svg>',
+  pen: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path></svg>',
+  bars: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"></path><path d="M7 16h8"></path><path d="M7 11h12"></path><path d="M7 6h3"></path></svg>',
+};
+
+function metric(label, icon, valueHtml, footHtml, tickHtml) {
+  const el = h('article', { class: 'flow-card is-section is-compact flow-dash-metric' },
+    h('div', { class: 'flow-dash-metric-head' },
+      h('span', { class: 'flow-dash-muted', text: label }),
+      h('span', { class: 'flow-dash-icon is-help', 'aria-label': label + '说明', html: icon })),
+    h('div', { class: 'flow-dash-metric-line' }, h('div', { class: 'flow-dash-metric-value is-text' }, ...valueHtml)),
+    h('div', { class: 'flow-dash-metric-foot flow-dash-muted' }, ...footHtml));
+  if (tickHtml) el.appendChild(tickHtml);
+  return el;
+}
+const bigValue = (v, unit) => [h('span', { text: String(v) }), unit ? h('span', { class: 'flow-dash-unit', text: unit }) : null];
+
 function checkinStats(ctx) {
   const habits = (ctx.app.habits || []).filter(x => !x.archived);
   const checks = ctx.app.checks || {};
-  const days = Array.from({ length: 30 }, (_, i) => dayKey(new Date(ctx.now.getTime() - i * DAY)));
-  const done = habits.reduce((a, hb) => a + days.filter(k => checks[hb.id + '|' + k] && checks[hb.id + '|' + k].checked).length, 0);
-  const total = habits.length * 30;
-  return h('div', { class: 'flow-life-dash flow-dash-page' },
-    h('div', { class: 'flow-dash-metrics flow-life-rings' },
-      statCard('近 30 天完成率', total ? Math.round((done / total) * 100) : 0, '%'),
-      statCard('打卡目标', habits.length, ' 个'),
-      statCard('总打卡次数', done, ' 次'),
-      statCard('日均打卡', habits.length ? (done / 30).toFixed(1) : '0', ' 次')));
+  const days = 30;
+  const dayKeys = Array.from({ length: days }, (_, i) => dayKey(new Date(ctx.now.getTime() - i * 86400000)));
+  const total = habits.length * days;
+  const done = habits.reduce((a, hb) => a + dayKeys.filter(k => checks[hb.id + '|' + k] && checks[hb.id + '|' + k].checked).length, 0);
+  const rate = total ? Math.round((done / total) * 100) : 0;
+  const fullDays = dayKeys.filter(k => habits.length && habits.every(hb => checks[hb.id + '|' + k] && checks[hb.id + '|' + k].checked)).length;
+  const streakOf = hb => { let n = 0; const d = new Date(ctx.now); if (!(checks[hb.id + '|' + dayKey(d)] && checks[hb.id + '|' + dayKey(d)].checked)) d.setDate(d.getDate() - 1); while (checks[hb.id + '|' + dayKey(d)] && checks[hb.id + '|' + dayKey(d)].checked) { n++; d.setDate(d.getDate() - 1); } return n; };
+  const current = habits.length ? Math.max(...habits.map(streakOf)) : 0;
+  const longest = Math.max(current, ...habits.map(hb => { let best = 0, n = 0; for (const k of [...dayKeys].reverse()) { if (checks[hb.id + '|' + k] && checks[hb.id + '|' + k].checked) { n++; best = Math.max(best, n); } else n = 0; } return best; }));
+  const lagging = [...habits].map(hb => ({ hb, gap: (() => { let n = 0; const d = new Date(ctx.now); while (n < 60 && !(checks[hb.id + '|' + dayKey(d)] && checks[hb.id + '|' + dayKey(d)].checked)) { n++; d.setDate(d.getDate() - 1); } return n; })() })).sort((a, b) => b.gap - a.gap)[0];
+  const tick = ratio => h('div', { class: 'flow-tick-bar is-sm', 'aria-hidden': 'true', style: { '--flow-tick-ratio': String(ratio) } }, h('i', { class: 'flow-tick-fill', style: { '--flow-tick-ratio': String(ratio) } }));
+  const daysWithCheckin = dayKeys.filter(k => habits.some(hb => checks[hb.id + '|' + k] && checks[hb.id + '|' + k].checked)).length;
+  const cards = h('div', { class: 'flow-dash-metrics' },
+    metric('打卡完成率', ICONS.target, bigValue(rate, '%'), [h('span', { text: `${done} / ${total} 次` })], tick(rate / 100)),
+    metric('全勤天数', ICONS.calendar, bigValue(fullDays, ' 天'), [h('span', { text: `有打卡 ${daysWithCheckin} 天` }), h('span', { text: `${Math.round((daysWithCheckin / days) * 100)}%` })], tick(fullDays / days)),
+    metric('当前连续', ICONS.flame, bigValue(current, ' 天'), [h('span', { text: `最长 ${longest} 天` })], tick(Math.min(1, current / Math.max(1, longest)))),
+    metric('掉队的目标', ICONS.hourglass, [h('span', { text: lagging ? lagging.hb.name : '—' })], [h('span', { text: lagging ? `距上次打卡已有 ${lagging.gap} 天` : '暂无' })]));
+  const trend = [];
+  for (let i = 0; i < 30; i += 3) {
+    const start = new Date(ctx.now.getTime() - (29 - i) * 86400000);
+    const end = new Date(ctx.now.getTime() - (29 - Math.min(29, i + 2)) * 86400000);
+    const cnt = habits.reduce((a, hb) => a + dayKeys.filter(k => (new Date(k) - start) / 86400000 >= -0.5 && (new Date(k) - start) / 86400000 <= 2.5 && checks[hb.id + '|' + k] && checks[hb.id + '|' + k].checked).length, 0);
+    trend.push({ start: dayKey(start), end: dayKey(end), value: cnt });
+  }
+  const chartCard = h('div', { class: 'flow-card is-section flow-core-report-section flow-dash-card' },
+    h('h3', { class: 'flow-title-3 flow-core-report-section-title flow-dash-card-title', text: '打卡趋势' }),
+    h('div', { class: 'flow-dash-card-subtitle', text: `每格约 3 天 · ${shortMD(new Date(ctx.now.getTime() - 29 * 86400000))} – ${shortMD(ctx.now)}` }),
+    h('div', { class: 'flow-dash-card-side' }, h('span', { class: 'flow-dash-icon is-help', 'aria-label': '打卡趋势说明', html: ICONS.bars })),
+    barsChart(trend, { unit: '次' }));
+  return h('div', { class: 'flow-life-dash flow-dash-page' }, cards, chartCard);
 }
 
 function focusStats(ctx) {
   const sessions = ctx.app.focusSessions || [];
-  const week = sessions.filter(s0 => new Date(s0.start) >= new Date(ctx.now.getTime() - 7 * DAY));
-  const mins = arr => Math.round(arr.reduce((a, s0) => a + (s0.seconds || 0), 0) / 60);
-  return h('div', { class: 'flow-life-dash flow-dash-page' },
-    h('div', { class: 'flow-dash-metrics flow-life-rings' },
-      statCard('本周番茄', week.length, ' 个'),
-      statCard('本周专注', mins(week), ' 分'),
-      statCard('累计番茄', sessions.length, ' 个'),
-      statCard('累计专注', mins(sessions), ' 分')));
-}
-
-function countdowns(ctx) {
-  const list = ctx.app.countdowns || [];
-  const rows = list.map(c => {
-    const days = vm.daysBetween(new Date(), new Date(c.date + 'T12:00:00'));
-    return h('div', { class: 'flow-card is-section is-compact flow-dash-metric' },
-      h('div', { class: 'flow-dash-metric-head' }, h('span', { class: 'flow-dash-muted', text: c.name })),
-      h('div', { class: 'flow-dash-metric-line' }, h('div', { class: 'flow-dash-metric-value is-text', text: days >= 0 ? `还有 ${days} 天` : `已过 ${-days} 天` })));
-  });
-  return h('div', { class: 'flow-life-dash flow-dash-page' },
-    h('div', { class: 'flow-dash-metrics' }, rows.length ? rows : h('div', { class: 'flow-empty', text: '还没有倒数纪念' })));
+  const since = ctx.now.getTime() - 30 * 86400000;
+  const recent = sessions.filter(s0 => new Date(s0.start) >= new Date(since));
+  const completed = recent.filter(s0 => s0.status === 'completed');
+  const minutes = Math.round(recent.reduce((a, s0) => a + (s0.seconds || 0), 0) / 60);
+  const activeDays = new Set(recent.map(s0 => dayKey(new Date(s0.start)))).size;
+  const tick = ratio => h('div', { class: 'flow-tick-bar is-sm', 'aria-hidden': 'true', style: { '--flow-tick-ratio': String(ratio) } }, h('i', { class: 'flow-tick-fill', style: { '--flow-tick-ratio': String(ratio) } }));
+  const rate = recent.length ? Math.round((completed.length / recent.length) * 100) : 0;
+  const cards = h('div', { class: 'flow-dash-metrics' },
+    metric('完成番茄', ICONS.clock, bigValue(completed.length, ' 个'), [h('span', { text: `日均 ${(completed.length / 30).toFixed(1)} 个` })], tick(Math.min(1, completed.length / 60))),
+    metric('专注时长', ICONS.hourglass, bigValue((minutes / 60).toFixed(1), ' 小时'), [h('span', { text: `日均 ${(minutes / 30).toFixed(1)} 分钟` })], tick(Math.min(1, minutes / 1800))),
+    metric('活跃天数', ICONS.calendar, bigValue(activeDays, ' 天'), [h('span', { text: `活跃占比 ${Math.round((activeDays / 30) * 100)}%` })], tick(activeDays / 30)),
+    metric('完成率', ICONS.target, bigValue(rate, '%'), [h('span', { text: `共开始 ${recent.length} 个` }), h('span', { text: `完成 ${completed.length}　停下 ${recent.length - completed.length}` })], tick(rate / 100)));
+  const trend = [];
+  for (let i = 0; i < 30; i += 3) {
+    const start = new Date(ctx.now.getTime() - (29 - i) * 86400000);
+    const cnt = recent.filter(s0 => new Date(s0.start) >= start && new Date(s0.start) < new Date(start.getTime() + 3 * 86400000)).length;
+    trend.push({ start: dayKey(start), end: dayKey(new Date(start.getTime() + 2 * 86400000)), value: cnt });
+  }
+  const chartCard = h('div', { class: 'flow-card is-section flow-core-report-section flow-dash-card' },
+    h('h3', { class: 'flow-title-3 flow-core-report-section-title flow-dash-card-title', text: '专注趋势' }),
+    h('div', { class: 'flow-dash-card-subtitle', text: `每格约 3 天 · ${shortMD(new Date(ctx.now.getTime() - 29 * 86400000))} – ${shortMD(ctx.now)}` }),
+    h('div', { class: 'flow-dash-card-side' }, h('span', { class: 'flow-dash-icon is-help', 'aria-label': '专注趋势说明', html: ICONS.bars })),
+    barsChart(trend, { unit: '个' }));
+  return h('div', { class: 'flow-life-dash flow-dash-page' }, cards, chartCard);
 }
 
 function wordsStats(ctx) {
+  const wordDaily = ctx.app.wordDaily || {};
+  const today = wordDaily[dayKey(ctx.now)] || 0;
+  const sumFrom = n => { let total = 0; for (let i = 0; i < n; i++) total += wordDaily[dayKey(new Date(ctx.now.getTime() - i * 86400000))] || 0; return total; };
+  const weekWords = sumFrom(7), monthWords = sumFrom(30), yearWords = sumFrom(365);
+  const writtenDays = n => { let c = 0; for (let i = 0; i < n; i++) if ((wordDaily[dayKey(new Date(ctx.now.getTime() - i * 86400000))] || 0) > 0) c++; return c; };
+  const tick = (ratio, marker) => h('div', { class: 'flow-tick-bar is-sm', 'aria-hidden': 'true', style: { '--flow-tick-ratio': String(ratio) } }, h('i', { class: 'flow-tick-fill', style: { '--flow-tick-ratio': String(ratio) } }));
   const notes = ctx.records.filter(vm.isNote);
-  const total = notes.reduce((a, r) => a + (r.words || 0), 0);
-  const daily = vm.wordTotal(ctx.app.wordDaily || {}, 30);
-  return h('div', { class: 'flow-life-dash flow-dash-page' },
-    h('div', { class: 'flow-dash-metrics flow-life-rings' },
-      statCard('笔记总字数', fmtNum(total), ' 字'),
-      statCard('近 30 天净增', fmtNum(daily.total), ' 字'),
-      statCard('日均净增', fmtNum(Math.round(daily.total / 30)), ' 字'),
-      statCard('笔记总数', notes.length, ' 篇')));
+  const first = notes.length ? new Date(Math.min(...notes.map(r => r.created))) : null;
+  const cards = h('div', { class: 'flow-dash-metrics' },
+    metric('今日净增', ICONS.pen, bigValue(today, ' 字'), [h('span', { text: `累计 ${fmtNum(notes.reduce((a, r) => a + (r.words || 0), 0))} 字` })], tick(Math.min(1, today / 500))),
+    metric('本周净增', ICONS.calendar, bigValue(weekWords, ' 字'), [h('span', { text: `写字 ${writtenDays(7)} / 7 天` })], tick(writtenDays(7) / 7)),
+    metric('本月净增', ICONS.calendar, bigValue(monthWords, ' 字'), [h('span', { text: `写字 ${writtenDays(30)} / 30 天` })], tick(writtenDays(30) / 30)),
+    metric('今年净增', ICONS.bars, bigValue(yearWords, ' 字'), [h('span', { text: `写字 ${writtenDays(365)} / 365 天` })], tick(writtenDays(365) / 365)));
+  const months = [];
+  for (let m = 11; m >= 0; m--) {
+    const d = new Date(ctx.now.getFullYear(), ctx.now.getMonth() - m, 1);
+    const start = d.getTime(), end = new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime();
+    let val = 0;
+    for (const [k, v] of Object.entries(wordDaily)) { const t = new Date(k + 'T12:00:00').getTime(); if (t >= start && t < end) val += v; }
+    months.push({ start: dayKey(new Date(start + 86400000)), end: dayKey(new Date(end - 86400000)), value: val });
+  }
+  const chartCard = h('div', { class: 'flow-card is-section flow-core-report-section flow-dash-card' },
+    h('h3', { class: 'flow-title-3 flow-core-report-section-title flow-dash-card-title', text: '每月净增' }),
+    h('div', { class: 'flow-dash-card-subtitle', text: `${ctx.now.getFullYear()} 年` }),
+    h('div', { class: 'flow-dash-card-side' }, h('span', { class: 'flow-dash-icon is-help', 'aria-label': '每月净增说明', html: ICONS.bars })),
+    barsChart(months, { unit: '字' }));
+  const head = h('div', { class: 'flow-dash-head' }, h('div', { class: 'flow-dash-card-subtitle', text: first ? `从 ${first.getFullYear()} 年 ${first.getMonth() + 1} 月 ${first.getDate()} 日开始记录` : '还没有字数记录' }));
+  return h('div', { class: 'flow-life-dash flow-dash-page' }, head, cards, chartCard);
 }
 
 function hoursStats(ctx) {
