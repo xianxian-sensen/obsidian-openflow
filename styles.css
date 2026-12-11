@@ -570,6 +570,16 @@ textarea.flow-input { min-height:130px; resize:vertical; line-height:1.7; }
   .flow-quick-modal .flow-capture-cal { position: static; }
 }
 
+/* 常用动作：分组标题行 + 排序模式（默认不显示箭头，避免弄脏卡片） */
+.flow-group-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 0 10px; }
+.flow-group-head .flow-group-title { margin: 0; }
+.flow-action-slot { position: relative; display: flex; min-width: 0; }
+.flow-action-slot > .flow-action-card { flex: 1 1 auto; width: 100%; }
+.flow-order { position: absolute; top: 4px; right: 4px; display: flex; gap: 2px; z-index: 2; }
+.flow-order-btn { min-height: 20px; height: 20px; width: 20px; padding: 0; font-size: 11px; line-height: 1; border-radius: 6px; border: 1px solid var(--flow-border); background: var(--flow-bg); color: var(--flow-muted); box-shadow: none; }
+.flow-order-btn:hover:not(:disabled) { color: var(--flow-accent); border-color: var(--flow-accent); }
+.flow-order-btn:disabled { opacity: .25; }
+
 
 /* ===== report-add.css ===== */
 /* ==========================================================================

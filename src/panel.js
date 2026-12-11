@@ -211,6 +211,7 @@ class PanelView extends ItemView {
     super(leaf);
     this.p = p;
     this.tab = '动作';
+    this.reorderMode = false;
     this.actionTab = '常用';
     this.creationTab = '草稿';
     this.habitTab = '清单';
@@ -298,11 +299,15 @@ class PanelView extends ItemView {
     groups.forEach(g => {
       if (!g.items.length) return;
       const section = el(this.body, 'section', 'flow-action-group');
-      if (g.title) el(section, 'h4', 'flow-group-title', g.title);
+      if (g.title) {
+        const head = el(section, 'div', 'flow-group-head');
+        el(head, 'h4', 'flow-group-title', g.title);
+        if (this.actionTab === '常用') button(head, this.reorderMode ? '完成排序' : '调整顺序', p, () => { this.reorderMode = !this.reorderMode; this.render(); }, 'flow-link');
+      }
       const grid = el(section, 'div', 'flow-action-grid');
       g.items.forEach(item => this.actionCard(grid, item, quick));
     });
-    if (this.actionTab === '常用') el(this.body, 'p', 'flow-footnote', '卡片右上角 ↑↓ 调整顺序 · 长按或右键可移出常用 · 桌面可直接拖拽');
+    if (this.actionTab === '常用') el(this.body, 'p', 'flow-footnote', this.reorderMode ? '用 ↑ ↓ 调整顺序，完成后点「完成排序」' : '长按卡片可移出常用 · 桌面可直接拖拽排序 · 点「调整顺序」用箭头排序');
   }
   groupActions(list) {
     const out = [];
@@ -350,15 +355,17 @@ class PanelView extends ItemView {
       menu.showAtMouseEvent(e);
     });
     if (isQuick) {
-      // 触屏没有 HTML5 拖拽：卡片右上角给两个小箭头，桌面仍可拖拽
-      const order = el(host, 'div', 'flow-order');
-      const list = p.settings.quickActions || [];
-      const up = button(order, '↑', p, () => move(-1), 'flow-order-btn');
-      up.setAttribute('aria-label', label + ' 上移');
-      up.disabled = list.indexOf(id) <= 0;
-      const down = button(order, '↓', p, () => move(1), 'flow-order-btn');
-      down.setAttribute('aria-label', label + ' 下移');
-      down.disabled = list.indexOf(id) >= list.length - 1;
+      // 触屏没有 HTML5 拖拽：进入「调整顺序」后卡片右上角出现 ↑↓；桌面仍可直接拖拽
+      if (this.reorderMode) {
+        const order = el(host, 'div', 'flow-order');
+        const list = p.settings.quickActions || [];
+        const up = button(order, '↑', p, () => move(-1), 'flow-order-btn');
+        up.setAttribute('aria-label', label + ' 上移');
+        up.disabled = list.indexOf(id) <= 0;
+        const down = button(order, '↓', p, () => move(1), 'flow-order-btn');
+        down.setAttribute('aria-label', label + ' 下移');
+        down.disabled = list.indexOf(id) >= list.length - 1;
+      }
       b.draggable = true;
       b.ondragstart = e => e.dataTransfer.setData('text/flow-action', id);
       b.ondragover = e => e.preventDefault();
@@ -372,8 +379,7 @@ class PanelView extends ItemView {
         await p.saveSettings();
         this.render();
       });
-    }
-  }
+    }  }
 
   /* ---------------------------------------------------------------- 速记 */
   async renderCapture(token) {
