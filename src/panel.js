@@ -60,8 +60,10 @@ function select(parent, label, items, value) {
   const l = el(parent, 'label', 'flow-field');
   el(l, 'span', 'flow-label', label);
   const s = el(l, 'select', 'flow-input');
-  items.forEach(x => { const [v, t] = Array.isArray(x) ? x : [x, x]; const o = el(s, 'option', '', t); o.value = v; });
-  s.value = value ?? '';
+  const values = [];
+  items.forEach(x => { const [v, t] = Array.isArray(x) ? x : [x, x]; const o = el(s, 'option', '', t); o.value = v; values.push(String(v)); });
+  const wanted = value === undefined || value === null ? '' : String(value);
+  s.value = values.includes(wanted) ? wanted : (values[0] ?? '');
   return s;
 }
 function empty(parent, title, detail) {
