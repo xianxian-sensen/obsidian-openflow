@@ -235,4 +235,44 @@ function render(root, ctx) {
   root.appendChild(body);
 }
 
-module.exports = { render };
+module.exports = { render };function countdowns(ctx) {
+  const state = ctx.state || (ctx.state = {});
+  const sort = state.countdownSort || 'asc';
+  const list = (ctx.app.countdowns || []).filter(c => !c.archived).map(c => {
+    const days = vm.daysBetween(new Date(), new Date(c.date + 'T12:00:00'));
+    return { ...c, days };
+  });
+  const upcoming = list.filter(c => c.days >= 0).sort((a, b) => sort === 'asc' ? a.days - b.days : b.days - a.days);
+  const elapsed = list.filter(c => c.days < 0).sort((a, b) => sort === 'asc' ? b.days - a.days : a.days - b.days);
+  const toolbar = h('div', { class: 'flow-countdown-toolbar' },
+    h('fieldset', { class: 'flow-report-range-switch' },
+      [['正序', 'asc'], ['倒序', 'desc']].map(([label, v]) => h('button', { class: ['flow-report-range-button', sort === v ? 'is-active' : ''], type: 'button', text: label, onClick: () => { state.countdownSort = v; if (ctx.rerender) ctx.rerender(); } }))),
+    h('button', { class: 'flow-core-text-button flow-countdown-manage', type: 'button', text: '管理', onClick: () => ctx.actions && ctx.actions.notify && ctx.actions.notify('管理倒数纪念') }));
+  const group = (title, items, isUpcoming) => h('section', { class: 'flow-card is-section flow-core-report-section flow-dash-card flow-countdown-group ' + (isUpcoming ? 'is-upcoming' : 'is-elapsed') },
+    h('h3', { class: 'flow-title-3 flow-core-report-section-title flow-dash-card-title', text: title }),
+    h('div', { class: 'flow-dash-card-subtitle', text: `${items.length} 个 · 天数从少到多` }),
+    h('div', { class: 'flow-dash-card-side' }, h('span', { class: 'flow-dash-icon is-help', 'aria-label': title + '说明', html: HELP })),
+    h('div', { class: 'flow-countdown-list' },
+      items.map(c => h('div', { class: 'flow-countdown-row ' + (isUpcoming ? 'is-upcoming' : 'is-elapsed') + ' is-clickable', role: 'button', tabindex: '0', title: c.name },
+        h('div', { class: 'flow-countdown-copy' },
+          h('div', { class: 'flow-countdown-title', text: c.name }),
+          h('div', { class: 'flow-countdown-date', text: c.date + (c.yearly ? ' · 每年' : '') })),
+        h('div', { class: 'flow-countdown-value' },
+          h('span', { text: String(Math.abs(c.days)) }),
+          h('span', { class: 'flow-unit flow-countdown-value-unit', text: isUpcoming ? '天后' : '天' }))))));
+  const presets = ['圣诞节', '元旦', '除夕', '春节', '清明节', '劳动节', '国庆节'];
+  const presetCard = h('section', { class: 'flow-card is-section flow-core-report-section flow-dash-card flow-countdown-preset-section' },
+    h('h3', { class: 'flow-title-3 flow-core-report-section-title flow-dash-card-title', text: '快速添加' }),
+    h('div', { class: 'flow-dash-card-subtitle', text: '选一个节日，明年自动倒数' }),
+    h('div', { class: 'flow-dash-card-side' }, h('span', { class: 'flow-dash-icon is-help', 'aria-label': '快速添加说明', html: HELP })),
+    h('div', { class: 'flow-countdown-preset-buttons' },
+      presets.map(name => h('button', { class: 'flow-core-button-neutral flow-core-button-compact flow-action-mini', type: 'button', text: name, onClick: () => ctx.actions && ctx.actions.notify && ctx.actions.notify('添加倒数：' + name) }))));
+  return h('div', { class: 'flow-countdown-dash flow-dash-page' },
+    h('div', { class: 'flow-dash-head' },
+      h('div', { class: 'flow-dash-card-subtitle', text: `将要 ${upcoming.length} 个 · 已经 ${elapsed.length} 个` }),
+      h('div', { class: 'flow-dash-card-side' }, toolbar)),
+    h('div', { class: 'flow-dash-row is-halves' },
+      group('将要', upcoming, true),
+      group('已经', elapsed, false)),
+    presetCard);
+}
