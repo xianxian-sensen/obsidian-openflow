@@ -7,6 +7,8 @@
 
 .flow-report,
 .flow-settings {
+  width: 100%;
+  min-width: 0;
   --flow-bg: var(--background-primary);
   --flow-soft: var(--background-secondary);
   --flow-text: var(--text-normal);
@@ -18,8 +20,8 @@
   font-family: var(--font-interface);
   font-size: 13px;
   line-height: 1.5;
-  container-type: inline-size;
 }
+.flow-report { container-type: inline-size; }
 .flow-report *,
 .flow-settings * { box-sizing: border-box; }
 .flow-report svg { display: block; max-width: 100%; }

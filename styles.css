@@ -527,8 +527,9 @@ textarea.flow-input { min-height:130px; resize:vertical; line-height:1.7; }
   .flow-panel .flow-tabs .flow-btn { flex: 1 1 0; padding: 13px 1px 12px; font-size: 12px; }
   .flow-panel .flow-segments { gap: 4px; }
   .flow-panel .flow-segments button { font-size: 11px; padding: 8px 2px; }
-  .flow-panel .flow-action-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .flow-panel .flow-action-grid .flow-action-card { min-height: 86px; padding: 12px 4px; gap: 8px; }
+  .flow-panel .flow-action-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .flow-panel .flow-action-grid .flow-action-card { min-height: 78px; padding: 10px 3px; gap: 7px; }
+  .flow-panel .flow-action-grid .flow-action-card .flow-icon svg { width: 20px; height: 20px; }
   .flow-action-label { font-size: 11px; }
   .flow-date-card { padding: 8px; gap: 4px; }
   .flow-date-title { font-size: 17px; }
@@ -553,8 +554,8 @@ textarea.flow-input { min-height:130px; resize:vertical; line-height:1.7; }
 @media (max-width: 480px) {
   .flow-panel-body { padding: 14px 10px 26px; }
   .flow-panel .flow-tabs .flow-btn { flex: 1 1 0; padding: 13px 1px 12px; font-size: 12px; }
-  .flow-panel .flow-action-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .flow-panel .flow-action-grid .flow-action-card { min-height: 86px; padding: 12px 4px; }
+  .flow-panel .flow-action-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .flow-panel .flow-action-grid .flow-action-card { min-height: 78px; padding: 10px 3px; }
   .flow-date-title { font-size: 17px; }
   .flow-panel .flow-segments { gap: 4px; }
   .flow-panel .flow-segments button { padding: 8px 2px; font-size: 11px; }
@@ -580,6 +581,8 @@ textarea.flow-input { min-height:130px; resize:vertical; line-height:1.7; }
 
 .flow-report,
 .flow-settings {
+  width: 100%;
+  min-width: 0;
   --flow-bg: var(--background-primary);
   --flow-soft: var(--background-secondary);
   --flow-text: var(--text-normal);
@@ -591,8 +594,8 @@ textarea.flow-input { min-height:130px; resize:vertical; line-height:1.7; }
   font-family: var(--font-interface);
   font-size: 13px;
   line-height: 1.5;
-  container-type: inline-size;
 }
+.flow-report { container-type: inline-size; }
 .flow-report *,
 .flow-settings * { box-sizing: border-box; }
 .flow-report svg { display: block; max-width: 100%; }
