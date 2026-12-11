@@ -52,17 +52,23 @@ function progressCard(ctx, cfg, records, days) {
   const cell = (label, value, unit) => h('div', { class: 'flow-card is-fill is-compact flow-object-progress-cell' },
     h('div', { class: 'flow-object-progress-cell-label', text: label }),
     h('div', { class: 'flow-object-progress-cell-value' }, h('span', { text: String(value) }), h('span', { class: 'flow-dash-unit', text: unit })));
-  const W = 240, H = 80, pad = 6;
+  const W = 240, H = 78, pad = 3;
   const max = Math.max(1, ...createdCum, ...doneCum);
   const step = W / Math.max(1, dayLabels.length - 1);
   const toPts = arr => arr.map((v, i) => [step * i, H - pad - (H - pad * 2) * (v / max)]);
-  const line = pts => pts.map((p, i) => `${i ? 'L' : 'M'} ${p[0].toFixed(2)} ${p[1].toFixed(2)}`).join(' ');
+  const stepPath = pts => {
+    let d = `M ${pts[0][0].toFixed(2)} ${pts[0][1].toFixed(2)}`;
+    for (let i = 1; i < pts.length; i++) {
+      d += ` L ${pts[i][0].toFixed(2)} ${pts[i - 1][1].toFixed(2)} L ${pts[i][0].toFixed(2)} ${pts[i][1].toFixed(2)}`;
+    }
+    return d;
+  };
   const createdPts = toPts(createdCum), donePts = toPts(doneCum);
-  const area = `${line(donePts)} L ${W} ${H - pad} L 0 ${H - pad} Z`;
+  const area = `${stepPath(donePts)} L ${W} ${H - pad} L 0 ${H - pad} Z`;
   const chart = h('div', { class: 'flow-dash-curve is-hoverable is-grow' },
     h('div', { class: 'flow-dash-curve-plot' },
-      svg(`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><line class="flow-dash-curve-baseline" x1="0" x2="${W}" y1="${H - pad}" y2="${H - pad}"></line><path class="flow-dash-curve-area" d="${area}"></path><path class="flow-dash-curve-line is-secondary" d="${line(createdPts)}"></path><path class="flow-dash-curve-line" d="${line(donePts)}"></path><circle class="flow-dash-curve-dot" cx="${donePts[donePts.length - 1][0].toFixed(2)}" cy="${donePts[donePts.length - 1][1].toFixed(2)}"></circle></svg>`),
-      h('i', { class: 'flow-dash-curve-guide', 'aria-hidden': 'true' })),
+      h('i', { class: 'flow-dash-curve-guide', 'aria-hidden': 'true' }),
+      svg(`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><line class="flow-dash-curve-baseline" x1="0" x2="${W}" y1="${H - pad}" y2="${H - pad}"></line><path class="flow-dash-curve-line is-reference" d="${stepPath(createdPts)}"></path><path class="flow-dash-curve-area" d="${area}"></path><path class="flow-dash-curve-line" d="${stepPath(donePts)}"></path><circle class="flow-dash-curve-dot" cx="${donePts[donePts.length - 1][0].toFixed(2)}" cy="${donePts[donePts.length - 1][1].toFixed(2)}"></circle></svg>`)),
     h('div', { class: 'flow-dash-curve-ends' }, h('span', { text: shortMD(new Date(dayLabels[0].date + 'T12:00:00')) }), h('span', { text: '今天' })));
   return h('div', { class: 'flow-card is-section flow-core-report-section flow-dash-card is-grow flow-object-progress' },
     h('div', { class: 'flow-core-report-section-title flow-dash-card-title flow-title-3', text: '新建与完成' }),
@@ -75,7 +81,9 @@ function progressCard(ctx, cfg, records, days) {
         cell('日均完成', (done30 / 30).toFixed(1), ' ' + cfg.unit),
         cell('完成占新建', rate, '%')),
       h('div', { class: 'flow-object-progress-legend flow-dash-readout' },
-        h('span', { class: 'flow-dash-readout-rest', text: `新建 ${created30}　完成 ${done30}` })),
+        h('span', { class: 'flow-dash-readout-rest' },
+          h('span', { class: 'flow-object-progress-key' }, h('i', { class: 'is-reference' }), h('span', { text: '新建' }), h('b', { text: String(created30) })),
+          h('span', { class: 'flow-object-progress-key' }, h('i', { class: 'is-main' }), h('span', { text: '完成' }), h('b', { text: String(done30) })))),
       chart));
 }
 

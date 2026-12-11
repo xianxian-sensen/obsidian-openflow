@@ -1040,3 +1040,15 @@ test('新版面板视图：6 个页签且可切换', async () => {
   await env.flush();
   assert.ok(host.textContent.includes('打卡目标'), '打卡页应渲染打卡目标');
 });
+
+test('新版行动视图：有逾期提醒时渲染「错过的提醒」区块', async () => {
+  const { app, plugin } = await setup();
+  const file = await app.vault.create('任务/提醒测试.md', '---\nFLO.W: ["Task"]\nStatus: "Todo"\n计划开始: "2026-12-01T09:00"\n计划结束: "2026-12-01T18:00"\n---\n\n# 提醒测试\n');
+  await plugin.core.refreshFile(file);
+  plugin.data.reminders[file.path] = { basis: '计划结束', advanceDays: 0 };
+  await plugin.saveData();
+  const leaf = await plugin.openAction();
+  await env.flush();
+  assert.ok(leaf.view.contentEl.textContent.includes('错过的提醒'), '应渲染错过的提醒');
+  assert.ok(leaf.view.contentEl.textContent.includes('提醒测试'), '应列出提醒对象');
+});
