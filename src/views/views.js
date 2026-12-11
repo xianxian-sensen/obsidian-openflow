@@ -85,16 +85,17 @@ async function buildCtx(plugin, view, tab) {
 
 /** 真机上把 Obsidian 顶栏（标题 + 状态栏）的高度让出来，避免报表页签被状态栏盖住。 */
 function fitInsets(host) {
-  if (!Platform.isMobile) { host.style.paddingTop = ''; return; }
-  let top = 0;
+  if (!Platform.isMobile) { host.style.removeProperty('--openflow-inset-top'); return; }
+  let inset = 0;
   try {
-    for (const el of document.querySelectorAll('.mobile-navbar, .mobile-header, .view-header, .workspace-tab-header-container')) {
+    // Obsidian 手机端的标题栏是覆盖在内容上的，量它的 bottom 才是内容的真实起点。
+    for (const el of document.querySelectorAll('.mobile-navbar, .mobile-header, .view-header')) {
       const r = el.getBoundingClientRect();
-      if (r.height > 0 && r.top < 4) top = Math.max(top, r.height);
+      if (r.height > 0 && r.bottom > 0 && r.bottom < 200) inset = Math.max(inset, r.bottom);
     }
-  } catch (_) { top = 0; }
-  if (!top) top = 56;
-  host.style.paddingTop = Math.round(top) + 'px';
+  } catch (_) { inset = 0; }
+  if (!inset) inset = 96; // 状态栏 + 标题栏的兜底高度
+  host.style.setProperty('--openflow-inset-top', Math.round(inset) + 'px');
 }
 
 /** Wipe the view's contentEl and let a renderer own it. */

@@ -13,8 +13,13 @@ const arg = (n, d) => { const i = argv.indexOf('--' + n); return i >= 0 ? argv[i
 const view = arg('view', 'report');
 const tab = arg('tab', view === 'panel' ? 'dock' : view === 'action' ? 'list' : 'overview');
 const out = arg('out', path.join(ROOT, 'design/preview', `vault-${view}-${tab}.html`));
+const width = Number(arg('width', 390));
 
 const env = require(path.join(ROOT, 'tests', 'register'));
+const obsMock = require(path.join(ROOT, 'tests', 'mock-obsidian.js'));
+obsMock.Platform.isMobile = true;
+obsMock.Platform.isDesktop = false;
+obsMock.Platform.isMobileApp = true;
 const FlowReborn = require(path.join(ROOT, 'main.js'));
 
 function walk(dir, base = '') {
@@ -67,7 +72,7 @@ function walk(dir, base = '') {
   const css = cssFiles.map(f => fs.readFileSync(path.join(ROOT, 'src/styles', f), 'utf8')).join('\n');
   const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>${css}</style>
-<style>html,body{margin:0;padding:0;height:100%;background:${argv.includes('--dark') ? '#111' : '#e9e9ea'};font-family:-apple-system,"Noto Sans","PingFang SC",sans-serif}button{font:inherit;color:inherit;background:transparent;border:0;padding:0;cursor:pointer;text-align:center}#mount{width:390px;height:844px;overflow:hidden;margin:0 auto;background:${argv.includes('--dark') ? '#1e1e20' : '#fff'}}</style></head>
+<style>html,body{margin:0;padding:0;height:100%;background:${argv.includes('--dark') ? '#111' : '#e9e9ea'};font-family:-apple-system,"Noto Sans","PingFang SC",sans-serif}button{font:inherit;color:inherit;background:transparent;border:0;padding:0;cursor:pointer;text-align:center}#mount{width:${width}px;height:844px;overflow:hidden;margin:0 auto;background:${argv.includes('--dark') ? '#1e1e20' : '#fff'}}</style></head>
 <body><div id="mount">${host.outerHTML}</div></body></html>`;
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, html);

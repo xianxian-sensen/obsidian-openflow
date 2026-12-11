@@ -9,7 +9,7 @@
 .view-content.openflow-host>.workspace-leaf-content{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;background:var(--flow-surface,var(--background-primary))}
 .view-content.openflow-host>.workspace-leaf-content>.view-content{flex:1 1 auto;min-height:0;padding:0}
 /* 真机（Obsidian 移动端）：host 自己当整屏 flex 容器；顶部安全区由 views.js 测量 App 顶栏后写入 padding-top。 */
-.view-content.openflow-host{padding:0!important;margin:0!important;display:flex!important;flex-direction:column;height:100%;min-height:0;overflow:hidden!important;box-sizing:border-box}
+.view-content.openflow-host{padding:0!important;margin:0!important;display:flex!important;flex-direction:column;height:100%;min-height:0;overflow:hidden!important;box-sizing:border-box;padding-top:var(--openflow-inset-top,0px)!important}
 .view-content.openflow-host>.workspace-leaf-content{flex:1 1 0;min-height:0;display:flex;flex-direction:column;margin:0;padding:0;position:relative}
 .view-content.openflow-host>.workspace-leaf-content>.view-content{flex:1 1 0;min-height:0;margin:0;padding:0;overflow-x:hidden;overflow-y:auto}
 .view-content.openflow-host .flow-core-report-header{position:sticky;top:0;z-index:6}

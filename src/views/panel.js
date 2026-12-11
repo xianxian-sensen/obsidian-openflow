@@ -119,7 +119,7 @@ function monthGrid(date) {
   const first = new Date(date.getFullYear(), date.getMonth(), 1);
   const start = new Date(first);
   start.setDate(first.getDate() - ((first.getDay() + 6) % 7));
-  const selectedWeek = new Date(date);
+  const selectedWeek = new Date(date.getFullYear(), date.getMonth(), date.getDate());
   selectedWeek.setDate(date.getDate() - ((date.getDay() + 6) % 7));
   const prevWeek = new Date(selectedWeek);
   prevWeek.setDate(selectedWeek.getDate() - 7);
