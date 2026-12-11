@@ -38,7 +38,8 @@ function dueEl(r) {
   const info = dueInfo(r);
   if (!info) return h('span', { class: 'flow-action-plan' }, '');
   const short = info.text === '今天截止' ? '今' : info.late ? info.text.replace('逾期 ', '') : info.text.replace('剩 ', '');
-  return h('span', { class: 'flow-action-due', title: info.title },
+  const quiet = !info.late && info.text !== '今天截止';
+  return h('span', { class: ['flow-action-due', quiet ? 'is-quiet' : ''], title: info.title },
     h('span', { class: 'flow-action-due-full', text: info.text }),
     h('span', { class: 'flow-action-due-short', text: short }),
     h('span', { class: 'flow-action-due-days', text: short }));
@@ -49,7 +50,7 @@ function miniButtons(ctx, r, isProject) {
   const complete = h('button', { class: 'flow-core-button-neutral flow-core-button-compact flow-action-mini', type: 'button', title: '状态改为 Done，完成时间记为今天，并从今日行动移除', onClick: () => ctx.actions && ctx.actions.complete && ctx.actions.complete(r.path) },
     h('span', { class: 'flow-action-mini-full', text: '完成' }),
     h('span', { class: 'flow-action-mini-short', html: ACTION_ICONS.check }));
-  const today = h('button', { class: 'flow-core-button-neutral flow-core-button-compact flow-action-mini', type: 'button', title: '把计划结束设成今天', onClick: () => {
+  const today = h('button', { class: 'flow-core-button-neutral flow-core-button-compact flow-action-mini flow-action-mini-secondary', type: 'button', title: '把计划结束设成今天', onClick: () => {
     const today0 = new Date();
     const start = vm.planStart(r) || today0;
     if (ctx.actions && ctx.actions.schedule) ctx.actions.schedule(r.path, vm.dayKey(start), vm.dayKey(today0));
