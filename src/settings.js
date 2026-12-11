@@ -187,6 +187,7 @@ class SettingsUI {
     this.field(panel, '速记回溯天数', 'captureDays', 'number');
     this.field(panel, '最近打开条数', 'recentLimit', 'number');
     this.field(panel, '番茄时长（分钟）', 'focusMinutes', 'number', '5–180 分钟，从下次专注生效');
+    this.field(panel, '面板打开方式', 'panelMode', '', '侧边栏与桌面一致；主标签页适合手机全屏使用', [['sidebar', '右侧边栏（默认，与桌面一致）'], ['tab', '主标签页（全屏）']]);
     this.field(panel, '打卡同步到日笔记', 'writeHabits', 'checkbox');
 
     const reports = this.section('报表设置', '真实统计、索引刷新与字数排除');

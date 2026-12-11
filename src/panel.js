@@ -302,7 +302,7 @@ class PanelView extends ItemView {
       const grid = el(section, 'div', 'flow-action-grid');
       g.items.forEach(item => this.actionCard(grid, item, quick));
     });
-    if (this.actionTab === '常用') el(this.body, 'p', 'flow-footnote', '右键动作加入常用 · 拖动常用卡片调整顺序');
+    if (this.actionTab === '常用') el(this.body, 'p', 'flow-footnote', '卡片右上角 ↑↓ 调整顺序 · 长按或右键可移出常用 · 桌面可直接拖拽');
   }
   groupActions(list) {
     const out = [];
@@ -317,23 +317,48 @@ class PanelView extends ItemView {
   actionCard(grid, item, quick) {
     const p = this.p;
     const [id, label, glyph, fn, needsDoc] = item;
-    const b = button(grid, '', p, fn, 'flow-action-card');
+    const isQuick = this.actionTab === '常用';
+    const host = isQuick ? el(grid, 'div', 'flow-action-slot') : grid;
+    const b = button(host, '', p, fn, 'flow-action-card');
     b.setAttribute('aria-label', label);
     b.title = label;
     icon(b, glyph);
     el(b, 'span', 'flow-action-label', label);
     b.disabled = !!needsDoc && !current(p);
+    const move = run(p, async dir => {
+      const list = [...(p.settings.quickActions || [])];
+      const i = list.indexOf(id), j = i + dir;
+      if (i < 0 || j < 0 || j >= list.length) return;
+      [list[i], list[j]] = [list[j], list[i]];
+      p.settings.quickActions = list;
+      await p.saveSettings();
+      this.render();
+    });
     b.addEventListener('contextmenu', e => {
       e.preventDefault();
       const menu = new Menu();
-      menu.addItem(entry => entry.setTitle(quick.includes(id) ? '从常用移除' : '加入常用').setIcon('star').onClick(run(p, async () => {
-        p.settings.quickActions = quick.includes(id) ? quick.filter(x => x !== id) : [...quick, id];
+      const inQuick = quick.includes(id);
+      menu.addItem(entry => entry.setTitle(inQuick ? '从常用移除' : '加入常用').setIcon('star').onClick(run(p, async () => {
+        p.settings.quickActions = inQuick ? quick.filter(x => x !== id) : [...quick, id];
         await p.saveSettings();
         this.render();
       })));
+      if (isQuick) {
+        menu.addItem(entry => entry.setTitle('上移').setIcon('arrow-up').onClick(() => move(-1)));
+        menu.addItem(entry => entry.setTitle('下移').setIcon('arrow-down').onClick(() => move(1)));
+      }
       menu.showAtMouseEvent(e);
     });
-    if (this.actionTab === '常用') {
+    if (isQuick) {
+      // 触屏没有 HTML5 拖拽：卡片右上角给两个小箭头，桌面仍可拖拽
+      const order = el(host, 'div', 'flow-order');
+      const list = p.settings.quickActions || [];
+      const up = button(order, '↑', p, () => move(-1), 'flow-order-btn');
+      up.setAttribute('aria-label', label + ' 上移');
+      up.disabled = list.indexOf(id) <= 0;
+      const down = button(order, '↓', p, () => move(1), 'flow-order-btn');
+      down.setAttribute('aria-label', label + ' 下移');
+      down.disabled = list.indexOf(id) >= list.length - 1;
       b.draggable = true;
       b.ondragstart = e => e.dataTransfer.setData('text/flow-action', id);
       b.ondragover = e => e.preventDefault();
