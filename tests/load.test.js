@@ -1037,6 +1037,93 @@ test('新版报表：时间页子视图切到打卡统计后有范围切换，�
   assert.ok(active.includes('周'), '点「周」后范围应高亮');
 });
 
+test('新版报表：范围条有「自定义」，应用后按自定义窗口统计', async () => {
+  const { plugin } = await setup();
+  const leaf = await plugin.openReport('tasks');
+  await env.flush();
+  const host = leaf.view.contentEl;
+  const custom = host.querySelector('.flow-report-range-button[data-range-kind="custom"]');
+  assert.ok(custom, '任务页范围条应有「自定义」');
+  custom.dispatchEvent(new env.window.MouseEvent('click', { bubbles: true }));
+  await env.flush();
+  const modal = document.querySelector('.modal.flow-time-range-modal');
+  assert.ok(modal, '应打开「自定义时间范围」弹窗');
+  assert.ok(modal.textContent.includes('开始和结束日期都会计入统计'), '弹窗应有 demo 同款说明');
+  const inputs = [...modal.querySelectorAll('input[type="date"]')];
+  assert.equal(inputs.length, 2, '弹窗应有开始/结束两个日期');
+  inputs[0].value = shiftDay(-40);
+  inputs[1].value = shiftDay(-3);
+  const apply = [...modal.querySelectorAll('button')].find((b) => b.textContent.trim() === '应用');
+  assert.ok(apply, '弹窗应有「应用」');
+  apply.click();
+  await env.flush();
+  const st = leaf.view._uiState;
+  assert.equal(st.reportRange, 'custom');
+  assert.equal(st.reportRangeStart, shiftDay(-40));
+  assert.equal(st.reportRangeEnd, shiftDay(-3));
+  const active = [...host.querySelectorAll('.flow-report-range-button.is-active')].map((b) => b.textContent.trim());
+  assert.deepEqual(active, ['自定义'], '只有自定义按钮高亮');
+  // 38 天 → 桶宽 ceil(38/24)=2 → 19 根柱（与 demo 一致）
+  assert.equal(host.querySelectorAll('.flow-report-tab-panel-tasks .flow-word-bar-slot').length, 19);
+  const subtitles = [...host.querySelectorAll('.flow-report-tab-panel-tasks .flow-dash-card-subtitle')].map((el) => el.textContent.trim());
+  assert.ok(subtitles.some((t) => t.includes('按周') && t.includes('共')), '自定义柱图副标题按 demo 用「按周」');
+});
+
+test('新版报表：总览新增文档的副标题与柱数按 demo（月=近30天/5桶，年=近1年/12桶）', async () => {
+  const { plugin } = await setup();
+  const leaf = await plugin.openReport('overview');
+  await env.flush();
+  const host = leaf.view.contentEl;
+  const growth = () => host.querySelector('.flow-overview-growth');
+  const pick = (label) => {
+    const btn = [...growth().querySelectorAll('.flow-report-range-button')].find((b) => b.textContent.trim() === label);
+    btn.dispatchEvent(new env.window.MouseEvent('click', { bubbles: true }));
+  };
+  const subtitle = () => growth().querySelector('.flow-dash-card-subtitle').textContent;
+  assert.ok(subtitle().includes('近 30 天 · 共'), '默认「月」副标题应为 近 30 天');
+  assert.equal(growth().querySelectorAll('.flow-word-bar-slot').length, 5, '月 = 5 桶（每 6 天）');
+  pick('年');
+  await env.flush();
+  assert.ok(subtitle().includes('近 1 年 · 共'), '年副标题应为 近 1 年');
+  assert.equal(growth().querySelectorAll('.flow-word-bar-slot').length, 12, '年 = 12 桶（每 30 天）');
+  pick('季');
+  await env.flush();
+  assert.equal(growth().querySelectorAll('.flow-word-bar-slot').length, 6, '季 = 6 桶（每 15 天）');
+});
+
+test('新版报表：「自定义」弹窗拒绝开始日期晚于结束日期', async () => {
+  const { plugin } = await setup();
+  const leaf = await plugin.openReport('tasks');
+  await env.flush();
+  const host = leaf.view.contentEl;
+  host.querySelector('.flow-report-range-button[data-range-kind="custom"]').dispatchEvent(new env.window.MouseEvent('click', { bubbles: true }));
+  await env.flush();
+  const modal = document.querySelector('.modal.flow-time-range-modal');
+  const inputs = [...modal.querySelectorAll('input[type="date"]')];
+  inputs[0].value = shiftDay(-1);
+  inputs[1].value = shiftDay(-5);
+  [...modal.querySelectorAll('button')].find((b) => b.textContent.trim() === '应用').click();
+  await env.flush();
+  assert.ok(!leaf.view._uiState.reportRange || leaf.view._uiState.reportRange !== 'custom', '非法区间不应写入');
+  assert.ok(document.querySelector('.modal.flow-time-range-modal'), '弹窗应保持打开');
+});
+
+test('新版报表：任务页热力图 hover 出现 demo 同款提示浮层', async () => {
+  const { plugin } = await setup();
+  const leaf = await plugin.openReport('tasks');
+  await env.flush();
+  const host = leaf.view.contentEl;
+  const cell = host.querySelector('.flow-year-heatmap-grid .flow-heat-cell[aria-label]');
+  assert.ok(cell, '热力图应有日期单元格');
+  cell.dispatchEvent(new env.window.MouseEvent('mouseover', { bubbles: true }));
+  const pop = document.querySelector('.flow-core-help-popover');
+  assert.ok(pop, 'hover 后应出现 .flow-core-help-popover');
+  assert.equal(pop.textContent, cell.getAttribute('aria-label'), '浮层文案与格子说明一致');
+  const grid = cell.parentElement;
+  grid.dispatchEvent(new env.window.MouseEvent('mouseleave', { bubbles: true }));
+  assert.equal(document.querySelector('.flow-core-help-popover'), null, '移出后浮层消失');
+});
+
 test('新版行动视图：清单分三段（已逾期 / 有计划结束 / 有计划开始）', async () => {
   const { app, plugin } = await setup();
   const mk = async (name, fm) => {

@@ -9,7 +9,7 @@
  */
 const { h, fmtNum, dayKey } = require('../../ui/dom');
 const vm = require('../../ui/vm');
-const { getRange, rangeSwitch, rangeStart } = require('./shared');
+const { getRangeSpec, rangeSwitch, rangeStart, rangeDates } = require('./shared');
 const { barsChart, yearHeatmap, pieChart, curveChart, DAY } = require('./charts');
 
 /* ------------------------------------------------------------------ */
@@ -114,9 +114,10 @@ function createdCountMap(records) {
   return map;
 }
 
-function rangeBounds(days, now, records) {
-  const end = startOfDay(now);
-  if (days) return { start: startOfDay(rangeStart(days, now)), end, span: days };
+function rangeBounds(spec, now, records) {
+  const end = startOfDay(spec.end || now);
+  if (spec.kind === 'custom') return { start: startOfDay(spec.start), end, span: spec.days };
+  if (spec.days) return { start: startOfDay(rangeStart(spec.days, now)), end, span: spec.days };
   let min = null;
   for (const r of records) {
     const d = toDate(r.created);
@@ -150,8 +151,16 @@ function growthGrain(days) {
 
 const MONTH_SPAN = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
-function growthSeries(countMap, bounds, days, now) {
-  const grain = growthGrain(days);
+function customGrowthGrain(span) {
+  // demo：自定义范围 ≤31 天按天，否则按 ceil(天数/24) 分桶
+  if (span <= 31) return { kind: 'day' };
+  return { kind: 'span', size: Math.max(1, Math.ceil(span / 24)) };
+}
+
+function growthSeries(countMap, bounds, spec, now) {
+  const isCustom = spec.kind === 'custom';
+  const days = spec.days;
+  const grain = isCustom ? customGrowthGrain(bounds.span) : growthGrain(days);
   const buckets = [];
   let labels = [];
   let tooltips = [];
@@ -170,7 +179,9 @@ function growthSeries(countMap, bounds, days, now) {
       let value = 0;
       for (let d = from; d <= to; d = addDays(d, 1)) value += countMap.get(dayKey(d)) || 0;
       buckets.push(value);
-      labels.push(`${to.getMonth() + 1}/${to.getDate()}`);
+      // demo：预设范围标桶的结束日（10/31、11/6…），自定义范围标开始日（1/5、1/9…）
+      const labelDay = isCustom ? from : to;
+      labels.push(`${labelDay.getMonth() + 1}/${labelDay.getDate()}`);
       tooltips.push(`${from.getMonth() + 1}/${from.getDate()}–${to.getMonth() + 1}/${to.getDate()}`);
     }
   } else {
@@ -208,15 +219,18 @@ function growthSeries(countMap, bounds, days, now) {
   const total = buckets.reduce((a, b) => a + b, 0);
   let hi = -1, peak = 0;
   buckets.forEach((v, i) => { if (v > peak) { peak = v; hi = i; } });
-  const grainText = grain.kind === 'day' ? '按天' : grain.kind === 'span' ? `每 ${grain.size} 天` : '按月';
+  const grainText = isCustom
+    ? (grain.kind === 'day' ? '按天' : '按周')
+    : grain.kind === 'day' ? '按天' : grain.kind === 'span' ? `每 ${grain.size} 天` : '按月';
+  const lead = isCustom ? `${rangeDates(bounds.start, bounds.end)} · ` : '';
   return {
     buckets, labels, tooltips, total, highlightIndex: hi,
-    subtitle: `${grainText} · 共 ${fmtNum(total)}`,
+    subtitle: `${lead}${grainText} · 共 ${fmtNum(total)}`,
   };
 }
 
-function growthCard(ctx, cfg, countMap, bounds, days, now) {
-  const series = growthSeries(countMap, bounds, days, now);
+function growthCard(ctx, cfg, countMap, bounds, spec, now) {
+  const series = growthSeries(countMap, bounds, spec, now);
   const highlightLabel = series.highlightIndex >= 0 ? `${fmtNum(series.buckets[series.highlightIndex])} ${cfg.unit}` : '';
   return h('div', { class: 'flow-card is-section flow-core-report-section flow-dash-card is-grow flow-object-growth' },
     ...cardHead(cfg.growthTitle,
@@ -439,7 +453,8 @@ function clippingLinkedTypes(r, resolve) {
   return set;
 }
 
-function clippingLinksCard(ctx, cfg, records, bounds, days, now) {
+function clippingLinksCard(ctx, cfg, records, bounds, spec, now) {
+  const days = spec.days;
   const resolve = buildTypeResolver(ctx.records || records);
   const currentIndex = CLIP_RANGES.findIndex(([, d]) => d === days);
   const columns = CLIP_RANGES.map(([label, d], i) => ({ label, days: d, current: i === currentIndex }));
@@ -463,14 +478,12 @@ function clippingLinksCard(ctx, cfg, records, bounds, days, now) {
     if (percent <= maxPercent * 0.75) return 3;
     return 4;
   };
-  const poolRange = days ? records.filter(r => {
-    const created = toDate(r.created);
-    return created && created >= rangeStart(days, now);
-  }) : records;
+  const poolRange = spec.kind === 'all' ? records : records.filter(r => inBounds(r.created, bounds));
   const linkedRange = poolRange.filter(r => clippingLinkedTypes(r, resolve).size > 0).length;
   const rangePct = poolRange.length ? Math.round((linkedRange / poolRange.length) * 100) : 0;
+  const rangeLead = spec.kind === 'custom' ? `${spec.label} · ` : rangeTitle(days);
   const subtitleParts = [
-    `${rangeTitle(days)}剪藏 ${fmtNum(poolRange.length)} 条，`,
+    `${rangeLead}剪藏 ${fmtNum(poolRange.length)} 条，`,
     `其中 ${fmtNum(linkedRange)} 条已建立关联（${rangePct}%）`,
   ];
   const table = h('div', { class: 'flow-clipping-link-table' },
@@ -578,10 +591,11 @@ function render(root, ctx, opts = {}) {
   const cfg = TYPES[type] || TYPES.Task;
   const now = toDate(ctx.now) || new Date();
   ctx.state = ctx.state || {};
-  const days = getRange(ctx);
+  const spec = getRangeSpec(ctx);
+  const days = spec.days;
   const records = (ctx.records || []).filter(r => r.type === type);
   const countMap = createdCountMap(records);
-  const bounds = rangeBounds(days, now, records);
+  const bounds = rangeBounds(spec, now, records);
   root.textContent = '';
 
   const page = h('div', { class: `flow-dash-page flow-object-dash flow-object-dash-${cfg.kind}` });
@@ -592,11 +606,11 @@ function render(root, ctx, opts = {}) {
     h('div', { class: 'flow-dash-card-side' }, rangeSwitch(ctx))));
 
   const side = cfg.side === 'words' ? wordsPieCard(ctx, cfg, records, bounds, days, now)
-    : cfg.side === 'links' ? clippingLinksCard(ctx, cfg, records, bounds, days, now)
+    : cfg.side === 'links' ? clippingLinksCard(ctx, cfg, records, bounds, spec, now)
       : progressCard(ctx, cfg, records, bounds, days, now);
 
   page.appendChild(h('div', { class: ['flow-dash-row', cfg.kind === 'clippings' ? 'is-halves' : 'is-split'].join(' ') },
-    growthCard(ctx, cfg, countMap, bounds, days, now),
+    growthCard(ctx, cfg, countMap, bounds, spec, now),
     h('div', { class: 'flow-dash-slot' }, side)));
 
   if (cfg.statusTitle) page.appendChild(vizStack(ctx, cfg, records));

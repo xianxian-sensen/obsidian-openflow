@@ -172,21 +172,30 @@ function areasCard(ctx) {
 
 /** 新增文档：柱状图（周/月/季/半年/年/全部 + 自定义） */
 function growthCard(ctx) {
-  const range = shared.getRange(ctx);
+  const spec = shared.getRangeSpec(ctx);
   const all = ctx.records.filter(r => vm.isNote(r) || vm.isProject(r) || vm.isInfo(r));
   const span = (() => {
-    if (range) return range;
+    if (spec.kind !== 'all') return spec.days;
     const times = all.map(r => new Date(r.created || 0).getTime()).filter(t => Number.isFinite(t) && t > 0);
     if (!times.length) return 30;
     return Math.min(1825, Math.max(30, vm.daysBetween(new Date(Math.min(...times)), ctx.now) + 1));
   })();
-  const allDays = vm.createdByDay(all, span).days;
+  const allDays = vm.createdByDay(
+    all, span,
+    spec.kind === 'all' ? undefined : spec.start,
+    spec.kind === 'all' ? undefined : spec.end,
+  ).days;
   const total = allDays.reduce((a, b) => a + b.value, 0);
   const days = allDays;
-  const bucketCount = range === 7 ? 7 : 5;
-  const size = Math.ceil(days.length / bucketCount);
+  // demo 的分桶：周逐日、月每 6 天、季/半年每 15 天、年每 30 天、全部 ≈12 桶；
+  // 自定义按 ceil(天数/24) 取桶宽（30 天 → 每 2 天）
+  const size = spec.kind === 'custom' ? Math.max(1, Math.ceil(span / 24))
+    : spec.kind === 'all' ? Math.max(1, Math.ceil(span / 12))
+      : spec.days === 7 ? 1 : spec.days === 30 ? 6 : spec.days === 90 ? 15 : spec.days === 180 ? 15 : spec.days === 365 ? 30 : 15;
+  // 年：demo 从「今天」往回切整 30 天桶，开头不足一桶的几天直接丢掉（365 = 12×30 + 5）
+  const offset = spec.days === 365 ? days.length - Math.floor(days.length / size) * size : 0;
   const buckets = [];
-  for (let i = 0; i < days.length; i += size) {
+  for (let i = offset; i < days.length; i += size) {
     const slice = days.slice(i, i + size);
     buckets.push({ start: slice[0].date, end: slice[slice.length - 1].date, value: slice.reduce((a, b) => a + b.value, 0) });
   }
@@ -196,7 +205,13 @@ function growthCard(ctx) {
   const ticks = [4, 3, 2, 1, 0].map(k => String(k * step));
   const maxIdx = buckets.reduce((best, b, i) => (b.value > buckets[best].value ? i : best), 0);
   const fmtRange = b => `${shortMD(new Date(b.start + 'T12:00:00'))} – ${shortMD(new Date(b.end + 'T12:00:00'))}`;
-  const chart = h('div', { class: 'flow-word-chart', role: 'img', 'aria-label': `新增文档柱图：${range ? shared.rangeLabel(range) : '全部'} · 共 ${total} 篇` },
+  const rangeText = spec.kind === 'custom' ? spec.label : spec.kind === 'all' ? '全部' : spec.days === 365 ? '近 1 年' : `近 ${spec.days} 天`;
+  // 跨度超过一年（全部）时，轴标签用 demo 的「年/月」写法（25/7）
+  const axisLabel = key => {
+    const d = new Date(key + 'T12:00:00');
+    return span > 365 ? `${String(d.getFullYear()).slice(2)}/${d.getMonth() + 1}` : shortMD(d);
+  };
+  const chart = h('div', { class: 'flow-word-chart', role: 'img', 'aria-label': `新增文档柱图：${rangeText} · 共 ${total} 篇` },
     h('div', { class: 'flow-word-axis', style: { '--flow-word-axis-chars': '2' } },
       ticks.map((t, i) => h('span', { text: t, style: i === 0 ? 'top:0' : i === 4 ? 'bottom:0' : `top:${i * 25}%;transform:translateY(-50%)` }))),
     h('div', { class: 'flow-word-plot', style: { '--word-zero': '100%', '--word-columns': String(buckets.length) } },
@@ -209,15 +224,14 @@ function growthCard(ctx) {
           h('span', { class: 'flow-word-bar-tooltip', role: 'tooltip', text }),
           isStrong ? h('span', { class: 'flow-word-bar-flag', style: { '--flow-bar-flag-at': `${height}%` }, text: `${b.value} 篇` }) : null,
           h('div', { class: ['flow-word-bar', 'flow-bar-col', isStrong ? 'is-strong' : 'is-muted'], style: { top: `${100 - height}%`, height: `${height}%` } }),
-          h('span', { class: ['flow-word-bar-label', isStrong ? 'is-highlighted' : ''], text: shortMD(new Date(b.start + 'T12:00:00')) }));
+          h('span', { class: ['flow-word-bar-label', isStrong ? 'is-highlighted' : ''], text: axisLabel(b.start) }));
       })));
   const side = h('div', { class: 'flow-dash-card-side' },
     shared.rangeSwitch(ctx, { label: '新增文档范围' }),
     helpIcon('新增文档', DESCS.growth, ICON.growth));
-  const bucketText = size <= 1 ? '按天' : `每 ${size} 天`;
   const card = h('section', { class: 'flow-card is-section flow-core-report-section flow-dash-card flow-overview-growth', 'aria-label': '新增文档统计' },
     h('h3', { class: 'flow-title-3 flow-core-report-section-title flow-dash-card-title', text: '新增文档' }),
-    h('span', { class: 'flow-dash-card-subtitle', text: `${bucketText} · 共 ${total} 篇` }),
+    h('span', { class: 'flow-dash-card-subtitle', text: `${rangeText} · 共 ${total} 篇` }),
     side, chart);
   return h('div', { class: 'flow-dash-slot flow-overview-growth-slot' }, card);
 }

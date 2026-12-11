@@ -88,7 +88,7 @@ const dayKey = (d = new Date()) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}
 const weekdayCN = d => '日一二三四五六'[d.getDay()];
 const dateCN = d => `${d.getFullYear()} 年 ${d.getMonth() + 1} 月 ${d.getDate()} 日 · 星期${weekdayCN(d)}`;
 const shortDateCN = d => `${d.getMonth() + 1}月${d.getDate()}日`;
-const shortMD = d => `${pad2(d.getMonth() + 1)}/${pad2(d.getDate())}`;
+const shortMD = d => `${d.getMonth() + 1}/${d.getDate()}`; // demo：M/D 不补零（1/5 而非 01/05）
 const mmdd = s => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? `${m[2]}/${m[3]}` : String(s || ''); };
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 

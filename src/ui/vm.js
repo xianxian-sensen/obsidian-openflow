@@ -62,15 +62,16 @@ const fmtRelative = (days, kind = 'end') => {
   return kind === 'overdue' ? '' : `剩 ${-days} 天`;
 };
 
-/** 新增文档按天聚合（用文件的 created 时间）。 */
-const createdByDay = (records, days) => {
-  const start = new Date(startOfDay(new Date()).getTime() - (days - 1) * DAY);
-  const buckets = new Map(daySeq(start, new Date()).map(d => [dayKey(d), 0]));
+/** 新增文档按天聚合（用文件的 created 时间）。可传 start/end 固定窗口（自定义范围）。 */
+const createdByDay = (records, days, start, end) => {
+  const endDay = end ? new Date(startOfDay(end)) : startOfDay(new Date());
+  const startDay = start ? new Date(startOfDay(start)) : new Date(endDay.getTime() - (days - 1) * DAY);
+  const buckets = new Map(daySeq(startDay, endDay).map(d => [dayKey(d), 0]));
   for (const r of records) {
     const key = dayKey(startOfDay(new Date(r.created || Date.now())));
     if (buckets.has(key)) buckets.set(key, buckets.get(key) + 1);
   }
-  return { start, days: [...buckets.entries()].map(([date, value]) => ({ date, value })) };
+  return { start: startDay, days: [...buckets.entries()].map(([date, value]) => ({ date, value })) };
 };
 
 /** 最活跃时段：app.activity { 'YYYY-MM-DD': { hour: count } }。 */

@@ -99,19 +99,21 @@ function helpIcon(ctx, label, desc, iconHtml) {
 /* 范围状态：读取报表级 ctx.state.reportRange（GL-02 / TM-00）            */
 /* ------------------------------------------------------------------ */
 function rangeSwitch(ctx) {
-  const active = shared.getRange(ctx);
+  const spec = shared.getRangeSpec(ctx);
   const now = nowDate(ctx);
-  return h('div', { class: 'flow-report-range-switch flow-time-dash-range', role: 'group', 'aria-label': '时间范围' },
-    shared.RANGES.map(([label, days]) => {
-      const start = shared.rangeStart(days, now);
-      const aria = days === 0 ? '全部记录'
-        : `${label}，${shared.rangeLabel(days)}：${dateCN(start)} – ${dateCN(now)}`;
-      return h('button', {
-        class: ['flow-report-range-button', days === active ? 'is-active' : ''],
-        type: 'button', 'aria-label': aria, 'aria-pressed': days === active ? 'true' : 'false',
-        text: label, onClick: () => shared.setRange(ctx, days),
-      });
-    }));
+  const buttons = shared.RANGES.map(([label, days]) => {
+    const start = shared.rangeStart(days, now);
+    const active = spec.kind !== 'custom' && days === spec.days;
+    const aria = days === 0 ? '全部记录'
+      : `${label}，${shared.rangeLabel(days)}：${dateCN(start)} – ${dateCN(now)}`;
+    return h('button', {
+      class: ['flow-report-range-button', active ? 'is-active' : ''],
+      type: 'button', 'aria-label': aria, 'aria-pressed': active ? 'true' : 'false',
+      text: label, onClick: () => shared.setRange(ctx, days),
+    });
+  });
+  buttons.push(shared.customRangeButton(ctx));
+  return h('div', { class: 'flow-report-range-switch flow-time-dash-range', role: 'group', 'aria-label': '时间范围' }, buttons);
 }
 
 function timeSwitch(ctx, view, withRange) {
@@ -131,11 +133,11 @@ function timeSwitch(ctx, view, withRange) {
 /** 视图窗口：范围天数、起止日；全部时以给定记录的最早日期为起点。 */
 function rangeWindow(ctx, entries, getDate) {
   const now = nowDate(ctx);
-  const end = startOfDay(now);
-  const days = shared.getRange(ctx);
-  if (days > 0) {
-    const start = addDays(end, -(days - 1));
-    return { days, start, end, span: days, all: false };
+  const spec = shared.getRangeSpec(ctx);
+  const end = startOfDay(spec.end || now);
+  if (spec.kind !== 'all') {
+    const start = startOfDay(spec.start);
+    return { days: spec.days, start, end, span: Math.max(1, diffDays(end, start) + 1), all: false, spec };
   }
   let min = null;
   for (const entry of entries || []) {

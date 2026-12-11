@@ -83,6 +83,8 @@ function barsChart(buckets, opts = {}) {
     if (b.start && b.end) return `${shortMD(asDate(b.start))} – ${shortMD(asDate(b.end))}`;
     return b.tooltipLabel || b.label || '';
   };
+  // 柱子多时自动隔几根隐藏轴标签（demo：19 根柱只显示 1/5、1/9、1/13…）
+  const hideStep = buckets.length > 12 ? Math.ceil(buckets.length / 12) : 1;
   const plot = h('div', { class: 'flow-word-plot', style: { '--word-zero': '100%', '--word-columns': String(buckets.length) } },
     [0.25, 0.5, 0.75, 1].map(e => h('div', { class: 'flow-word-gridline', style: { top: `${(1 - e) * 100}%` }, 'aria-hidden': 'true' })),
     buckets.map((b, i) => {
@@ -94,7 +96,7 @@ function barsChart(buckets, opts = {}) {
       const label = (opts.labels && opts.labels[i] !== undefined) ? opts.labels[i] : autoLabel(b);
       const tooltipTail = `${prefix} ${fmtNum(value)} ${unit}`;
       const tooltip = opts.tooltipLabels && opts.tooltipLabels[i] ? `${opts.tooltipLabels[i]}：${tooltipTail}` : `${rangeText(b)}：${tooltipTail}`;
-      const hidden = opts.hideAxisLabels && opts.hideAxisLabels[i];
+      const hidden = (opts.hideAxisLabels && opts.hideAxisLabels[i]) || (hideStep > 1 && i % hideStep !== 0);
       return h('div', { class: 'flow-word-bar-slot', role: 'img', 'aria-label': tooltip, title: tooltip, tabindex: isStrong ? '0' : '-1' },
         h('span', { class: 'flow-word-bar-tooltip', role: 'tooltip', text: tooltip }),
         h('div', { class: ['flow-word-bar', 'flow-bar-col', tone], style: { top: `${top}%`, height: `${pct}%` } }),
@@ -200,6 +202,46 @@ function heatLevel(count, bp) {
   return 4;
 }
 
+/* ------------------------------------------------------------------ */
+/* 热力图悬浮提示：demo 的 .flow-core-help-popover（桌面 hover 用）       */
+/* ------------------------------------------------------------------ */
+function attachHeatPopover(grid) {
+  if (!grid || typeof document === 'undefined' || !grid.addEventListener) return;
+  let popover = null;
+  let current = null;
+  const hide = () => {
+    current = null;
+    if (popover) { popover.remove(); popover = null; }
+  };
+  const show = (cell) => {
+    const text = cell.getAttribute('aria-label') || cell.getAttribute('title') || '';
+    if (!text) return hide();
+    if (!popover) {
+      popover = document.createElement('div');
+      popover.className = 'flow-core-help-popover';
+      document.body.appendChild(popover);
+    }
+    popover.textContent = text;
+    const r = cell.getBoundingClientRect();
+    const width = popover.offsetWidth || 0;
+    const height = popover.offsetHeight || 0;
+    const left = Math.max(4, Math.min(Math.round(r.left + r.width / 2 - width / 2), window.innerWidth - width - 4));
+    let top = Math.round(r.top - height - 8);
+    if (top < 4) top = Math.round(r.bottom + 8);
+    popover.style.left = left + 'px';
+    popover.style.top = top + 'px';
+    current = cell;
+  };
+  grid.addEventListener('mouseover', (e) => {
+    const target = e.target && e.target.closest ? e.target.closest('.flow-heat-cell') : null;
+    if (!target || target.classList.contains('is-empty')) return hide();
+    if (target === current) return;
+    show(target);
+  });
+  grid.addEventListener('mouseleave', hide);
+  grid.addEventListener('mouseout', (e) => { if (!e.relatedTarget) hide(); });
+}
+
 /**
  * yearHeatmap(records, opts)
  *   getDay(r), title, year, minYear, currentYear, noun('任务'), unit('个'),
@@ -286,7 +328,7 @@ function yearHeatmap(records, opts = {}) {
       h('div', { class: 'flow-year-heatmap-months' }, months),
       h('div', { class: 'flow-year-heatmap-body' },
         h('div', { class: 'flow-year-heatmap-weekdays' }, weekdays),
-        h('div', { class: 'flow-year-heatmap-grid' }, cells)),
+        (() => { const grid = h('div', { class: 'flow-year-heatmap-grid' }, cells); attachHeatPopover(grid); return grid; })()),
       h('div', { class: 'flow-year-heatmap-footer' },
         h('div', { class: 'flow-year-heatmap-summary', text: `${year} 年共创建 ${fmtNum(yearSum)} ${unit}${noun}` }),
         legend)));

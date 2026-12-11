@@ -81,6 +81,7 @@ async function buildCtx(plugin, view, tab) {
       refresh() { if (view) view.render(); else p.refreshViews(); },
       toggleTheme() { return p.runAction('theme'); },
       pickTheme() { new ThemeColorModal(p).open(); },
+      openCustomRange() { new CustomRangeModal(p, ctx).open(); },
       create(type) { new QuickCreateModal(p, type).open(); },
       createBase() { return p.guard(() => p.core.createBase()); },
       createCanvas() { return p.guard(() => p.core.createCanvas()); },
@@ -350,6 +351,64 @@ class SprintModal extends Modal {
   onClose() { this.contentEl.empty(); }
 }
 
+/** 报表「自定义」时间范围弹窗（demo: modal.flow-core-modal.flow-time-range-modal）。 */
+class CustomRangeModal extends Modal {
+  constructor(plugin, ctx) {
+    super(plugin.app);
+    this.p = plugin;
+    this.ctx = ctx || {};
+  }
+  onOpen() {
+    const shared = require('./report/shared');
+    const ctx = this.ctx;
+    const pad2 = n => String(n).padStart(2, '0');
+    const ymd = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+    const today = ymd(new Date());
+    const spec = shared.getRangeSpec(ctx);
+    const startKey = spec.startKey || ymd(new Date(Date.now() - 29 * 86400000));
+    const endKey = spec.endKey || today;
+
+    try { this.modalEl.addClass('flow-core-modal', 'flow-time-range-modal'); } catch (_) { /* ignore */ }
+    this.titleEl.setText('自定义时间范围');
+    const { contentEl } = this;
+    contentEl.addClass('flow-core-modal-content');
+    contentEl.createEl('p', { cls: 'flow-time-range-modal-note', text: '开始和结束日期都会计入统计；结束日期不能晚于今天。' });
+
+    const row = (name, value) => {
+      const item = contentEl.createDiv({ cls: 'setting-item' });
+      item.createDiv({ cls: 'setting-item-info' }).createDiv({ cls: 'setting-item-name', text: name });
+      const control = item.createDiv({ cls: 'setting-item-control' });
+      const input = control.createEl('input', { cls: 'flow-input' });
+      input.setAttribute('type', 'date');
+      input.setAttribute('aria-label', name);
+      input.setAttribute('max', today);
+      input.value = value;
+      return input;
+    };
+    const startInput = row('开始日期', startKey);
+    const endInput = row('结束日期', endKey);
+    endInput.setAttribute('min', startInput.value);
+    startInput.addEventListener('change', () => { endInput.setAttribute('min', startInput.value); });
+
+    const actions = contentEl.createDiv({ cls: 'modal-button-container flow-time-range-modal-actions' });
+    const cancel = actions.createEl('button', { cls: 'flow-core-button-neutral', text: '取消' });
+    cancel.setAttribute('type', 'button');
+    cancel.onclick = () => this.close();
+    const apply = actions.createEl('button', { cls: 'flow-core-button-primary mod-cta', text: '应用' });
+    apply.setAttribute('type', 'button');
+    apply.onclick = () => {
+      const sk = String(startInput.value || '');
+      const ek = String(endInput.value || '');
+      if (!sk || !ek) { this.p.notify('请选择开始和结束日期'); return; }
+      if (sk > ek) { this.p.notify('开始日期不能晚于结束日期'); return; }
+      if (ek > today) { this.p.notify('结束日期不能晚于今天'); return; }
+      shared.setCustomRange(ctx, sk, ek);
+      this.close();
+    };
+  }
+  onClose() { this.contentEl.empty(); }
+}
+
 class HelpModal extends Modal {
   constructor(plugin, title, body) {
     super(plugin.app);
@@ -436,4 +495,4 @@ class PanelView extends ItemView {
   async render() { const host = resetHost(this); fitInsets(host); return panel.render(host, await buildCtx(this.p, this, this.tab), { tab: this.tab }); }
 }
 
-module.exports = { ReportView, ActionView, PanelView, QuickCreateModal, ThemeColorModal, HelpModal, WritingGoalModal, SprintModal, buildCtx, buildRecords, rerenderView };
+module.exports = { ReportView, ActionView, PanelView, QuickCreateModal, ThemeColorModal, HelpModal, WritingGoalModal, SprintModal, CustomRangeModal, buildCtx, buildRecords, rerenderView };

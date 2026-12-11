@@ -705,6 +705,16 @@ function makeCtx(overrides = {}) {
     actions: {
       open() {}, openPath() {}, openView() {}, openTab() {}, notify() {}, patch() {}, refresh() {}, openNote() {},
       complete() {}, schedule() {}, capture() {}, convertCapture() {}, deleteCapture() {},
+      // 预览里没有真弹窗：直接把范围切成近 30 天，交互预览也能看到效果
+      openCustomRange() {
+        if (!ctx.state) ctx.state = {};
+        const now = new Date();
+        const key = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        ctx.state.reportRange = 'custom';
+        ctx.state.reportRangeStart = key(new Date(now.getTime() - 29 * 86400000));
+        ctx.state.reportRangeEnd = key(now);
+        if (ctx.rerender) ctx.rerender();
+      },
     },
   };
   ctx.settings.focusMinutes = 45;
