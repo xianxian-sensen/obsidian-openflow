@@ -152,11 +152,11 @@ function areasCard(ctx) {
       h('div', { class: 'flow-dash-lane is-first' },
         h('i', { class: 'flow-dash-lane-dot is-strong', 'aria-hidden': 'true' }),
         active.slice(0, 4).map((l, i) => laneCell(l, i, i === 0))),
-      h('div', { class: 'flow-dash-lane is-second' },
+      dormant.length ? h('div', { class: 'flow-dash-lane is-second' },
         h('i', { class: 'flow-dash-lane-dot is-muted', 'aria-hidden': 'true' }),
         dormant.slice(0, 2).map((l, i) => h('span', { class: ['flow-dash-lane-cell', i === 0 ? 'is-lead' : ''], title: l.name },
           h('span', { class: 'flow-dash-lane-name is-clickable', role: 'button', tabindex: '0', 'aria-label': `打开 ${l.name}`, text: shortName(l.name) }),
-          h('span', { class: 'flow-dash-lane-value', title: `${l.dormantDays} 天没有新关联也没有打卡`, text: `${l.dormantDays} 天` }))))));
+          h('span', { class: 'flow-dash-lane-value', title: `${l.dormantDays} 天没有新关联也没有打卡`, text: `${l.dormantDays} 天` })))) : null));
 }
 
 /** 新增文档：柱状图（周/月/季/半年/年/全部 + 自定义） */
@@ -200,6 +200,7 @@ function growthCard(ctx) {
       ranges.map(([label, value]) => h('button', {
         type: 'button', class: ['flow-report-range-button', (value === range) ? 'is-active' : ''],
         'aria-pressed': value === range ? 'true' : 'false',
+        'data-range-kind': value === 'custom' ? 'custom' : '',
         title: value === 7 ? '最近 7 天' : value === 30 ? '最近 30 天' : `最近 ${value} 天`,
         text: label,
         onClick: e => { e.stopPropagation(); if (!ctx.reportState) ctx.reportState = {}; ctx.reportState.growthRange = value; if (ctx.rerender) ctx.rerender(); },

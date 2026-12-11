@@ -94,12 +94,8 @@ function actionDock(ctx) {
     } else if (item.type === 'divider') {
       body.appendChild(h('div', { class: 'flow-core-action-dock-subgroup-divider' }));
     } else if (item.type === 'current') {
-      const name = ctx.current ? ctx.current.name : '未打开文档';
-      const typeLabel = ctx.current ? ({ Task: '任务', Project: '项目', Note: '笔记', Area: '领域', Info: '剪藏' }[ctx.current.type] || '文档') : '文档';
-      body.appendChild(h('section', { class: 'flow-core-action-dock-current-object flow-card is-fill is-compact' },
-        h('span', { class: 'flow-core-action-dock-current-label', text: '当前对象' }),
-        h('strong', { class: 'flow-core-action-dock-current-name', text: name }),
-        h('span', { class: 'flow-core-action-dock-current-type', text: typeLabel })));
+      const typeLabel = ctx.current ? ({ Task: '任务', Project: '项目', Note: '笔记', Area: '领域', Info: '剪藏' }[ctx.current.type] || '文档') : '未打开文档';
+      body.appendChild(h('section', { class: 'flow-core-action-dock-current-object flow-card is-fill is-compact', 'data-current-page-object': ctx.current ? ctx.current.type : '' }, `当前对象：${typeLabel}`));
     } else if (item.type === 'strip') {
       const strip = h('div', { class: 'flow-core-action-dock-strip' },
         item.commands.map(c => h('button', {
