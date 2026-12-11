@@ -22,7 +22,7 @@ const SLOT_CLASS = {
   capture: 'flow-quick-capture-view-shell flow-unified-panel-surface-shell',
   recent: 'flow-recent-view flow-unified-panel-surface-shell',
   creation: 'flow-creation-view flow-unified-panel-surface-shell',
-  river: 'flow-river-view flow-unified-panel-surface-shell',
+  river: 'flow-river-view',
   checkin: 'flow-checkin-view',
 };
 const ICON = {

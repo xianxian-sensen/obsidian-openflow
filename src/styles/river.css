@@ -986,3 +986,14 @@ body.is-mobile .river-view {
 .river-mlegend i { width: 9px; height: 9px; border-radius: 2.5px; flex: 0 0 auto; }
 .river-mlegend-nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .river-mlegend-vl { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+
+/* ============ 嵌在 OpenFlow 面板「河流」页签里的滚动 ============ */
+/* 页签槽本身负责纵向滚动；不要用 surface-shell 的 overflow:hidden，否则内容被裁掉 */
+.flow-unified-panel-slot.flow-river-view {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 0 2px 16px;
+}
+.flow-unified-panel-slot.flow-river-view .river-view { padding: 0; }

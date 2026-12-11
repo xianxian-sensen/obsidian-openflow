@@ -461,8 +461,12 @@ class RiverLogPlugin {
     const tab = opts.tab || this.settings.uiTab || 'timer';
     const status = await this.buildStatus();
     const pomo = this.settings.pomo;
+    const reportMode = tab === 'reports' ? (this.settings.reportMode === 'month' ? 'month' : 'day') : '';
+    const reportDay = reportMode === 'month' ? this.historyMonth() : (reportMode === 'day' ? this.historyDay() : '');
     const key = statusKey(status, {
       tab,
+      mode: reportMode,
+      day: reportDay,
       pomo: pomo ? `${pomo.phase}:${pomo.start}:${pomo.paused ? 1 : 0}` : '-',
       err: this.lastWriteError ? 1 : 0,
       undo: (this.undoStack || []).length

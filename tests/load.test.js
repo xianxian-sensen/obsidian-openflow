@@ -1525,3 +1525,32 @@ test('报表时间页的「河流」子视图读到日记河流段', async () =>
   await view.onClose();
   assertNoInternalErrors('report-river');
 });
+
+test('河流页签：报表 日/月 切换生效，页签槽自己滚动', async () => {
+  const { app, plugin } = await setup();
+  const leaf = await plugin.openPanel('河流');
+  const host = leaf.view.contentEl;
+  await env.flush();
+  await env.waitFor(() => host.querySelector('.river-view'), '河流页签挂载');
+
+  const segBtn = [...host.querySelectorAll('.river-seg button')].find(b => b.textContent === '报表');
+  assert.ok(segBtn, '应有「报表」分段按钮');
+  segBtn.click();
+  await env.waitFor(() => host.querySelector('.river-viewtoggle'), '报表页');
+
+  const monthBtn = [...host.querySelectorAll('.river-viewtoggle button')].find(b => b.textContent === '月');
+  assert.ok(monthBtn, '应有「月」按钮');
+  monthBtn.click();
+  await env.waitFor(() => host.querySelector('.river-month-grid'), '月视图');
+  assert.ok(host.querySelector('.river-month-grid').children.length > 0, '月视图应有格子');
+
+  const dayBtn = [...host.querySelectorAll('.river-viewtoggle button')].find(b => b.textContent === '日');
+  assert.ok(dayBtn, '应有「日」按钮');
+  dayBtn.click();
+  await env.waitFor(() => host.querySelector('.river-hist-bar'), '日视图');
+
+  const slot = host.querySelector('.flow-unified-panel-slot.flow-river-view');
+  assert.ok(slot, '河流页签槽应带 flow-river-view');
+  assert.equal(slot.classList.contains('flow-unified-panel-surface-shell'), false, '槽不要带 surface-shell（会被 overflow:hidden 裁掉）');
+  assertNoInternalErrors('river-panel-report');
+});
