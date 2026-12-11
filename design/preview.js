@@ -37,6 +37,22 @@ global.window.matchMedia = global.window.matchMedia || (() => ({ matches: false,
 const { makeCtx } = require('./sample');
 const ctx = makeCtx({ mobile: !desktop, dark });
 ctx.tab = tab;
+// 可选的视图内部状态种子：--report-tab time --time-view 字数统计 --state reportRange=90
+ctx.state = {};
+const reportTab = arg('report-tab', null);
+if (reportTab && reportTab !== true) ctx.state.reportTab = String(reportTab);
+const timeView = arg('time-view', null);
+if (timeView && timeView !== true) ctx.state.timeView = String(timeView);
+const creationMode = arg('creation-mode', null);
+if (creationMode && creationMode !== true) ctx.state.creationMode = String(creationMode);
+const stateArg = arg('state', null);
+if (stateArg && stateArg !== true) {
+  for (const pair of String(stateArg).split(',')) {
+    const [k, v] = pair.split('=');
+    if (!k) continue;
+    ctx.state[k] = /^\d+$/.test(v) ? Number(v) : v;
+  }
+}
 
 const host = document.getElementById('root');
 host.style.width = desktop ? '100%' : '390px';
@@ -50,7 +66,7 @@ host.appendChild(root);
 const mod = require(path.join(ROOT, 'src', 'views', view + '.js'));
 const promise = Promise.resolve(mod.render(root, ctx, { tab }));
 promise.then(() => {
-  const cssFiles = ['imported.css', 'shell.css'];
+  const cssFiles = ['imported.css', 'shell.css', 'object-extra.css', 'areas-extra.css', 'time-extra.css', 'panel-extra.css', 'action-extra.css'];
   const css = cssFiles.map(f => {
     const p = path.join(ROOT, 'src/styles', f);
     return fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : '';

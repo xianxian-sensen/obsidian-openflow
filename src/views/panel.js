@@ -44,6 +44,108 @@ const ICON = {
 const btnIcon = (markup, cls, label, onClick) => h('button', { class: cls, type: 'button', 'aria-label': label, title: label, html: markup, onClick });
 
 // ---------------------------------------------------------------------------
+// 视图内模态（转化速记 / 管理打卡目标）
+// 结构照抄 demo：.modal-container > .modal-bg + .modal.flow-core-modal > 关闭钮 +
+// .modal-title + .modal-content + .modal-button-container
+// ---------------------------------------------------------------------------
+function mountDialog(ctx, opts) {
+  const root = ctx.__panelRoot;
+  const close = () => {
+    if (dialogEl && dialogEl.parentElement) dialogEl.parentElement.removeChild(dialogEl);
+    try { document.removeEventListener('keydown', onKey); } catch (_) {}
+    if (typeof opts.onClose === 'function') opts.onClose();
+  };
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  const bg = h('div', { class: 'modal-bg', onClick: close });
+  const box = h('div', {
+    class: 'modal flow-core-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': opts.title, tabindex: '-1',
+  },
+    h('button', { class: 'modal-close-button', type: 'button', 'aria-label': '关闭', html: '<svg class="svg-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>', onClick: close }),
+    h('div', { class: 'modal-title', text: opts.title }),
+    h('div', { class: 'modal-content' },
+      opts.desc ? h('p', { style: { margin: '0 0 12px', color: 'var(--text-muted)', fontSize: 'var(--flow-font-small,12px)', lineHeight: '1.6' }, text: opts.desc }) : null,
+      ...(opts.content || []),
+      opts.buttons && opts.buttons.length ? h('div', { class: 'modal-button-container' }, opts.buttons) : null));
+  const dialogEl = h('div', { class: 'modal-container' }, bg, box);
+  if (!root) return { close: () => {}, el: null };
+  root.appendChild(dialogEl);
+  try { document.addEventListener('keydown', onKey); } catch (_) {}
+  try { box.focus(); } catch (_) {}
+  return { close, el: dialogEl };
+}
+
+const CONVERT_TYPES = [['Note', '笔记'], ['Task', '任务'], ['Project', '项目']];
+
+/** 「转化这条速记」：类型选择 + 可编辑标题（demo: 转化这条速记）。 */
+function openConvertDialog(ctx, capture) {
+  const notify = t => ctx.actions && ctx.actions.notify && ctx.actions.notify(t);
+  if (!(ctx.actions && ctx.actions.convertCapture)) { notify('当前版本不支持转化速记'); return; }
+  const firstLine = String(capture.text || '').split('\n')[0].slice(0, 65);
+  const titleInput = h('input', { class: 'flow-input', 'aria-label': '转化标题', value: firstLine });
+  const label = h('label', { style: { display: 'flex', flexDirection: 'column', gap: '6px', margin: '4px 0 0', color: 'var(--text-muted)', fontSize: 'var(--flow-font-small,12px)' } },
+    h('span', { text: '标题' }), titleInput);
+  const buttons = CONVERT_TYPES.map(([type, labelText]) => h('button', {
+    class: 'flow-core-button-normal', type: 'button', text: labelText,
+    onClick: () => {
+      const title = (titleInput.value || '').trim() || firstLine;
+      Promise.resolve(ctx.actions.convertCapture(capture, type, title)).then(() => {
+        dlg.close();
+        notify(`已转化为${labelText}「${title}」`);
+        if (ctx.rerender) return ctx.rerender();
+      }).catch(err => notify((err && err.message) || '转化失败'));
+    },
+  }));
+  const dlg = mountDialog(ctx, {
+    title: '转化这条速记',
+    desc: '选择要创建的对象类型。速记会写进新对象正文的「来自速记」引用。',
+    content: [label],
+    buttons,
+  });
+}
+
+/** 「管理打卡目标」：使用中 / 已归档清单（demo 同款模态，真实库可归档/恢复）。 */
+function openHabitDialog(ctx) {
+  const notify = t => ctx.actions && ctx.actions.notify && ctx.actions.notify(t);
+  const habits = ctx.app.habits || [];
+  const active = habits.filter(x => !x.archived);
+  const archived = habits.filter(x => x.archived);
+  const archive = (habit, next) => {
+    const action = next ? (ctx.actions.restoreHabit || ctx.actions.archiveHabit) : (ctx.actions.archiveHabit || ctx.actions.restoreHabit);
+    if (typeof action === 'function') {
+      Promise.resolve(action(habit.id, next)).then(() => { dlg.close(); openHabitDialog(ctx); if (ctx.rerender) return ctx.rerender(); });
+      return;
+    }
+    notify(next ? '恢复打卡目标需要在设置里管理（已打开设置 → OpenFlow）' : '归档打卡目标需要在设置里管理（已打开设置 → OpenFlow）');
+    if (ctx.actions.openSettings) ctx.actions.openSettings();
+  };
+  const row = (habit, isArchived) => h('div', { class: 'flow-checkin-manage-row', 'data-habit-id': habit.id },
+    h('span', { class: 'flow-checkin-manage-grip', text: '⋮⋮' }),
+    h('span', { class: 'flow-checkin-manage-name', text: habit.name }),
+    h('span', { class: 'flow-checkin-manage-area', text: isArchived ? '已归档' : '使用中' }),
+    h('div', { class: 'flow-checkin-manage-actions' },
+      h('button', {
+        class: 'flow-checkin-manage-action flow-core-text-button', type: 'button', text: isArchived ? '恢复' : '归档',
+        onClick: () => archive(habit, isArchived),
+      })));
+  const dlg = mountDialog(ctx, {
+    title: '管理打卡目标',
+    desc: `当前共 ${habits.length} 个打卡目标（${active.length} 个使用中 · ${archived.length} 个已归档）。完整库中可新建、排序或归档打卡目标。`,
+    content: [
+      h('div', { class: 'flow-checkin-manage-list' }, active.map(x => row(x, false))),
+      archived.length
+        ? h('div', { class: 'flow-checkin-manage-archive' },
+          h('div', { class: 'flow-checkin-manage-archive-summary', text: `已归档 ${archived.length} 个` }),
+          h('div', { class: 'flow-checkin-manage-archive-list' }, archived.map(x => row(x, true))))
+        : null,
+    ],
+    buttons: [
+      h('button', { class: 'flow-core-button-normal', type: 'button', text: '打开设置', onClick: () => { dlg.close(); if (ctx.actions.openSettings) ctx.actions.openSettings(); } }),
+      h('button', { class: 'flow-core-button-primary mod-cta', type: 'button', text: '完成', onClick: () => dlg.close() }),
+    ],
+  });
+}
+
+// ---------------------------------------------------------------------------
 // 动作 dock
 // ---------------------------------------------------------------------------
 function actionHandler(ctx, id) {
@@ -123,11 +225,16 @@ function monthGrid(date, opts = {}) {
   selectedWeek.setDate(date.getDate() - ((date.getDay() + 6) % 7));
   const prevWeek = new Date(selectedWeek);
   prevWeek.setDate(selectedWeek.getDate() - 7);
+  // 按「日期」比较，不能用 getTime()：selectedWeek 带当前时分秒，weekStart 是零点，
+  // 直接比时间戳会永远不相等 → 本周被判成 is-off-window 被 CSS 隐藏（今天不可见）。
+  const selectedWeekKey = dayKey(selectedWeek);
+  const prevWeekKey = dayKey(prevWeek);
   const cells = [];
   for (let w = 0; w < 6; w++) {
     const weekStart = new Date(start);
     weekStart.setDate(start.getDate() + w * 7);
-    const offWindow = weekStart.getTime() !== selectedWeek.getTime() && weekStart.getTime() !== prevWeek.getTime();
+    const weekKey = dayKey(weekStart);
+    const offWindow = weekKey !== selectedWeekKey && weekKey !== prevWeekKey;
     const weekNo = (() => {
       const t = new Date(weekStart);
       t.setDate(t.getDate() + 3);
@@ -199,7 +306,7 @@ function capturePanel(ctx) {
   const grid = h('div', { class: 'flow-quick-capture-calendar-grid' },
     h('div', { class: 'flow-quick-capture-calendar-corner', text: '周' }),
     weekdays.map(w => h('div', { class: 'flow-quick-capture-calendar-weekday', text: w })),
-    monthGrid(displayMonth, {
+    monthGrid(monthOffset === 0 ? selected : displayMonth, {
       hasNote,
       onOpenWeek: d => openPeriodic('week', d),
       onOpenDay: key => ctx.actions && ctx.actions.openDay && ctx.actions.openDay(key),
@@ -233,7 +340,10 @@ function capturePanel(ctx) {
     const text = (input.value || '').trim();
     if (!text) return;
     input.value = '';
-    if (ctx.actions && ctx.actions.capture) return Promise.resolve(ctx.actions.capture(text)).then(() => ctx.rerender && ctx.rerender());
+    if (ctx.actions && ctx.actions.capture) return Promise.resolve(ctx.actions.capture(text)).then(() => {
+      if (ctx.actions.notify) ctx.actions.notify('已记录到今日速记');
+      if (ctx.rerender) return ctx.rerender();
+    });
   };
   input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); } });
   const expandInput = () => {
@@ -291,16 +401,20 @@ function capturePanel(ctx) {
           h('div', { class: 'flow-quick-capture-timeline-date-main', text: `${label} ${date}` })),
         h('div', { class: 'flow-quick-capture-timeline-date-meta', text: `周${weekdayCN(d)} · ${items.length} 条` })));
     if (!groupCollapsed) for (const c of items) {
-      grp.appendChild(h('div', { class: 'flow-quick-capture-card', 'data-flow-capture-id': c.id },
+      const converted = !!c.converted;
+      const convertedName = converted ? String(c.converted).replace(/^.*\//, '').replace(/\.md$/, '') : '';
+      grp.appendChild(h('div', { class: 'flow-quick-capture-card' + (converted ? ' is-converted' : ''), 'data-flow-capture-id': c.id },
         h('div', { class: 'flow-quick-capture-card-meta' },
+          converted ? h('span', { class: 'flow-quick-capture-card-converted', title: `已转化：${convertedName}`, 'aria-label': '已转化', text: '✓', style: { color: 'var(--flow-accent)', marginRight: '2px' } }) : null,
           h('div', { class: 'flow-quick-capture-card-time', text: c.time }),
           h('div', { class: 'flow-quick-capture-card-actions' },
-            h('button', { class: 'flow-quick-capture-card-action flow-quick-capture-card-convert flow-core-text-button', type: 'button', 'aria-label': '转化', text: '转化', onClick: () => ctx.actions && ctx.actions.convertCapture && ctx.actions.convertCapture(c, 'Note') }),
-            h('button', { class: 'flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button', type: 'button', 'aria-label': '复制', text: '复制', onClick: () => { try { navigator.clipboard.writeText(c.text); } catch (_) {} } }),
-            h('button', { class: 'flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-danger', type: 'button', 'aria-label': '删除', text: '删除', onClick: () => ctx.actions && ctx.actions.deleteCapture && ctx.actions.deleteCapture(c) }))),
-        h('div', { class: 'flow-quick-capture-card-bubble flow-quick-capture-card-content' },
+            converted ? null : h('button', { class: 'flow-quick-capture-card-action flow-quick-capture-card-convert flow-core-text-button', type: 'button', 'aria-label': '把这条快速捕捉转化为笔记、任务或项目', text: '转化', onClick: () => openConvertDialog(ctx, c) }),
+            h('button', { class: 'flow-quick-capture-card-action flow-quick-capture-card-copy flow-core-text-button', type: 'button', 'aria-label': '复制这条快速捕捉', text: '复制', onClick: () => { try { navigator.clipboard.writeText(c.text); } catch (_) {} } }),
+            h('button', { class: 'flow-quick-capture-card-action flow-quick-capture-card-delete flow-core-text-button flow-core-text-button-danger', type: 'button', 'aria-label': '删除这条快速捕捉', text: '删除', onClick: () => ctx.actions && ctx.actions.deleteCapture && ctx.actions.deleteCapture(c) }))),
+        h('div', { class: 'flow-quick-capture-card-bubble flow-quick-capture-card-content' + (converted ? ' has-converted-target' : '') },
           h('button', {
             class: 'flow-quick-capture-card-text', type: 'button', text: c.text, 'aria-pressed': 'false', title: '点击标记为已处理',
+            style: { background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', display: 'block', font: 'inherit', height: 'auto', margin: '0', padding: '0', textAlign: 'inherit', width: '100%' },
             onClick: e => {
               const card = e.currentTarget.closest('.flow-quick-capture-card');
               if (!card) return;
@@ -309,7 +423,15 @@ function capturePanel(ctx) {
               const time = card.querySelector('.flow-quick-capture-card-time');
               if (time) time.textContent = (checked ? '✓ ' : '') + String(c.time);
             },
-          }))));
+          }),
+          converted
+            ? h('a', {
+              class: 'flow-quick-capture-converted-target', href: '#', title: `打开：${c.converted}`,
+              onClick: e => { e.preventDefault(); if (ctx.actions && ctx.actions.openPath) ctx.actions.openPath(c.converted); },
+            },
+              h('span', { class: 'flow-quick-capture-card-converted-icon', html: ICON.fileText }),
+              h('span', { text: convertedName }))
+            : null)));
     }
     list.appendChild(grp);
   }
@@ -326,9 +448,9 @@ function capturePanel(ctx) {
 // ---------------------------------------------------------------------------
 // 收藏 / 最近打开
 // ---------------------------------------------------------------------------
-function fileRow(item, extraClass = '', asButton = false) {
+function fileRow(item, extraClass = '', asButton = false, isActive = false) {
   const title = String(item.path || item.name || '').replace(/^.*\//, '').replace(/\.md$/, '');
-  const cls = asButton ? 'flow-favorite-row' : 'flow-recent-file-row';
+  const cls = (asButton ? 'flow-favorite-row' : 'flow-recent-file-row') + (isActive ? ' is-active' : '');
   return asButton
     ? h('button', { class: cls + ' ' + extraClass, type: 'button', title: item.path || title, 'aria-label': `打开收藏 ${title}`, 'data-path': item.path,
       onClick: () => ctx.actions && ctx.actions.openPath && ctx.actions.openPath(item.path) },
@@ -349,10 +471,12 @@ function recentPanel(ctx) {
       onClick: () => { state.recentTab = t; if (ctx.rerender) ctx.rerender(); },
     })));
   const body = h('div', { class: 'flow-recent-files-scroll' });
+  const currentPath = ctx.current ? ctx.current.path : '';
   if (sub !== '收藏') {
-    const items = (ctx.app.recent || []).slice(0, 30);
-    const list = h('div', { class: 'flow-recent-files-list' }, items.map(it => fileRow(it)));
-    if (!items.length) list.appendChild(h('div', { class: 'flow-empty', text: '还没有最近打开的文档' }));
+    const limit = Number(ctx.settings && ctx.settings.recentLimit) || 10;
+    const items = (ctx.app.recent || []).slice(0, limit);
+    const list = h('div', { class: 'flow-recent-files-list' }, items.map(it => fileRow(it, '', false, !!currentPath && it.path === currentPath)));
+    if (!items.length) list.appendChild(h('div', { class: 'flow-unified-panel-empty', text: '还没有最近打开的文档' }));
     body.appendChild(list);
     return h('div', { class: 'flow-unified-panel-surface flow-recent-panel flow-panel-surface' }, tabs, h('div', { class: 'flow-favorites-hairline' }), body);
   }
@@ -526,6 +650,8 @@ function creationPanel(ctx) {
   const composer = h('div', { class: 'flow-scratch-buffer-composer' }, input,
     h('div', { class: 'flow-scratch-buffer-hint', text: '⏎ 保存 · ⇧⏎ 换行' }),
     h('button', { class: 'flow-scratch-buffer-submit flow-core-icon-button', type: 'button', 'aria-label': '保存到草稿', title: '保存到草稿', html: ICON.send, onClick: send }));
+  // demo: ⏎ 保存、⇧⏎ 换行
+  input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
   const toolbar = h('div', { class: 'flow-scratch-buffer-toolbar' },
     h('div', { class: 'flow-scratch-buffer-preview-lines' },
       h('span', { class: 'flow-scratch-buffer-preview-label', text: '折叠显示' }),
@@ -563,8 +689,27 @@ function creationPanel(ctx) {
 // 专注
 // ---------------------------------------------------------------------------
 function focusPanel(ctx) {
+  const state = ctx.state || (ctx.state = {});
   const timer = ctx.app.timer;
-  const durationMin = Number(ctx.settings.focusMinutes) || 45;
+  // 番茄时长：demo 点击「45 分钟番茄」在 45 → 60 → 25 之间循环，立即改表盘。
+  // 优先用本会话的覆盖值，其次 settings.focusMinutes；可选 action 负责持久化。
+  const settingDuration = Number(ctx.settings.focusMinutes) || 45;
+  const durationMin = timer
+    ? Math.max(1, Math.round(timer.durationMs / 60000))
+    : (Number(state.focusMinutes) || settingDuration);
+  const DURATION_CYCLE = [45, 60, 25];
+  const cycleDuration = () => {
+    if (timer) { if (ctx.actions.notify) ctx.actions.notify('专注进行中，先结束本次专注再调整时长'); return; }
+    const idx = DURATION_CYCLE.indexOf(durationMin);
+    const next = DURATION_CYCLE[(idx + 1 + DURATION_CYCLE.length) % DURATION_CYCLE.length];
+    state.focusMinutes = next;
+    if (ctx.actions.setFocusMinutes) {
+      Promise.resolve(ctx.actions.setFocusMinutes(next)).then(() => ctx.rerender && ctx.rerender());
+    } else if (ctx.rerender) {
+      ctx.rerender();
+    }
+    if (ctx.actions.notify) ctx.actions.notify(`番茄时长已切换为 ${next} 分钟` + (ctx.actions.setFocusMinutes ? '' : '（本次会话生效；持久化在 设置 → OpenFlow → 专注时长）'));
+  };
   const remainingSec = timer ? Math.max(0, Math.round((timer.remainingMs - (timer.status === 'running' ? Date.now() - timer.startedAt : 0)) / 1000)) : durationMin * 60;
   const mm = Math.floor(remainingSec / 60), ss = remainingSec % 60;
   const progress = timer ? Math.max(0, Math.min(1, (timer.durationMs - remainingSec * 1000) / timer.durationMs)) : 0;
@@ -587,16 +732,43 @@ function focusPanel(ctx) {
         h('span', { class: 'flow-focus-dial-time', text: `${pad2(mm)}:${pad2(ss)}` }),
         h('span', { class: 'flow-focus-dial-sub', text: timer ? (timer.status === 'running' ? '专注中' : '已暂停') : '准备就绪' }))),
     h('div', { class: 'flow-focus-status-line' },
-      h('span', { class: 'flow-focus-status-word', text: timer ? (timer.status === 'running' ? '专注中' : '已暂停') : '空闲' }),
+      h('span', { class: 'flow-focus-status-word' + (timer && timer.status === 'running' ? ' is-running' : ''), text: timer ? (timer.status === 'running' ? '专注中' : '已暂停') : '空闲' }),
       h('span', { text: ' · ' }),
-      h('button', { class: 'flow-focus-duration-link flow-core-text-button', type: 'button', 'aria-label': '调整番茄时长', title: '点击切换番茄时长（25 / 45 / 60 分钟）', text: `${timer ? Math.round(timer.durationMs / 60000) : durationMin} 分钟番茄`, onClick: () => ctx.actions && ctx.actions.notify && ctx.actions.notify('番茄时长：可在 设置 → OpenFlow → 专注时长 调整') })));
-  const controls = h('div', { class: 'flow-focus-controls is-single' },
+      h('button', { class: 'flow-focus-duration-link flow-core-text-button', type: 'button', 'aria-label': '调整番茄时长', title: '点击切换番茄时长（45 / 60 / 25 分钟）', text: `${durationMin} 分钟番茄`, onClick: cycleDuration })));
+  // demo：进行中三键「暂停 / 终止 / 取消」；终止记入中途终止，取消不留记录。
+  const finishTimer = (kind) => {
+    const actions = ctx.actions || {};
+    const notify = t => actions.notify && actions.notify(t);
+    if (kind === 'cancel') {
+      // 「取消」= 不留记录；views.js 有 focusCancel 时用它，否则提示（不要误写成完成）
+      if (actions.focusCancel) {
+        Promise.resolve(actions.focusCancel()).then(() => { if (ctx.rerender) return ctx.rerender(); }).catch(() => {});
+        notify('已取消本次专注');
+      } else {
+        notify('取消专注需要在 views.js 里接 focusCancel，当前请先「暂停」或「终止」');
+      }
+      return;
+    }
+    // 「终止」= 记录为中途终止；views.js 有 focusAbort 时用它，否则退回结束（会记为完成）
+    const run = actions.focusAbort ? actions.focusAbort() : (actions.focusFinish ? actions.focusFinish() : null);
+    Promise.resolve(run).then(() => { if (ctx.rerender) return ctx.rerender(); }).catch(() => {});
+    notify('已终止本次专注');
+  };
+  const controls = h('div', { class: 'flow-focus-controls' + (timer ? '' : ' is-single') },
     timer
-      ? h('button', { class: 'flow-focus-button flow-core-button-primary', type: 'button', text: timer.status === 'running' ? '暂停专注' : '继续专注', onClick: () => ctx.actions && ctx.actions.focusToggle && ctx.actions.focusToggle() })
-      : h('button', { class: 'flow-focus-button is-primary mod-cta flow-core-button-primary', type: 'button', onClick: () => ctx.actions && ctx.actions.focusStart && ctx.actions.focusStart() },
+      ? h('button', { class: 'flow-focus-button is-soft flow-core-button-neutral', type: 'button', text: timer.status === 'running' ? '暂停' : '继续专注', onClick: () => ctx.actions && ctx.actions.focusToggle && ctx.actions.focusToggle() })
+      : h('button', { class: 'flow-focus-button is-primary mod-cta flow-core-button-primary', type: 'button', onClick: () => {
+        if (ctx.actions && ctx.actions.focusStart) {
+          if (state.focusMinutes && !ctx.actions.setFocusMinutes && state.focusMinutes !== settingDuration && ctx.actions.notify) {
+            ctx.actions.notify(`实际计时按设置的 ${settingDuration} 分钟（本次会话预览 ${state.focusMinutes} 分钟）`);
+          }
+          return ctx.actions.focusStart();
+        }
+      }},
         h('span', { class: 'flow-focus-button-icon', html: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="m6 3 14 9-14 9V3z"></path></svg>' }),
         h('span', { text: '开始专注' })),
-    timer ? h('button', { class: 'flow-focus-button flow-core-button-neutral', type: 'button', text: '结束', onClick: () => ctx.actions && ctx.actions.focusFinish && ctx.actions.focusFinish() }) : null);
+    timer ? h('button', { class: 'flow-focus-button is-quiet flow-core-button-neutral', type: 'button', text: '终止', onClick: () => finishTimer('abort') }) : null,
+    timer ? h('button', { class: 'flow-focus-button is-quiet is-cancel flow-core-button-neutral', type: 'button', text: '取消', onClick: () => finishTimer('cancel') }) : null);
   const docLine = h('div', { class: 'flow-focus-doc-line' + (ctx.current ? '' : ' flow-focus-doc-line-empty'), text: ctx.current ? ctx.current.name : '未打开文档，将进行纯专注' });
   const statCell = (label, value, unit) => h('div', { class: 'flow-stat-cell flow-card is-fill is-compact' },
     h('div', { class: 'flow-stat-label', text: label }),
@@ -612,33 +784,44 @@ function focusPanel(ctx) {
       'aria-label': '打开专注报表', title: '打开专注报表',
       onClick: () => ctx.actions && ctx.actions.openReportTime ? ctx.actions.openReportTime('番茄时钟') : ctx.actions && ctx.actions.openView && ctx.actions.openView('report', 'time'),
     }));
+  // 时段分布（demo: summary-widget > module-head(标题+图例 少▫▫▫▫多) + half-bottom(hours+axis)）
   const hourCounts = Array.from({ length: 24 }, () => 0);
   for (const s0 of sessions) { const h0 = new Date(s0.start).getHours(); if (hourCounts[h0] !== undefined) hourCounts[h0] += 1; }
   const hourMax = Math.max(1, ...hourCounts);
   const hours = h('div', { class: 'flow-focus-hours' }, hourCounts.map((count, hh) => {
     const level = count === 0 ? 0 : Math.min(4, Math.ceil((count / hourMax) * 4));
-    return h('div', { class: `flow-focus-hour-cell flow-heat-cell is-l${level}`, title: `${hh} 时 ${count} 个番茄` }, String(hh));
+    return h('div', { class: `flow-focus-hour-cell flow-heat-cell is-l${level} is-heat-${level}`, title: `${hh} 时 ${count} 个番茄`, 'aria-label': `${hh} 时 ${count} 个番茄` });
   }));
   const hoursAxis = h('div', { class: 'flow-focus-hours-axis' }, [0, 6, 12, 18, 23].map(hh => h('span', { text: `${hh} 时` })));
   const heatLegend = h('span', { class: 'flow-focus-heat-legend' },
     h('span', { text: '少' }),
-    [1, 2, 3, 4].map(l => h('span', { class: `flow-focus-heat-swatch flow-heat-cell is-l${l}` })),
+    [1, 2, 3, 4].map(l => h('span', { class: `flow-focus-heat-swatch flow-heat-cell is-l${l} is-heat-${l}` })),
     h('span', { text: '多' }));
-  const split = h('div', { class: 'flow-focus-split' },
-    h('div', { class: 'flow-focus-split-bar' },
-      h('div', { class: 'flow-focus-split-completed', style: { width: `${rate}%` } }),
+  const hoursWidget = h('div', { class: 'flow-focus-summary-widget' },
+    h('div', { class: 'flow-focus-module-head' },
+      h('span', { class: 'flow-focus-module-title', text: '时段分布' }), heatLegend),
+    h('div', { class: 'flow-focus-half-bottom' }, hours, hoursAxis));
+  // 完成情况（demo: split-bar.flow-bar-track.is-mid + split-legend 两行带色块）
+  const splitWidget = h('div', { class: 'flow-focus-summary-widget' },
+    h('div', { class: 'flow-focus-module-head' },
+      h('span', { class: 'flow-focus-module-title', text: '完成情况' }),
+      h('span', { class: 'flow-focus-rate-value', text: `完成率 ${rate}%` })),
+    h('div', { class: 'flow-focus-split-bar flow-bar-track is-mid' },
+      h('div', { class: 'flow-focus-split-completed flow-bar-fill is-strong', style: { width: `${rate}%` } }),
       h('div', { class: 'flow-focus-split-abandoned', style: { width: `${100 - rate}%` } })),
     h('div', { class: 'flow-focus-split-legend' },
-      h('div', { class: 'flow-focus-split-row' }, h('span', { class: 'flow-focus-split-name', text: '完成' }), h('span', { class: 'flow-focus-split-num', text: `${completed} 个` }), h('span', { class: 'flow-focus-split-percent', text: `${rate}%` })),
-      h('div', { class: 'flow-focus-split-row' }, h('span', { class: 'flow-focus-split-name', text: '中途终止' }), h('span', { class: 'flow-focus-split-num', text: `${abandoned} 个` }), h('span', { class: 'flow-focus-split-percent', text: `${100 - rate}%` }))));
+      h('div', { class: 'flow-focus-split-row' },
+        h('span', { class: 'flow-focus-heat-swatch flow-heat-cell is-l4 is-heat-4' }),
+        h('span', { class: 'flow-focus-split-name', text: '完成' }),
+        h('span', { class: 'flow-focus-split-num' }, h('span', { text: `${completed} 个` }), h('span', { class: 'flow-focus-split-percent', text: `${rate}%` }))),
+      h('div', { class: 'flow-focus-split-row' },
+        h('span', { class: 'flow-focus-heat-swatch flow-heat-cell is-abandoned' }),
+        h('span', { class: 'flow-focus-split-name', text: '中途终止' }),
+        h('span', { class: 'flow-focus-split-num' }, h('span', { text: `${abandoned} 个` }), h('span', { class: 'flow-focus-split-percent', text: `${100 - rate}%` })))));
+  const summaryWidgets = h('div', { class: 'flow-focus-summary-widgets' }, hoursWidget, splitWidget);
   const primary = h('div', { class: 'flow-focus-primary' }, dial, controls, docLine,
-    h('hr', { class: 'flow-focus-hairline' }), statsHead, stats,
-    h('hr', { class: 'flow-focus-hairline' }),
-    h('div', { class: 'flow-focus-module-head' }, h('span', { class: 'flow-focus-module-title', text: '时段分布' }), heatLegend),
-    hours, hoursAxis,
-    h('hr', { class: 'flow-focus-hairline' }),
-    h('div', { class: 'flow-focus-module-head' }, h('span', { class: 'flow-focus-module-title', text: '完成情况' }), h('span', { class: 'flow-focus-split-percent', text: `完成率 ${rate}%` })),
-    split);
+    h('hr', { class: 'flow-focus-hairline' }), statsHead, stats);
+
   const docName = path => {
     const rec = (ctx.records || []).find(r => r.path === path);
     return rec ? rec.name : String(path || '').replace(/^.*\//, '').replace(/\.md$/, '');
@@ -666,8 +849,11 @@ function focusPanel(ctx) {
       h('span', { class: 'flow-focus-stats-asof', text: '最近 30 条' })),
     h('div', { class: 'flow-focus-recent' },
       recordsList.length ? recordsList : h('div', { class: 'flow-quick-capture-empty', text: '还没有专注记录，开始一次专注后会出现在这里。' })));
+  const secondary = h('div', { class: 'flow-focus-secondary' },
+    h('div', { class: 'flow-focus-summary' }, summaryWidgets),
+    recordsSection);
   return h('div', { class: 'flow-focus-panel' },
-    h('div', { class: 'flow-focus-layout' }, primary, recordsSection));
+    h('div', { class: 'flow-focus-layout' }, primary, secondary));
 }
 
 // ---------------------------------------------------------------------------
@@ -704,13 +890,15 @@ function checkinPanel(ctx) {
     h('button', { class: ['flow-checkin-seg-button', 'flow-panel-tab', mode === 'list' ? 'is-active' : ''], type: 'button', text: '清单', onClick: () => { state.checkinMode = 'list'; if (ctx.rerender) ctx.rerender(); } }),
     h('button', { class: ['flow-checkin-seg-button', 'flow-panel-tab', mode === 'grid' ? 'is-active' : ''], type: 'button', text: '周格', onClick: () => { state.checkinMode = 'grid'; if (ctx.rerender) ctx.rerender(); } }));
   const nav = h('div', { class: 'flow-checkin-week-nav' },
-    h('button', { class: 'flow-word-nav', type: 'button', 'aria-label': '上一周', text: '‹', onClick: () => { state.checkinWeek = offset - 1; if (ctx.rerender) ctx.rerender(); } }),
+    mode === 'grid' ? h('button', { class: 'flow-word-nav', type: 'button', 'aria-label': '上一周', text: '‹', onClick: () => { state.checkinWeek = offset - 1; if (ctx.rerender) ctx.rerender(); } }) : null,
     h('span', { class: 'flow-checkin-week-label', text: `第 ${weekNo} 周` }),
-    h('button', { class: 'flow-word-nav', type: 'button', 'aria-label': '下一周', text: '›', onClick: () => { state.checkinWeek = offset + 1; if (ctx.rerender) ctx.rerender(); } }));
+    mode === 'grid' ? h('button', { class: 'flow-word-nav', type: 'button', 'aria-label': '下一周', text: '›', onClick: () => { state.checkinWeek = offset + 1; if (ctx.rerender) ctx.rerender(); } }) : null);
   const head = h('div', { class: 'flow-checkin-view-head' }, seg, nav);
   const rangeText = `${days[0].getMonth() + 1} 月 ${days[0].getDate()} 日 – ${days[6].getMonth() + 1} 月 ${days[6].getDate()} 日`;
+  // demo 清单模式：单日「11 月 24 日 · 周二」；周格模式：整周区间
+  const listDateText = `${today.getMonth() + 1} 月 ${today.getDate()} 日 · 周${weekdayCN(today)}`;
   const dayHead = h('div', { class: 'flow-checkin-day-head' },
-    h('span', { class: 'flow-checkin-day-title', text: rangeText }),
+    h('span', { class: 'flow-checkin-day-title', text: mode === 'list' ? listDateText : rangeText }),
     h('span', { class: 'flow-checkin-day-meta' }, h('span', { text: '今日 ' }), h('span', { class: 'flow-checkin-day-meta-done', text: String(doneToday) }), h('span', { text: ` / ${habits.length}` })));
   const gridHead = h('div', { class: 'flow-checkin-grid-head' }, h('span', { text: '' }),
     ['一', '二', '三', '四', '五', '六', '日'].map((w, i) => h('span', { class: dayKeys[i] === todayKey ? 'is-today' : '', text: w })));
@@ -732,7 +920,12 @@ function checkinPanel(ctx) {
         const next = !cell.classList.contains('is-hit');
         cell.classList.toggle('is-hit', next);
         cell.setAttribute('aria-pressed', next ? 'true' : 'false');
-        if (ctx.actions && ctx.actions.setHabit) ctx.actions.setHabit(habit.id, dayKey(d), next);
+        if (ctx.actions && ctx.actions.setHabit) {
+          Promise.resolve(ctx.actions.setHabit(habit.id, dayKey(d), next))
+            .then(() => { if (ctx.rerender) return ctx.rerender(); })
+            .catch(() => {});
+        }
+        if (ctx.actions && ctx.actions.notify) ctx.actions.notify(next ? `已完成 今天「${habit.name}」打卡` : `已取消 今天「${habit.name}」打卡`);
       });
       return cell;
     }))));
@@ -746,7 +939,12 @@ function checkinPanel(ctx) {
           const next = !cell.classList.contains('is-hit');
           cell.classList.toggle('is-hit', next);
           cell.setAttribute('aria-pressed', next ? 'true' : 'false');
-          if (ctx.actions && ctx.actions.setHabit) ctx.actions.setHabit(habit.id, todayKey, next);
+          if (ctx.actions && ctx.actions.setHabit) {
+            Promise.resolve(ctx.actions.setHabit(habit.id, todayKey, next))
+              .then(() => { if (ctx.rerender) return ctx.rerender(); })
+              .catch(() => {});
+          }
+          if (ctx.actions && ctx.actions.notify) ctx.actions.notify(next ? `已完成 今天「${habit.name}」打卡` : `已取消 今天「${habit.name}」打卡`);
         } }),
         h('span', { class: 'flow-checkin-day-meta', text: `连续 ${streak(habit)} 天` }));
     }))
@@ -766,13 +964,32 @@ function checkinPanel(ctx) {
     statCell('本周完成率', String(weekRate), '%'),
     statCell('最长连续', String(longest), ' 天'),
     statCell('本周全勤', String(fullDays), ' 天'));
+  const archivedCount = (ctx.app.habits || []).filter(x => x.archived).length;
+  const manageMeta = `${habits.length} 个使用中` + (archivedCount ? ` · ${archivedCount} 个已归档` : '');
   const manage = h('div', { class: 'flow-checkin-manage-entry' },
     h('div', { class: 'flow-checkin-manage-entry-copy' },
       h('div', { class: 'flow-checkin-manage-entry-title', text: '打卡目标' }),
-      h('div', { class: 'flow-checkin-manage-entry-meta', text: `${habits.length} 个使用中` })),
-    h('button', { class: 'flow-checkin-manage-open flow-core-button-normal', type: 'button', text: '管理打卡目标', onClick: () => ctx.actions && ctx.actions.notify && ctx.actions.notify('管理打卡目标') }));
+      h('div', { class: 'flow-checkin-manage-entry-meta', text: manageMeta })),
+    h('button', { class: 'flow-checkin-manage-open flow-core-button-normal', type: 'button', text: '管理打卡目标', onClick: () => openHabitDialog(ctx) }));
+  const writeJournal = () => {
+    const actions = ctx.actions || {};
+    const notify = t => actions.notify && actions.notify(t);
+    if (typeof actions.writeHabitsToDaily === 'function') {
+      Promise.resolve(actions.writeHabitsToDaily(todayKey)).then(() => notify('已将今日打卡写入日笔记')).catch(err => notify((err && err.message) || '写入失败'));
+      return;
+    }
+    // 没有专门 action 时：把今天的打卡状态重写一遍（core.setHabit 在开启 writeHabits 时会写日笔记），再打开日笔记
+    const pending = habits.map(habit => {
+      const on = !!(checks[habit.id + '|' + todayKey] && checks[habit.id + '|' + todayKey].checked);
+      return actions.setHabit ? Promise.resolve(actions.setHabit(habit.id, todayKey, on)).catch(() => null) : null;
+    }).filter(Boolean);
+    Promise.resolve(Promise.all(pending)).then(() => {
+      notify('已将今日打卡写入日笔记');
+      if (actions.openToday) actions.openToday();
+    }).catch(() => notify('写入日笔记失败'));
+  };
   const journal = h('div', { class: 'flow-checkin-journal-zone' },
-    h('button', { class: 'flow-checkin-manage-open flow-checkin-journal-write flow-core-button-neutral', type: 'button', text: '将打卡动态写入日笔记', onClick: () => ctx.actions && ctx.actions.openToday && ctx.actions.openToday() }));
+    h('button', { class: 'flow-checkin-manage-open flow-checkin-journal-write flow-core-button-neutral', type: 'button', text: '将打卡动态写入日笔记', onClick: writeJournal }));
   return h('div', { class: 'flow-checkin-panel' },
     h('div', { class: 'flow-checkin-layout' },
       h('div', { class: 'flow-checkin-primary-col' }, head, dayHead, mode === 'grid' ? gridHead : null, listView,
@@ -790,6 +1007,7 @@ function render(root, ctx, opts = {}) {
   const rawTab = state.tab || opts.tab || ctx.tab || 'dock';
   const tab = TABS.some(t => t[0] === rawTab) ? rawTab : (LABELS[rawTab] || 'dock');
   root.textContent = '';
+  ctx.__panelRoot = root;
   const leaf = surface(root, ctx, 'flow-core-unified-panel');
   const views = {
     dock: () => actionDock(ctx),

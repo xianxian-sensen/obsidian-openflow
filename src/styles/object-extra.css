@@ -1,0 +1,21 @@
+/* object-extra — 复刻补齐样式（由构建按顺序拼接） */
+
+/*
+ * 剪藏关联表：当前范围列的圆角描边（CL-04）。
+ * demo 的 .flow-clipping-link-current 依赖 JS 量列宽后写内联样式；离线渲染不做
+ * 测量，这里隐藏那个空 overlay，直接给当前列的表头画同样的圆角描边。
+ */
+.flow-clipping-link-table .flow-clipping-link-current {
+  display: none;
+}
+.flow-clipping-link-head.is-current {
+  position: relative;
+}
+.flow-clipping-link-head.is-current::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--flow-clipping-link-mark-out, 3px)) 0;
+  border: 1px solid var(--flow-dash-muted, #8a8a8e);
+  border-radius: var(--flow-radius-sm, 4px);
+  pointer-events: none;
+}

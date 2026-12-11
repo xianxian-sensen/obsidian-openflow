@@ -1,10 +1,10 @@
 {
-	"id": "openflow",
-	"name": "OpenFlow",
-	"version": "0.2.0",
-	"minAppVersion": "1.5.0",
-	"description": "OpenFlow：按 FLO.W 可交互 demo 1:1 复刻的本地知识工作系统（报表/行动/面板三套视图，复用真机插件样式，无账号无云同步）",
-	"author": "线线",
-	"authorUrl": "",
-	"isDesktopOnly": false
+ "id": "openflow",
+ "name": "OpenFlow",
+ "version": "0.3.0",
+ "minAppVersion": "1.5.0",
+ "description": "OpenFlow：按 FLO.W 可交互 demo 1:1 复刻的本地知识工作系统（报表/行动/面板三套视图，复用真机插件样式，无账号无云同步）",
+ "author": "线线",
+ "authorUrl": "",
+ "isDesktopOnly": false
 }

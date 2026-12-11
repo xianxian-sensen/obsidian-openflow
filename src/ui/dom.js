@@ -100,7 +100,7 @@ const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
  */
 function surface(root, ctx, dataType) {
   root.classList.add('obsidian-sim', 'openflow-surface');
-  if (ctx.mobile) root.classList.add('is-mobile');
+  if (ctx.mobile) root.classList.add('is-mobile', 'is-phone', 'is-mobile-layout');
   if (ctx.dark) root.classList.add('theme-dark');
   const { vars } = themeVars(ctx.settings && ctx.settings.themeId || 'mint', {
     dark: !!ctx.dark,

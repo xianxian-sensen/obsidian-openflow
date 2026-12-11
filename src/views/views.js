@@ -102,6 +102,36 @@ async function buildCtx(plugin, view, tab) {
       focusStart() { return p.guard(() => p.core.startFocus(p.core.current()?.path)); },
       focusToggle() { const t = p.data.timer; return p.guard(() => t && t.status === 'running' ? p.core.pauseFocus() : p.core.resumeFocus()); },
       focusFinish() { return p.guard(() => p.core.finishFocus('completed')); },
+      focusAbort() { return p.guard(() => p.core.finishFocus('abandoned')).then(() => rerenderView(view)); },
+      focusCancel() { return p.guard(() => p.core.cancelFocus()).then(() => rerenderView(view)); },
+      setFocusMinutes(n) {
+        const m = Math.min(180, Math.max(5, Number(n) || 45));
+        p.settings.focusMinutes = m;
+        return p.guard(() => p.saveSettings()).then(() => rerenderView(view));
+      },
+      archiveHabit(id, archived) {
+        const habit = (p.data.habits || []).find(x => x.id === id);
+        if (!habit) return Promise.resolve();
+        habit.archived = archived !== false;
+        return p.guard(() => p.saveData()).then(() => rerenderView(view));
+      },
+      restoreHabit(id) {
+        const habit = (p.data.habits || []).find(x => x.id === id);
+        if (!habit) return Promise.resolve();
+        habit.archived = false;
+        return p.guard(() => p.saveData()).then(() => rerenderView(view));
+      },
+      writeHabitsToDaily(date) {
+        const key = /^\d{4}-\d{2}-\d{2}$/.test(String(date || '')) ? String(date) : (p.core && p.core.todayKey ? p.core.todayKey() : new Date().toISOString().slice(0, 10));
+        const checks = p.data.checks || {};
+        const habits = (p.data.habits || []).filter(x => !x.archived);
+        return p.guard(async () => {
+          for (const h of habits) {
+            const on = !!(checks[h.id + '|' + key] && checks[h.id + '|' + key].checked);
+            await p.core.setHabit(h.id, key, on);
+          }
+        }).then(() => { p.notify('已把今日打卡写入日笔记'); return rerenderView(view); });
+      },
       popout(kind) { return p.popout(kind); },
       addDraft(path, text) { return p.guard(() => p.core.addDraft(path, text)); },
       setGoal(path, words) {
@@ -118,6 +148,35 @@ async function buildCtx(plugin, view, tab) {
         return p.guard(() => p.core.startSprint(path, minutes, target)).then(() => rerenderView(view));
       },
       stopSprint() { return p.guard(() => p.core.stopSprint()).then(() => rerenderView(view)); },
+      createSchedule(payload) {
+        const p2 = payload || {};
+        const title = String(p2.title || '').trim() || '新日程';
+        const date = /^\d{4}-\d{2}-\d{2}$/.test(String(p2.date || '')) ? String(p2.date) : new Date().toISOString().slice(0, 10);
+        const start = p2.start || '09:00';
+        const end = p2.end || '10:00';
+        return p.guard(async () => {
+          const file = await p.core.createObject(p2.type || 'Task', title);
+          const path = file && file.path ? file.path : (file && file.file ? file.file.path : '');
+          if (path && p.core.patch) await p.core.patch(path, { '计划开始': date + 'T' + start, '计划结束': date + 'T' + end });
+          p.notify('已新建日程：' + title);
+          return path;
+        }).then(() => rerenderView(view));
+      },
+      clearReminder(path) {
+        if (!path) return Promise.resolve();
+        if (p.data.reminders) delete p.data.reminders[path];
+        if (p.data.notified) delete p.data.notified[path];
+        return p.guard(() => p.saveData()).then(() => rerenderView(view));
+      },
+      addCountdown(name, date) {
+        const label = String(name || '').trim();
+        if (!label) return Promise.resolve();
+        p.data.countdowns = p.data.countdowns || [];
+        const when = /^\d{4}-\d{2}-\d{2}$/.test(String(date || '')) ? String(date) : new Date().toISOString().slice(0, 10);
+        p.data.countdowns.push({ id: 'cd' + Date.now() + Math.random().toString(36).slice(2, 6), name: label, date: when, yearly: true, archived: false });
+        return p.guard(() => p.saveData()).then(() => { rerenderView(view); p.notify('已添加倒数：' + label + '（' + when + '）'); });
+      },
+      help(title, body) { new HelpModal(p, title, body).open(); },
       editGoal(path, words) { new WritingGoalModal(p, path, words).open(); },
       editSprint() { new SprintModal(p).open(); },
       deleteDraft(id) { p.data.drafts = (p.data.drafts || []).filter(d => d.id !== id); return p.guard(() => p.saveData()).then(() => ctx.rerender && ctx.rerender()); },
@@ -269,6 +328,29 @@ class SprintModal extends Modal {
   onClose() { this.contentEl.empty(); }
 }
 
+class HelpModal extends Modal {
+  constructor(plugin, title, body) {
+    super(plugin.app);
+    this.p = plugin;
+    this.helpTitle = title || '说明';
+    this.helpBody = body || '';
+  }
+  onOpen() {
+    const { contentEl } = this;
+    contentEl.addClass('openflow-help-modal');
+    contentEl.createEl('h3', { text: this.helpTitle });
+    const wrap = contentEl.createDiv({ cls: 'openflow-help-body' });
+    for (const line of String(this.helpBody).split('\n')) {
+      if (line.trim()) wrap.createEl('p', { text: line });
+    }
+    const actions = contentEl.createDiv({ cls: 'openflow-goal-actions' });
+    const ok = actions.createEl('button', { text: '知道了', cls: 'mod-cta' });
+    ok.setAttribute('type', 'button');
+    ok.onclick = () => this.close();
+  }
+  onClose() { this.contentEl.empty(); }
+}
+
 class ThemeColorModal extends Modal {
   constructor(plugin) {
     super(plugin.app);
@@ -332,4 +414,4 @@ class PanelView extends ItemView {
   async render() { const host = resetHost(this); fitInsets(host); return panel.render(host, await buildCtx(this.p, this, this.tab), { tab: this.tab }); }
 }
 
-module.exports = { ReportView, ActionView, PanelView, QuickCreateModal, ThemeColorModal, buildCtx, buildRecords, rerenderView };
+module.exports = { ReportView, ActionView, PanelView, QuickCreateModal, ThemeColorModal, HelpModal, WritingGoalModal, SprintModal, buildCtx, buildRecords, rerenderView };

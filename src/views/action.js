@@ -20,6 +20,10 @@ const ACTION_ICONS = {
   chevLeft: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"></path></svg>',
   chevRight: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"></path></svg>',
 };
+const AGENDA_ICONS = {
+  plus: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"></path></svg>',
+};
+
 const STATUS_LABEL = { Doing: 'Doing', Todo: 'Todo', Waiting: 'Waiting', Done: 'Done', Cancel: 'Cancel', Paused: 'Paused' };
 
 function statusTag(r) {
@@ -49,9 +53,27 @@ function dueEl(r) {
 const planText = d => d ? `${d.getMonth() + 1} 月 ${d.getDate()} 日` : '';
 
 function miniButtons(ctx, r, isProject) {
-  const complete = h('button', { class: 'flow-core-button-neutral flow-core-button-compact flow-action-mini', type: 'button', title: '状态改为 Done，完成时间记为今天，并从今日行动移除', onClick: () => ctx.actions && ctx.actions.complete && ctx.actions.complete(r.path) },
-    h('span', { class: 'flow-action-mini-full', text: '完成' }),
-    h('span', { class: 'flow-action-mini-short', html: ACTION_ICONS.check }));
+  const done = vm.isDone(r);
+  const complete = h('button', {
+    class: ['flow-core-button-neutral', 'flow-core-button-compact', 'flow-action-mini', done ? 'is-done' : ''],
+    type: 'button',
+    title: done ? '已完成' : '状态改为 Done，完成时间记为今天，并从今日行动移除',
+    disabled: done ? true : undefined,
+    onClick: () => {
+      if (done) return;
+      const state = ctx.state || (ctx.state = {});
+      const flash = state.actionDoneFlash || (state.actionDoneFlash = {});
+      if (flash[r.path]) return;
+      flash[r.path] = true;
+      if (ctx.actions && ctx.actions.complete) {
+        try { Promise.resolve(ctx.actions.complete(r.path)).catch(() => {}); } catch (_) { /* ignore */ }
+      }
+      // A-03：先保留一行绿色删除线反馈，再收起（demo：完成动效后该行消失）
+      setTimeout(() => { delete flash[r.path]; if (ctx.rerender) ctx.rerender(); }, 1600);
+    },
+  },
+  h('span', { class: 'flow-action-mini-full', text: done ? '已完成' : '完成' }),
+  h('span', { class: 'flow-action-mini-short', html: ACTION_ICONS.check }));
   const today = h('button', { class: 'flow-core-button-neutral flow-core-button-compact flow-action-mini flow-action-mini-secondary', type: 'button', title: '把计划结束设成今天', onClick: () => {
     const today0 = new Date();
     const start = vm.planStart(r) || today0;
@@ -62,7 +84,8 @@ function miniButtons(ctx, r, isProject) {
 
 function row(ctx, r, { isProject } = {}) {
   const start = vm.planStart(r), end = vm.planEnd(r);
-  return h('div', { class: 'flow-action-trow' },
+  const done = vm.isDone(r);
+  return h('div', { class: ['flow-action-trow', done ? 'is-done' : ''] },
     miniButtons(ctx, r, isProject),
     h('button', { class: 'flow-action-row-title', type: 'button', text: r.name, onClick: () => ctx.actions && ctx.actions.openPath && ctx.actions.openPath(r.path) }),
     h('div', { class: 'flow-action-trow-meta' }, statusTag(r), dueEl(r)),
@@ -73,8 +96,8 @@ function row(ctx, r, { isProject } = {}) {
 const TIER_DESC = {
   '已逾期任务': '原定计划时间已过的事项，会优先汇总到这里提醒尽早收口\n贴近当下的逾期项靠前展示，方便第一时间补完并清零积压',
   '已逾期项目': '原定计划时间已过的事项，会优先汇总到这里提醒尽早收口\n贴近当下的逾期项靠前展示，方便第一时间补完并清零积压',
-  '有计划结束': '已经排好计划结束时间、临近截止的事项\n按截止时间从近到远排列',
-  '未排期': '还没有排计划时间的事项\n可以先挑几件在今天顺手推进',
+  '有计划结束': '落在今天收尾或今天仍处于进行周期内的重点工作\n越临近当下需要决断的事项排在越靠前的位置',
+  '有计划开始': '计划在今天开启的新动作，适合顺手启动、让计划真正运转起来\n按当前安排顺序列出，点击即可直接进入查看或勾选状态',
 };
 
 function tier(ctx, label, count, { planHeadings = true } = {}) {
@@ -108,12 +131,22 @@ function checklist(ctx, records, { isProject, limit = 5 } = {}) {
   const expandedMap = state.actionExpanded || (state.actionExpanded = {});
   const today = new Date();
   const overdue = records.filter(r => vm.isOverdue(r, today)).sort((a, b) => vm.overdueDays(b, today) - vm.overdueDays(a, today));
-  const future = records.filter(r => {
+  // A-01：demo 只有三段 —— 已逾期 / 有计划结束 / 有计划开始（不再有「未排期」）。
+  const ending = records.filter(r => {
     if (vm.isOverdue(r, today)) return false;
     const due = vm.dueDate(r);
-    return due && vm.daysBetween(today, due) <= 7;
+    if (!due) return false;
+    const diff = vm.daysBetween(today, due);
+    return diff >= 0 && diff <= 7;
   }).sort((a, b) => (vm.dueDate(a) || 0) - (vm.dueDate(b) || 0));
-  const rest = records.filter(r => !overdue.includes(r) && !future.includes(r));
+  const starting = records.filter(r => !overdue.includes(r) && !ending.includes(r))
+    .sort((a, b) => {
+      const sa = vm.planStart(a), sb = vm.planStart(b);
+      if (sa && sb) return sa - sb;
+      if (sa) return -1;
+      if (sb) return 1;
+      return String(a.name || '').localeCompare(String(b.name || ''), 'zh-Hans-CN');
+    });
   const wrap = h('div', { class: 'flow-action-checklist' });
   if (overdue.length) {
     const label = '已逾期' + (isProject ? '项目' : '任务');
@@ -126,46 +159,57 @@ function checklist(ctx, records, { isProject, limit = 5 } = {}) {
     wrap.appendChild(h('div', { class: 'flow-action-group-footer' },
       h('span', { class: 'flow-action-group-progress', text: `已显示 ${Math.min(6, overdue.length)} / ${overdue.length}` })));
   }
-  if (future.length) {
+  if (ending.length) {
     const label = '有计划结束';
-    wrap.appendChild(tier(ctx, label, future.length, { planHeadings: false }));
+    wrap.appendChild(tier(ctx, label, ending.length, { planHeadings: false }));
     const showAll = expandedMap[label] === true;
-    const shown = showAll ? future.length : Math.min(limit, future.length);
-    future.slice(0, shown).forEach(r => {
+    const shown = showAll ? ending.length : Math.min(limit, ending.length);
+    ending.slice(0, shown).forEach(r => {
       const el = row(ctx, r, { isProject });
       if (isTierCollapsed(ctx, label)) el.style.display = 'none';
       wrap.appendChild(el);
     });
-    const more = future.length - limit;
+    const more = ending.length - limit;
     wrap.appendChild(h('div', { class: 'flow-action-group-footer' },
-      h('span', { class: 'flow-action-group-progress', text: `已显示 ${shown} / ${future.length}` }),
+      h('span', { class: 'flow-action-group-progress', text: `已显示 ${shown} / ${ending.length}` }),
       more > 0 ? h('button', {
         class: 'flow-core-button-neutral flow-action-checklist-more', type: 'button',
         text: showAll ? '收起' : `显示剩余 ${more} 项`,
         onClick: () => { expandedMap[label] = !showAll; if (ctx.rerender) ctx.rerender(); },
       }) : null));
   }
-  if (rest.length) {
-    const label = '未排期';
-    wrap.appendChild(tier(ctx, label, rest.length, { planHeadings: false }));
-    rest.slice(0, 6).forEach(r => {
+  if (starting.length) {
+    const label = '有计划开始';
+    wrap.appendChild(tier(ctx, label, starting.length, { planHeadings: false }));
+    const showAll = expandedMap[label] === true;
+    const shown = showAll ? starting.length : Math.min(limit, starting.length);
+    starting.slice(0, shown).forEach(r => {
       const el = row(ctx, r, { isProject });
       if (isTierCollapsed(ctx, label)) el.style.display = 'none';
       wrap.appendChild(el);
     });
+    const more = starting.length - limit;
     wrap.appendChild(h('div', { class: 'flow-action-group-footer' },
-      h('span', { class: 'flow-action-group-progress', text: `已显示 ${Math.min(6, rest.length)} / ${rest.length}` })));
+      h('span', { class: 'flow-action-group-progress', text: `已显示 ${shown} / ${starting.length}` }),
+      more > 0 ? h('button', {
+        class: 'flow-core-button-neutral flow-action-checklist-more', type: 'button',
+        text: showAll ? '收起' : `显示剩余 ${more} 项`,
+        onClick: () => { expandedMap[label] = !showAll; if (ctx.rerender) ctx.rerender(); },
+      }) : null));
   }
-  if (!overdue.length && !future.length && !rest.length) {
+  if (!overdue.length && !ending.length && !starting.length) {
     wrap.appendChild(h('div', { class: 'flow-action-empty', text: isProject ? '没有待办项目，清空了。' : '没有待办任务，清空了。' }));
   }
   return wrap;
 }
 
 function missedReminders(ctx) {
+  const state = ctx.state || (ctx.state = {});
+  const cleared = state.actionClearedReminders || (state.actionClearedReminders = {});
   const reminders = ctx.app.reminders || {};
   const rows = [];
   for (const [path, cfg] of Object.entries(reminders)) {
+    if (cleared[path]) continue;
     const r = ctx.records.find(x => x.path === path);
     if (!r || vm.isDone(r)) continue;
     const basis = cfg.basis || '计划结束';
@@ -182,7 +226,25 @@ function missedReminders(ctx) {
     const label = diff === 0 ? `今天 ${pad2(at.getHours())}:${pad2(at.getMinutes())}` : diff === 1 ? `昨天 ${pad2(at.getHours())}:${pad2(at.getMinutes())}` : `${at.getMonth() + 1}/${at.getDate()} ${pad2(at.getHours())}:${pad2(at.getMinutes())}`;
     list.appendChild(h('div', { class: 'flow-action-rem-row is-missed is-bare' },
       h('button', { class: 'flow-action-row-title', type: 'button', text: r.name, onClick: () => ctx.actions && ctx.actions.openPath && ctx.actions.openPath(r.path) }),
-      h('button', { class: 'flow-core-button-neutral flow-core-button-compact flow-action-mini flow-action-rem-clear', type: 'button', text: '清除', onClick: () => ctx.actions && ctx.actions.notify && ctx.actions.notify('已清除提醒：' + r.name) }),
+      h('button', {
+        class: 'flow-core-button-neutral flow-core-button-compact flow-action-mini flow-action-rem-clear',
+        type: 'button',
+        text: '清除',
+        onClick: () => {
+          // A-05：宿主若提供 clearReminder 就真正清掉 data.reminders；否则先本地移除并提示。
+          cleared[r.path] = true;
+          const actions = ctx.actions || {};
+          if (typeof actions.clearReminder === 'function') {
+            try { Promise.resolve(actions.clearReminder(r.path)).catch(err => { if (actions.notify) actions.notify((err && err.message) || '清除提醒失败'); }); } catch (_) { /* ignore */ }
+          } else {
+            // 兜底：ctx.app 与 p.data 共享 reminders 对象引用，内存里先真删掉，本次运行内不再触发/展示；
+            // 持久化（data.json）需要宿主提供 clearReminder 或 save 动作（见报告）。
+            if (ctx.app && ctx.app.reminders && ctx.app.reminders[r.path]) delete ctx.app.reminders[r.path];
+            if (actions.notify) actions.notify('已清除提醒「' + r.name + '」');
+          }
+          if (ctx.rerender) ctx.rerender();
+        },
+      }),
       h('span', { class: 'flow-action-rem-time is-missed', text: label })));
   }
   return h('div', { class: 'flow-action-missed' },
@@ -196,7 +258,8 @@ function missedReminders(ctx) {
 function todayPane(ctx) {
   const state = ctx.state || (ctx.state = {});
   const isProject = state.actionList === 'project';
-  const records = ctx.records.filter(r => (isProject ? vm.isProject(r) : vm.isTask(r)) && !vm.isDone(r));
+  const flash = state.actionDoneFlash || {};
+  const records = ctx.records.filter(r => (isProject ? vm.isProject(r) : vm.isTask(r)) && (!vm.isDone(r) || flash[r.path]));
   const habits = (ctx.app.habits || []).filter(x => !x.archived);
   const today = vm.dayKey(new Date());
   const doneHabits = habits.filter(x => (ctx.app.checks || {})[x.id + '|' + today] && (ctx.app.checks || {})[x.id + '|' + today].checked).length;
@@ -206,7 +269,7 @@ function todayPane(ctx) {
   const toolbar = h('div', { class: 'flow-action-toolbar' },
     h('div', { class: 'flow-action-toolbar-start' }, seg,
       h('span', { class: 'flow-action-beta', text: '（Beta）' }),
-      h('button', { class: 'flow-core-help-button flow-action-list-help', type: 'button', 'aria-label': '清单说明', title: '按计划时间自动分组：逾期、有计划结束、未排期', html: ACTION_ICONS.help, onClick: () => ctx.actions && ctx.actions.notify && ctx.actions.notify('按计划时间自动分组：逾期 → 有计划结束 → 未排期；点分组标签可折叠。') })),
+      h('button', { class: 'flow-core-help-button flow-action-list-help', type: 'button', 'aria-label': '清单说明', title: '按计划时间自动分组：逾期、有计划结束、有计划开始', html: ACTION_ICONS.help, onClick: () => ctx.actions && ctx.actions.notify && ctx.actions.notify('按计划时间自动分组：逾期 → 有计划结束 → 有计划开始；点分组标签可折叠。') })),
     h('div', { class: 'flow-action-toolbar-end' },
       h('button', { class: 'flow-core-text-button flow-core-text-button-link flow-action-checkin-summary', type: 'button', text: `今日打卡 ${doneHabits} / ${habits.length}`, onClick: () => ctx.actions && ctx.actions.openView && ctx.actions.openView('panel', 'checkin') })));
   const body = h('div', { class: 'flow-action-pane-body' });
@@ -214,6 +277,49 @@ function todayPane(ctx) {
   if (missed) body.appendChild(missed);
   body.appendChild(checklist(ctx, records, { isProject }));
   return h('section', { class: 'flow-report-actions-section flow-action-pane' }, toolbar, body);
+}
+
+/* ---------------- A-06：未来规划 · 新建日程 ---------------- */
+function agendaDateLabel(key) {
+  const d = new Date(String(key) + 'T12:00:00');
+  if (Number.isNaN(d.getTime())) return String(key || '');
+  return `${d.getMonth() + 1} 月 ${d.getDate()} 日`;
+}
+function agendaCreateRequest(ctx, key, title) {
+  const actions = ctx.actions || {};
+  const state = ctx.state || (ctx.state = {});
+  const date = String(key || vm.dayKey(new Date()));
+  const text = String(title || '').trim();
+  const notify = actions.notify || (() => {});
+  if (!text) { notify('请输入日程标题'); return null; }
+  const reset = () => { delete state.actionCreateDate; if (ctx.rerender) ctx.rerender(); };
+  if (typeof actions.createSchedule === 'function') {
+    try {
+      const ret = actions.createSchedule({ type: 'Task', title: text, date, start: `${date}T09:00`, end: `${date}T10:00` });
+      return Promise.resolve(ret).then(reset, err => notify((err && err.message) || '新建日程失败'));
+    } catch (err) { notify(err && err.message ? err.message : '新建日程失败'); return null; }
+  }
+  // 宿主还没有 createSchedule 时的兜底：打开「新建任务」，并提示补排期。
+  notify(`新建日程需要设置日程提醒时间：已打开「新建任务」，请把计划开始设为 ${agendaDateLabel(date)}`);
+  if (typeof actions.create === 'function') actions.create('Task');
+  reset();
+  return null;
+}
+function agendaCreate(ctx, key) {
+  const input = h('input', { class: 'flow-action-agenda-create-input', type: 'text', placeholder: '新建日程：输入标题后回车', 'aria-label': '日程标题' });
+  const submit = () => agendaCreateRequest(ctx, key, input.value);
+  const cancel = () => { delete (ctx.state || {}).actionCreateDate; if (ctx.rerender) ctx.rerender(); };
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); submit(); }
+    else if (e.key === 'Escape') { e.preventDefault(); cancel(); }
+  });
+  setTimeout(() => { try { input.focus(); } catch (_) { /* ignore */ } }, 0);
+  return h('div', { class: 'flow-action-log-create' },
+    h('div', { class: 'flow-action-agenda-create' },
+      input,
+      h('span', { class: 'flow-action-agenda-date', text: agendaDateLabel(key) + ' · 日程' }),
+      h('button', { class: 'flow-core-button-neutral flow-core-button-compact', type: 'button', text: '新建', onClick: submit }),
+      h('button', { class: 'flow-core-text-button-compact', type: 'button', text: '取消', onClick: cancel })));
 }
 
 function calendarPane(ctx) {
@@ -231,6 +337,8 @@ function calendarPane(ctx) {
     if (!byDay.has(key)) byDay.set(key, []);
     byDay.get(key).push({ r, day: d });
   }
+  const createKey = state.actionCreateDate;
+  const openCreate = key => { state.actionCreateDate = key; if (ctx.rerender) ctx.rerender(); };
   const daysInMonth = new Date(base.getFullYear(), base.getMonth() + 1, 0).getDate();
   const startDay = offset === 0 ? ctx.now.getDate() : 1;
   const log = h('div', { class: 'flow-action-log' });
@@ -242,11 +350,17 @@ function calendarPane(ctx) {
     monthCount += items.length;
     const weekday = '日一二三四五六'[d.getDay()];
     const isToday = key === vm.dayKey(new Date());
+    const isOpen = createKey === key;
     const cls = ['flow-action-log-row'];
     if (isToday) cls.push('is-today');
     if (isToday && items.length > 1) cls.push('is-multi');
     if (d.getDay() === 0 || d.getDay() === 6) cls.push('is-weekend');
     if (d.getDay() === 1) cls.push('is-week-start');
+    if (isOpen) cls.push('is-open');
+    const rowEl = h('div', { class: cls.join(' '), 'data-date': key });
+    rowEl.appendChild(h('div', { class: 'flow-action-log-date' },
+      h('span', { class: 'flow-action-log-day', text: String(day) }),
+      h('span', { class: 'flow-action-log-weekday', text: isToday ? '今天' : weekday })));
     const itemsEl = h('div', { class: 'flow-action-log-items' });
     for (const { r } of items) {
       const hasReminder = !!(r.fm && (r.fm['提醒'] || r.fm['日程'] || r.fm['重复']));
@@ -256,11 +370,24 @@ function calendarPane(ctx) {
           h('button', { class: 'flow-action-log-title', type: 'button', text: r.name, onClick: () => ctx.actions && ctx.actions.openPath && ctx.actions.openPath(r.path) })),
         h('span', { class: 'flow-object-picker-row-right is-tag is-type flow-action-log-tag' + (hasReminder ? ' is-schedule' : ''), text: tag })));
     }
-    log.appendChild(h('div', { class: cls.join(' '), 'data-date': key },
-      h('div', { class: 'flow-action-log-date' },
-        h('span', { class: 'flow-action-log-day', text: String(day) }),
-        h('span', { class: 'flow-action-log-weekday', text: isToday ? '今天' : weekday })),
-      itemsEl));
+    rowEl.appendChild(itemsEl);
+    if (!isOpen) {
+      rowEl.appendChild(h('button', {
+        class: 'flow-core-icon-button-compact flow-action-log-plus',
+        type: 'button',
+        'aria-label': `新建日程：${agendaDateLabel(key)}`,
+        title: `新建日程：${agendaDateLabel(key)} 空白处`,
+        html: AGENDA_ICONS.plus,
+        onClick: e => { if (e && e.stopPropagation) e.stopPropagation(); openCreate(key); },
+      }));
+      rowEl.addEventListener('click', e => {
+        if (e.target && e.target.closest && e.target.closest('button, .flow-action-log-create')) return;
+        openCreate(key);
+      });
+    } else {
+      rowEl.appendChild(agendaCreate(ctx, key));
+    }
+    log.appendChild(rowEl);
   }
   const seg = h('div', { class: 'flow-action-seg flow-panel-tabs' },
     h('button', { class: ['flow-action-seg-button', 'flow-panel-tab', planType === 'task' ? 'is-active' : ''], type: 'button', text: '任务规划', onClick: () => { state.planType = 'task'; if (ctx.rerender) ctx.rerender(); } }),
@@ -273,7 +400,13 @@ function calendarPane(ctx) {
       h('button', { class: 'flow-core-button-neutral flow-core-button-compact flow-action-tool', type: 'button', text: '今天', onClick: () => { state.planOffset = 0; if (ctx.rerender) ctx.rerender(); } }),
       h('button', { class: 'flow-core-button-neutral flow-core-button-compact flow-action-tool is-icon', type: 'button', 'aria-label': '下个月', onClick: () => { state.planOffset = offset + 1; if (ctx.rerender) ctx.rerender(); }, html: ACTION_ICONS.chevRight })));
   const foot = h('div', { class: 'flow-action-pane-foot' },
-    h('span', { text: `今天起本月共 ${monthCount} 项 ｜ 点日期行的空白处或「＋」新建 ｜ 新建日程需要设置日程` }));
+    h('span', { text: `今天起本月共 ${monthCount} 项 ｜ 点日期行的空白处或「＋」新建 ｜ 新建日程需要设置日程提醒时间` }),
+    h('button', {
+      class: 'flow-core-button-neutral flow-core-button-compact flow-action-agenda-add',
+      type: 'button',
+      text: '＋ 新建日程',
+      onClick: () => { state.planOffset = 0; openCreate(vm.dayKey(new Date())); },
+    }));
   return h('section', { class: 'flow-report-actions-calendar-section flow-dash-page flow-action-pane' },
     toolbar,
     h('div', { class: 'flow-action-pane-body' }, log),
@@ -297,7 +430,7 @@ function readingPane(ctx) {
     h('div', { class: 'flow-action-toolbar-start' },
       h('span', { class: 'flow-action-summary', text: `共 ${filtered.length} 条` }),
       h('fieldset', { class: 'flow-action-reading-sort flow-report-range-switch' },
-        [['正序', 'asc'], ['倒序', 'desc']].map(([label, v]) => h('button', { class: ['flow-report-range-button', sort === v ? 'is-active' : ''], type: 'button', text: label, onClick: () => { state.readingSort = v; if (ctx.rerender) ctx.rerender(); } })))),
+        [['正序', 'asc'], ['倒序', 'desc']].map(([label, v]) => h('button', { class: ['flow-report-range-button', sort === v ? 'is-active' : ''], type: 'button', text: label, 'aria-pressed': sort === v ? 'true' : 'false', onClick: () => { state.readingSort = v; if (ctx.rerender) ctx.rerender(); } })))),
     h('div', { class: 'flow-action-toolbar-end' },
       h('fieldset', { class: 'flow-action-reading-carriers flow-panel-tabs' },
         carriers.map(c => h('button', { class: ['flow-panel-tab', carrier === c ? 'is-active' : ''], type: 'button', text: c, onClick: () => { state.readingCarrier = c; if (ctx.rerender) ctx.rerender(); } })))));

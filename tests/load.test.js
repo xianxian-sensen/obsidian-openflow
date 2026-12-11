@@ -1017,6 +1017,43 @@ test('新版报表视图：7 个页签，切换与刷新后保持当前页签', 
   assert.ok(host.querySelector('.flow-report-tab-panel-tasks'), '刷新后仍停在任务页签');
 });
 
+test('新版报表：时间页子视图切到打卡统计后有范围切换，点「周」生效', async () => {
+  const { plugin } = await setup();
+  const leaf = await plugin.openReport('time');
+  await env.flush();
+  const host = leaf.view.contentEl;
+  const btn = [...host.querySelectorAll('.flow-report-time-view-switch .flow-panel-tab')]
+    .find(b => b.textContent.trim() === '打卡统计');
+  assert.ok(btn, '时间页应有打卡统计子页签');
+  btn.dispatchEvent(new env.window.MouseEvent('click', { bubbles: true }));
+  await env.flush();
+  const range = host.querySelector('.flow-report-time-switch .flow-report-range-switch');
+  assert.ok(range, '打卡统计应有范围条');
+  const week = [...range.querySelectorAll('.flow-report-range-button')].find(b => b.textContent.trim() === '周');
+  assert.ok(week, '范围条应有「周」');
+  week.dispatchEvent(new env.window.MouseEvent('click', { bubbles: true }));
+  await env.flush();
+  const active = [...host.querySelectorAll('.flow-report-range-button.is-active')].map(b => b.textContent.trim());
+  assert.ok(active.includes('周'), '点「周」后范围应高亮');
+});
+
+test('新版行动视图：清单分三段（已逾期 / 有计划结束 / 有计划开始）', async () => {
+  const { app, plugin } = await setup();
+  const mk = async (name, fm) => {
+    const file = await app.vault.create('任务/' + name + '.md', '---\nFLO.W: ["Task"]\nStatus: "Todo"\n' + fm + '\n---\n\n#' + name + '\n');
+    await plugin.core.refreshFile(file);
+  };
+  await mk('逾期项', '计划开始: "' + shiftDay(-5) + 'T09:00"\n计划结束: "' + shiftDay(-3) + 'T18:00"\n');
+  await mk('临近项', '计划开始: "' + shiftDay(-1) + 'T09:00"\n计划结束: "' + shiftDay(3) + 'T18:00"\n');
+  await mk('未排期项', '');
+  const leaf = await plugin.openAction();
+  await env.flush();
+  const text = leaf.view.contentEl.textContent;
+  assert.ok(text.includes('已逾期'), '应有已逾期分组');
+  assert.ok(text.includes('有计划结束'), '应有计划结束分组');
+  assert.ok(text.includes('有计划开始'), '应有计划开始分组');
+});
+
 test('回归：总览渲染不再覆盖 ctx.rerender，时间子页签点击可切换', async () => {
   const { plugin } = await setup();
   const leaf = await plugin.openReport();

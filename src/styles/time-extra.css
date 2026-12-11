@@ -1,0 +1,126 @@
+/* time-extra — 时间页 7 个子视图补齐样式（由构建按顺序拼接） */
+
+/* ---------------------------------------------------------------- 通用 */
+.flow-dash-summary-cell { min-width: 0; }
+.flow-dash-metrics > .flow-dash-metric { min-width: 0; }
+
+/* 打卡统计：趋势 + 目标分布（桌面并排，手机单列） */
+.flow-checkin-dash-wide { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+@container flow-report (max-width: 700px) {
+  .flow-checkin-dash-wide { grid-template-columns: minmax(0, 1fr); }
+}
+.flow-checkin-dash-trend .flow-word-chart,
+.flow-checkin-dash-wide .flow-word-chart { margin-bottom: calc(var(--flow-bar-axis-foot) + 4px); }
+
+/* 番茄时钟：时段分布 / 专注去向 / 完成情况 */
+.flow-focus-dash-hours .flow-dash-center,
+.flow-focus-dash-outcome .flow-dash-center { padding: 6px 0 2px; }
+.flow-focus-dash-hours .flow-hour-dial-panel { margin-top: 2px; }
+.flow-focus-dash-hours .flow-dash-summary { margin-top: 10px; }
+.flow-focus-dash-outcome .flow-tick-gauge { width: 100%; max-width: 280px; }
+.flow-focus-dash-destinations .flow-dash-ranks { padding-top: 2px; }
+.flow-focus-dash-destinations .flow-dash-rank-name { max-width: 15em; }
+
+/* 人生余额：底部 6 张生活度量卡 */
+.flow-life-balance { gap: var(--flow-dash-metric-gap); }
+.flow-life-perception-bar-track { height: 8px; border-radius: var(--flow-radius-bar); overflow: hidden; }
+.flow-life-perception-bar-fill { height: 100%; }
+.flow-life-perception-bar-fill.is-perceived { background: var(--flow-accent); }
+.flow-dash-rank .flow-bar-track { height: var(--flow-bar-h-thin, 4px); border-radius: var(--flow-radius-bar, 1px); overflow: hidden; }
+.flow-dash-rank .flow-bar-fill { height: 100%; background: var(--flow-bar-strong, var(--flow-accent)); }
+.flow-word-bar-flag.is-edge-start { left: 0; transform: none; }
+.flow-word-bar-flag.is-edge-end { left: auto; right: 0; transform: none; }
+.flow-life-metric { grid-template-rows: auto auto minmax(0, 1fr); }
+.flow-life-metric .flow-dash-metric-value { font-size: var(--flow-font-display); }
+.flow-life-metric .flow-dash-metric-value .flow-dash-unit { font-size: var(--flow-unit-size); }
+.flow-life-metric .flow-dash-metric-foot {
+  white-space: normal;
+  display: block;
+  line-height: 1.5;
+  color: var(--flow-muted);
+  font-size: var(--flow-font-small);
+}
+.flow-life-metric .flow-dash-metric-foot > span {
+  display: block;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+.flow-life-timeline .flow-dash-summary { margin-top: 14px; }
+.flow-life-timeline .flow-life-timeline-axis { margin-top: 36px; }
+
+/* 字数统计：月历 / 每年净增 */
+.flow-word-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.flow-word-calendar .flow-word-days { grid-auto-rows: 72px; margin-top: var(--flow-space-pair); }
+.flow-word-calendar .flow-word-day { padding: 8px; }
+.flow-word-calendar .flow-word-amount { font-size: var(--flow-font-body); }
+.flow-word-months .flow-word-chart,
+.flow-word-years .flow-word-chart { margin-bottom: calc(var(--flow-bar-axis-foot) + 2px); }
+.flow-word-total .flow-word-total-value { margin-top: 6px; }
+.flow-word-total .flow-word-scope { margin-top: auto; }
+.flow-word-total .flow-word-scope > div + div { margin-top: 2px; }
+.flow-word-total { grid-template-rows: auto auto 1fr auto; }
+.flow-word-years { grid-template-rows: auto auto 1fr auto; }
+.flow-word-years .flow-word-chart { margin-top: 10px; }
+.flow-word-years .flow-dash-summary { margin-top: 18px; }
+
+/* 活跃时段：连续活跃 / 月历 / 热力图 */
+.flow-activity-time-streak { grid-template-rows: auto auto 1fr auto; }
+.flow-activity-time-gauge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+.flow-activity-time-gauge .flow-tick-gauge { width: 100%; max-width: 280px; margin: 0 auto; }
+.flow-activity-time-gauge .flow-dash-summary { width: 100%; margin-top: 8px; }
+.flow-activity-time-calendar .flow-word-section-head { margin-bottom: 10px; }
+.flow-activity-time-calendar .flow-activity-time-cal-readout {
+  margin: 0 0 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.flow-activity-time-calendar .flow-word-days { margin-top: var(--flow-space-pair); }
+.flow-activity-time-calendar .flow-word-day { cursor: default; }
+.flow-activity-time-calendar .flow-word-day[role="img"] { cursor: default; }
+.flow-activity-time-recent .flow-activity-time-recent-chart { min-height: 150px; }
+.flow-activity-time-recent .flow-dash-summary { margin-top: 14px; }
+.flow-activity-time .flow-dash-row .flow-dash-slot { min-width: 0; }
+.flow-activity-time-types .flow-activity-time-share-name { min-width: 3em; }
+.flow-activity-time-types > .flow-activity-time-axis { grid-column: 2; }
+.flow-activity-time-types > span[aria-hidden="true"] { display: block; }
+.flow-activity-time-legend i.flow-heat-cell { border-radius: 2px; }
+.flow-activity-time-footer { margin-top: 4px; }
+
+/* 倒数纪念：工具栏排序 / 快速添加 */
+.flow-countdown-dash .flow-dash-head { align-items: flex-start; }
+.flow-countdown-dash .flow-countdown-sort-switch { flex: 0 0 auto; }
+.flow-countdown-dash .flow-countdown-manage-button { font-size: var(--flow-font-small); }
+.flow-countdown-group .flow-countdown-list { margin-top: 2px; }
+.flow-countdown-preset-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+
+/* 人生曲线：刻度尺 / 双进度条与卡片间距 */
+.flow-life-perception-section .flow-life-perception-theory { margin-top: 4px; }
+.flow-life-perception-block .flow-life-perception-curve { margin-top: 6px; }
+.flow-life-perception-block .flow-life-perception-ruler-now-row { margin-top: 14px; }
+.flow-life-perception-block .flow-life-perception-bar-span { gap: 8px; }
+.flow-life-perception-block .flow-life-perception-bar-scale { margin-top: 4px; }
+.flow-life-perception-block .flow-life-perception-ruler-legend { margin-top: 10px; }
+
+/* 手机：类型热力图细粒度切换交给 imported.css 的 fine/coarse 规则 */
+@container flow-report (min-width: 701px) {
+  .flow-life-perception-curve { max-width: 620px; margin-inline: auto; }
+  .flow-focus-dash-hours .flow-hour-dial-panel { max-width: 620px; margin-inline: auto; }
+}
+@container flow-report (max-width: 700px) {
+  .flow-focus-dash-destinations .flow-dash-rank-name { max-width: none; }
+  .flow-word-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container flow-report (max-width: 430px) {
+  .flow-word-calendar .flow-word-days { gap: 3px; }
+  .flow-word-calendar .flow-word-day { padding: 6px 5px; }
+  .flow-activity-time-recent .flow-activity-time-recent-chart { min-height: 130px; }
+  .flow-activity-time-types .flow-activity-time-share-name { min-width: 2.5em; font-size: var(--flow-font-small); }
+}

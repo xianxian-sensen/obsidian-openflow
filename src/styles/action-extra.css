@@ -1,0 +1,117 @@
+/* action-extra.css — 行动页补齐样式（A-02 / A-03 / A-06） */
+
+/* ---------------------------------------------------------------- A-02
+ * 手机端隐藏「（Beta）」与「清单说明 ?」入口：demo 手机/抽屉顶行只留
+ * 「任务清单｜项目清单」+「今日打卡 5/6」同一行。
+ * （imported.css 里已有 .obsidian-sim.is-phone 的通用隐藏规则，这里按行动页再收紧一层，
+ *   避免桌面窄侧栏/预览 harness 未带 is-phone 时回退显示。） */
+.obsidian-sim.is-phone .is-action-page .flow-action-beta,
+.obsidian-sim.is-phone .is-action-page .flow-action-list-help,
+.obsidian-sim.is-phone .is-action-page .flow-action-toolbar-start > .flow-core-help-button,
+.is-phone .is-action-page .flow-action-beta,
+.is-phone .is-action-page .flow-action-list-help {
+  display: none !important;
+}
+
+/* ---------------------------------------------------------------- A-03
+ * 完成的任务保留一行绿色删除线反馈，随后由脚本移出列表（demo3-action-list
+ * 「有计划结束」首行）。 */
+.obsidian-sim .is-action-page .flow-action-trow.is-done {
+  opacity: 0.88;
+}
+.obsidian-sim .is-action-page .flow-action-trow.is-done .flow-action-row-title {
+  color: var(--flow-accent);
+  text-decoration: line-through;
+  text-decoration-color: var(--flow-accent);
+  text-decoration-thickness: 1px;
+}
+.obsidian-sim .is-action-page .flow-action-trow.is-done .flow-action-trow-meta,
+.obsidian-sim .is-action-page .flow-action-trow.is-done .flow-action-mini {
+  opacity: 0.55;
+}
+
+/* ---------------------------------------------------------------- A-06
+ * 未来规划：日期行 hover/focus 出现「＋」，点日期行空白处或「＋」在行内新建日程；
+ * 底部保留「＋ 新建日程」入口（手机端也能用）。
+ * 行内表单结构照 demo 类名：.flow-action-log-create > .flow-action-agenda-create。 */
+.obsidian-sim .is-action-page .flow-action-log-row {
+  position: relative;
+}
+.obsidian-sim .is-action-page .flow-action-log-row > .flow-action-log-plus {
+  position: absolute;
+  inset-inline-end: var(--flow-space-group, 12px);
+  top: calc((var(--flow-row-h-xl, 44px) - var(--flow-icon-btn-size-compact, 24px)) / 2);
+  color: var(--flow-report-muted, var(--text-muted));
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.obsidian-sim .is-action-page .flow-action-log-row:hover > .flow-action-log-plus,
+.obsidian-sim .is-action-page .flow-action-log-row:focus-within > .flow-action-log-plus,
+.obsidian-sim .is-action-page .flow-action-log-row > .flow-action-log-plus:focus-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+.obsidian-sim .is-action-page .flow-action-log-plus svg {
+  height: var(--flow-icon-md, 15px);
+  width: var(--flow-icon-md, 15px);
+}
+/* 手机上不加 hover 才出现的「＋」，点日期行空白处即可（demo 同样隐藏行内 plus）。
+ * 注意 imported.css 给 icon-button 设了 display:inline-flex!important，故用 visibility/opacity 隐藏。 */
+.obsidian-sim.is-mobile .is-action-page .flow-report-actions-calendar-section .flow-action-log-row > .flow-action-log-plus {
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+.obsidian-sim.is-mobile .is-action-page .flow-action-log-row:not(.is-open) {
+  cursor: pointer;
+}
+.obsidian-sim .is-action-page .flow-action-log-row.is-open {
+  background: color-mix(in srgb, var(--flow-fill, rgba(128, 128, 128, 0.14)) 34%, transparent);
+}
+.obsidian-sim .is-action-page .flow-action-log-row.is-open > .flow-action-log-plus {
+  display: none;
+}
+.obsidian-sim .is-action-page .flow-action-log-create {
+  grid-column: 2 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px 0 9px;
+}
+.obsidian-sim .is-action-page .flow-action-log-create .flow-action-agenda-create {
+  flex: 1;
+  min-width: 0;
+}
+.obsidian-sim .is-action-page .flow-action-agenda-create-input {
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--flow-fill, var(--background-secondary));
+  border: 1px solid var(--flow-report-border, var(--background-modifier-border));
+  border-radius: var(--flow-radius-sm, 5px);
+  color: var(--flow-text, var(--text-normal));
+  flex: 1;
+  font: inherit;
+  height: var(--flow-input-h, 30px);
+  min-width: 0;
+  padding: 0 10px;
+}
+.obsidian-sim .is-action-page .flow-action-agenda-create-input:focus {
+  border-color: var(--flow-accent);
+  outline: none;
+}
+.obsidian-sim .is-action-page .flow-action-agenda-date {
+  color: var(--flow-report-muted, var(--text-muted));
+  font-size: var(--flow-font-small, 12px);
+  white-space: nowrap;
+}
+.obsidian-sim .is-action-page .flow-action-agenda-add {
+  flex: 0 0 auto;
+}
+.obsidian-sim.is-mobile .is-action-page .flow-report-actions-calendar-section .flow-action-pane-foot {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 8px;
+}

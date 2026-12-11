@@ -1,6 +1,6 @@
 # OpenFlow for Obsidian
 
-> 0.2.0 起界面按用户提供的 FLO.W 可交互 demo 重做：直接复用 demo 的插件 CSS 与 DOM 结构，
+> 0.3.0 起界面按用户提供的 FLO.W 可交互 demo 重做（按页逐项对齐了 demo 的区块、口径与交互）：直接复用 demo 的插件 CSS 与 DOM 结构，
 > 三套主视图分别是「FLO.W 报表」（总览/任务/项目/笔记/剪藏/领域/时间）、
 > 「FLO.W 行动」（今日行动/未来规划/未读剪藏）、「FLO.W 面板」（动作/速记/收藏/创作/专注/打卡）。
 > 手机端优先：页签、卡片、图表都按 390px 与侧边抽屉宽度对齐 demo。
@@ -20,7 +20,7 @@
 
 **手动安装（拿到 zip 就用这个）**
 
-1. 解压 `openflow-0.1.0.zip`，把里面的 `main.js`、`manifest.json`、`styles.css` 放到
+1. 解压 `openflow-0.3.0.zip`，把里面的 `main.js`、`manifest.json`、`styles.css` 放到
    `<vault>/.obsidian/plugins/openflow/`；
 2. 在 `<vault>/.obsidian/community-plugins.json` 里加入 `"openflow"`（文件不存在就新建：
    `["openflow"]`）；
@@ -73,9 +73,13 @@ npm test             # mock Obsidian + jsdom 测试
 
 - `src/model.js` 纯函数（日期、路由、字数、连续天数）
 - `src/core.js` 库操作（索引、路由、对象创建、速记、打卡、专注、模板、诊断）
-- `src/main.js` 插件生命周期、命令、事件
-- `src/panel.js` 六页签面板
-- `src/reports.js` 报表与行动页
+- `src/main.js` 插件生命周期、命令、事件、索引与刷新
+- `src/views/views.js` 三套视图的 Obsidian ItemView 外壳 + ctx/actions
+- `src/views/report.js` + `src/views/report/**` 报表（7 页签，时间页 7 子视图）
+- `src/views/action.js` 行动页（3 页签）
+- `src/views/panel.js` 面板（6 页签）
+- `src/ui/dom.js` 纯 DOM 渲染工具；`src/ui/color.js` demo 主题色系
+- `src/styles/imported.css` 从 demo 原样提取的插件样式；`*-extra.css` 为复刻补齐
 - `src/settings.js` 设置中心
 
 ## 已知取舍
@@ -91,4 +95,19 @@ npm test             # mock Obsidian + jsdom 测试
 - 速记经 `obsidian://openflow?text=…` 协议端到端写入当日日笔记。
 - 手机冷启动时若报表显示 0 个对象，点「刷新索引」；已加自动重建重试，重启一次 Obsidian 生效。
 - 冷启动后六页签面板作为主标签页打开；速记写入、关联字段、「完成」归位均在真机验证。
-- 测试：`npm test` → 72 用例全部通过（含新版报表/行动/面板三套视图的页签结构与持久化回归）。
+- 测试：`npm test` → 77 用例全部通过（含三套视图页签结构/持久化、时间页范围切换、行动页三段分组、主题色选板等回归）。
+
+## 对照可交互 demo 的复刻进度（0.3.0）
+
+逐页对照 `design/GAPS-report.md`（报表 78 条）与 `design/GAPS-panel.md`（面板/行动 31 条）修完 P0/P1：
+- 报表：时间页 7 子视图全部补齐（范围条、番茄三卡、字数三卡、活跃五卡、人生余额度量卡、人生曲线刻度尺）；
+  对象页完成数/字数口径按范围、双线曲线、Wait/Hold 状态、笔记类型中文名、剪藏关联池内取数；
+  年度热力图补「共创建 N 个」与少→多图例；年份导航可取；范围是全报表共享状态。
+- 领域：补「关联占比」「沉睡与归档」卡；关联构成按占比伸缩；四象限角标与统一刻度；已归档按数据统计。
+- 行动：三段分组（已逾期/有计划结束/有计划开始）、分组折叠与「显示剩余/收起」、未来规划行内新建日程、完成绿色删除线。
+- 面板：速记日历本周/今天修复、转化模态与转化目标链接、草稿 Enter 保存、专注时段分布/完成情况/三键操作/时长循环、
+  管理打卡目标模态、收藏按分组折叠、字数目标与冲刺（可编辑、实时时钟）、专注记录列表。
+- 帮助「?」图标统一弹出 demo 口径说明；主题色按钮打开调色板并写回设置。
+
+仍为已知取舍（P2/后续）：自定义日期范围、报表「打开 Base 视图」只弹说明、热力图自绘浮层与数字滚动动画、
+倒数「管理」进入设置而非原版管理弹窗、行动页右键加入常用/拖拽排序。

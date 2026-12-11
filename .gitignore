@@ -1,3 +1,7 @@
 node_modules/
 /main.js
 *.log
+design/gaps/
+design/preview/audit-*.html
+design/preview/vault-*.html
+design/preview/fix2-*.html

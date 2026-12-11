@@ -3620,3 +3620,286 @@ button.flow-core-button-inline.flow-core-button-danger:not(#\#):disabled,button.
 .openflow-goal-presets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .openflow-theme-modal .openflow-goal-presets{margin-top:4px}
 .openflow-goal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+.openflow-help-modal .openflow-help-body p{margin:0 0 8px;color:var(--text-normal);font-size:13px;line-height:1.7}
+.openflow-help-modal h3{margin-bottom:10px}
+
+
+/* ===== object-extra.css ===== */
+/* object-extra — 复刻补齐样式（由构建按顺序拼接） */
+
+/*
+ * 剪藏关联表：当前范围列的圆角描边（CL-04）。
+ * demo 的 .flow-clipping-link-current 依赖 JS 量列宽后写内联样式；离线渲染不做
+ * 测量，这里隐藏那个空 overlay，直接给当前列的表头画同样的圆角描边。
+ */
+.flow-clipping-link-table .flow-clipping-link-current {
+  display: none;
+}
+.flow-clipping-link-head.is-current {
+  position: relative;
+}
+.flow-clipping-link-head.is-current::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--flow-clipping-link-mark-out, 3px)) 0;
+  border: 1px solid var(--flow-dash-muted, #8a8a8e);
+  border-radius: var(--flow-radius-sm, 4px);
+  pointer-events: none;
+}
+
+
+/* ===== areas-extra.css ===== */
+/* areas-extra — 复刻补齐样式（由构建按顺序拼接） */
+
+
+/* ===== time-extra.css ===== */
+/* time-extra — 时间页 7 个子视图补齐样式（由构建按顺序拼接） */
+
+/* ---------------------------------------------------------------- 通用 */
+.flow-dash-summary-cell { min-width: 0; }
+.flow-dash-metrics > .flow-dash-metric { min-width: 0; }
+
+/* 打卡统计：趋势 + 目标分布（桌面并排，手机单列） */
+.flow-checkin-dash-wide { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+@container flow-report (max-width: 700px) {
+  .flow-checkin-dash-wide { grid-template-columns: minmax(0, 1fr); }
+}
+.flow-checkin-dash-trend .flow-word-chart,
+.flow-checkin-dash-wide .flow-word-chart { margin-bottom: calc(var(--flow-bar-axis-foot) + 4px); }
+
+/* 番茄时钟：时段分布 / 专注去向 / 完成情况 */
+.flow-focus-dash-hours .flow-dash-center,
+.flow-focus-dash-outcome .flow-dash-center { padding: 6px 0 2px; }
+.flow-focus-dash-hours .flow-hour-dial-panel { margin-top: 2px; }
+.flow-focus-dash-hours .flow-dash-summary { margin-top: 10px; }
+.flow-focus-dash-outcome .flow-tick-gauge { width: 100%; max-width: 280px; }
+.flow-focus-dash-destinations .flow-dash-ranks { padding-top: 2px; }
+.flow-focus-dash-destinations .flow-dash-rank-name { max-width: 15em; }
+
+/* 人生余额：底部 6 张生活度量卡 */
+.flow-life-balance { gap: var(--flow-dash-metric-gap); }
+.flow-life-perception-bar-track { height: 8px; border-radius: var(--flow-radius-bar); overflow: hidden; }
+.flow-life-perception-bar-fill { height: 100%; }
+.flow-life-perception-bar-fill.is-perceived { background: var(--flow-accent); }
+.flow-dash-rank .flow-bar-track { height: var(--flow-bar-h-thin, 4px); border-radius: var(--flow-radius-bar, 1px); overflow: hidden; }
+.flow-dash-rank .flow-bar-fill { height: 100%; background: var(--flow-bar-strong, var(--flow-accent)); }
+.flow-word-bar-flag.is-edge-start { left: 0; transform: none; }
+.flow-word-bar-flag.is-edge-end { left: auto; right: 0; transform: none; }
+.flow-life-metric { grid-template-rows: auto auto minmax(0, 1fr); }
+.flow-life-metric .flow-dash-metric-value { font-size: var(--flow-font-display); }
+.flow-life-metric .flow-dash-metric-value .flow-dash-unit { font-size: var(--flow-unit-size); }
+.flow-life-metric .flow-dash-metric-foot {
+  white-space: normal;
+  display: block;
+  line-height: 1.5;
+  color: var(--flow-muted);
+  font-size: var(--flow-font-small);
+}
+.flow-life-metric .flow-dash-metric-foot > span {
+  display: block;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+.flow-life-timeline .flow-dash-summary { margin-top: 14px; }
+.flow-life-timeline .flow-life-timeline-axis { margin-top: 36px; }
+
+/* 字数统计：月历 / 每年净增 */
+.flow-word-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.flow-word-calendar .flow-word-days { grid-auto-rows: 72px; margin-top: var(--flow-space-pair); }
+.flow-word-calendar .flow-word-day { padding: 8px; }
+.flow-word-calendar .flow-word-amount { font-size: var(--flow-font-body); }
+.flow-word-months .flow-word-chart,
+.flow-word-years .flow-word-chart { margin-bottom: calc(var(--flow-bar-axis-foot) + 2px); }
+.flow-word-total .flow-word-total-value { margin-top: 6px; }
+.flow-word-total .flow-word-scope { margin-top: auto; }
+.flow-word-total .flow-word-scope > div + div { margin-top: 2px; }
+.flow-word-total { grid-template-rows: auto auto 1fr auto; }
+.flow-word-years { grid-template-rows: auto auto 1fr auto; }
+.flow-word-years .flow-word-chart { margin-top: 10px; }
+.flow-word-years .flow-dash-summary { margin-top: 18px; }
+
+/* 活跃时段：连续活跃 / 月历 / 热力图 */
+.flow-activity-time-streak { grid-template-rows: auto auto 1fr auto; }
+.flow-activity-time-gauge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+.flow-activity-time-gauge .flow-tick-gauge { width: 100%; max-width: 280px; margin: 0 auto; }
+.flow-activity-time-gauge .flow-dash-summary { width: 100%; margin-top: 8px; }
+.flow-activity-time-calendar .flow-word-section-head { margin-bottom: 10px; }
+.flow-activity-time-calendar .flow-activity-time-cal-readout {
+  margin: 0 0 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.flow-activity-time-calendar .flow-word-days { margin-top: var(--flow-space-pair); }
+.flow-activity-time-calendar .flow-word-day { cursor: default; }
+.flow-activity-time-calendar .flow-word-day[role="img"] { cursor: default; }
+.flow-activity-time-recent .flow-activity-time-recent-chart { min-height: 150px; }
+.flow-activity-time-recent .flow-dash-summary { margin-top: 14px; }
+.flow-activity-time .flow-dash-row .flow-dash-slot { min-width: 0; }
+.flow-activity-time-types .flow-activity-time-share-name { min-width: 3em; }
+.flow-activity-time-types > .flow-activity-time-axis { grid-column: 2; }
+.flow-activity-time-types > span[aria-hidden="true"] { display: block; }
+.flow-activity-time-legend i.flow-heat-cell { border-radius: 2px; }
+.flow-activity-time-footer { margin-top: 4px; }
+
+/* 倒数纪念：工具栏排序 / 快速添加 */
+.flow-countdown-dash .flow-dash-head { align-items: flex-start; }
+.flow-countdown-dash .flow-countdown-sort-switch { flex: 0 0 auto; }
+.flow-countdown-dash .flow-countdown-manage-button { font-size: var(--flow-font-small); }
+.flow-countdown-group .flow-countdown-list { margin-top: 2px; }
+.flow-countdown-preset-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+
+/* 人生曲线：刻度尺 / 双进度条与卡片间距 */
+.flow-life-perception-section .flow-life-perception-theory { margin-top: 4px; }
+.flow-life-perception-block .flow-life-perception-curve { margin-top: 6px; }
+.flow-life-perception-block .flow-life-perception-ruler-now-row { margin-top: 14px; }
+.flow-life-perception-block .flow-life-perception-bar-span { gap: 8px; }
+.flow-life-perception-block .flow-life-perception-bar-scale { margin-top: 4px; }
+.flow-life-perception-block .flow-life-perception-ruler-legend { margin-top: 10px; }
+
+/* 手机：类型热力图细粒度切换交给 imported.css 的 fine/coarse 规则 */
+@container flow-report (min-width: 701px) {
+  .flow-life-perception-curve { max-width: 620px; margin-inline: auto; }
+  .flow-focus-dash-hours .flow-hour-dial-panel { max-width: 620px; margin-inline: auto; }
+}
+@container flow-report (max-width: 700px) {
+  .flow-focus-dash-destinations .flow-dash-rank-name { max-width: none; }
+  .flow-word-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container flow-report (max-width: 430px) {
+  .flow-word-calendar .flow-word-days { gap: 3px; }
+  .flow-word-calendar .flow-word-day { padding: 6px 5px; }
+  .flow-activity-time-recent .flow-activity-time-recent-chart { min-height: 130px; }
+  .flow-activity-time-types .flow-activity-time-share-name { min-width: 2.5em; font-size: var(--flow-font-small); }
+}
+
+
+/* ===== panel-extra.css ===== */
+/* panel-extra — 复刻补齐样式（由构建按顺序拼接） */
+
+
+/* ===== action-extra.css ===== */
+/* action-extra.css — 行动页补齐样式（A-02 / A-03 / A-06） */
+
+/* ---------------------------------------------------------------- A-02
+ * 手机端隐藏「（Beta）」与「清单说明 ?」入口：demo 手机/抽屉顶行只留
+ * 「任务清单｜项目清单」+「今日打卡 5/6」同一行。
+ * （imported.css 里已有 .obsidian-sim.is-phone 的通用隐藏规则，这里按行动页再收紧一层，
+ *   避免桌面窄侧栏/预览 harness 未带 is-phone 时回退显示。） */
+.obsidian-sim.is-phone .is-action-page .flow-action-beta,
+.obsidian-sim.is-phone .is-action-page .flow-action-list-help,
+.obsidian-sim.is-phone .is-action-page .flow-action-toolbar-start > .flow-core-help-button,
+.is-phone .is-action-page .flow-action-beta,
+.is-phone .is-action-page .flow-action-list-help {
+  display: none !important;
+}
+
+/* ---------------------------------------------------------------- A-03
+ * 完成的任务保留一行绿色删除线反馈，随后由脚本移出列表（demo3-action-list
+ * 「有计划结束」首行）。 */
+.obsidian-sim .is-action-page .flow-action-trow.is-done {
+  opacity: 0.88;
+}
+.obsidian-sim .is-action-page .flow-action-trow.is-done .flow-action-row-title {
+  color: var(--flow-accent);
+  text-decoration: line-through;
+  text-decoration-color: var(--flow-accent);
+  text-decoration-thickness: 1px;
+}
+.obsidian-sim .is-action-page .flow-action-trow.is-done .flow-action-trow-meta,
+.obsidian-sim .is-action-page .flow-action-trow.is-done .flow-action-mini {
+  opacity: 0.55;
+}
+
+/* ---------------------------------------------------------------- A-06
+ * 未来规划：日期行 hover/focus 出现「＋」，点日期行空白处或「＋」在行内新建日程；
+ * 底部保留「＋ 新建日程」入口（手机端也能用）。
+ * 行内表单结构照 demo 类名：.flow-action-log-create > .flow-action-agenda-create。 */
+.obsidian-sim .is-action-page .flow-action-log-row {
+  position: relative;
+}
+.obsidian-sim .is-action-page .flow-action-log-row > .flow-action-log-plus {
+  position: absolute;
+  inset-inline-end: var(--flow-space-group, 12px);
+  top: calc((var(--flow-row-h-xl, 44px) - var(--flow-icon-btn-size-compact, 24px)) / 2);
+  color: var(--flow-report-muted, var(--text-muted));
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.obsidian-sim .is-action-page .flow-action-log-row:hover > .flow-action-log-plus,
+.obsidian-sim .is-action-page .flow-action-log-row:focus-within > .flow-action-log-plus,
+.obsidian-sim .is-action-page .flow-action-log-row > .flow-action-log-plus:focus-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+.obsidian-sim .is-action-page .flow-action-log-plus svg {
+  height: var(--flow-icon-md, 15px);
+  width: var(--flow-icon-md, 15px);
+}
+/* 手机上不加 hover 才出现的「＋」，点日期行空白处即可（demo 同样隐藏行内 plus）。
+ * 注意 imported.css 给 icon-button 设了 display:inline-flex!important，故用 visibility/opacity 隐藏。 */
+.obsidian-sim.is-mobile .is-action-page .flow-report-actions-calendar-section .flow-action-log-row > .flow-action-log-plus {
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+.obsidian-sim.is-mobile .is-action-page .flow-action-log-row:not(.is-open) {
+  cursor: pointer;
+}
+.obsidian-sim .is-action-page .flow-action-log-row.is-open {
+  background: color-mix(in srgb, var(--flow-fill, rgba(128, 128, 128, 0.14)) 34%, transparent);
+}
+.obsidian-sim .is-action-page .flow-action-log-row.is-open > .flow-action-log-plus {
+  display: none;
+}
+.obsidian-sim .is-action-page .flow-action-log-create {
+  grid-column: 2 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px 0 9px;
+}
+.obsidian-sim .is-action-page .flow-action-log-create .flow-action-agenda-create {
+  flex: 1;
+  min-width: 0;
+}
+.obsidian-sim .is-action-page .flow-action-agenda-create-input {
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--flow-fill, var(--background-secondary));
+  border: 1px solid var(--flow-report-border, var(--background-modifier-border));
+  border-radius: var(--flow-radius-sm, 5px);
+  color: var(--flow-text, var(--text-normal));
+  flex: 1;
+  font: inherit;
+  height: var(--flow-input-h, 30px);
+  min-width: 0;
+  padding: 0 10px;
+}
+.obsidian-sim .is-action-page .flow-action-agenda-create-input:focus {
+  border-color: var(--flow-accent);
+  outline: none;
+}
+.obsidian-sim .is-action-page .flow-action-agenda-date {
+  color: var(--flow-report-muted, var(--text-muted));
+  font-size: var(--flow-font-small, 12px);
+  white-space: nowrap;
+}
+.obsidian-sim .is-action-page .flow-action-agenda-add {
+  flex: 0 0 auto;
+}
+.obsidian-sim.is-mobile .is-action-page .flow-report-actions-calendar-section .flow-action-pane-foot {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 8px;
+}

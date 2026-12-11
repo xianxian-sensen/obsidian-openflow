@@ -4,6 +4,7 @@
  * 结构参照 design/dom/report-overview.html，样式来自 src/styles/imported.css。
  */
 const { h, svg, fmtNum, dateCN, shortMD, shortDateCN } = require('../../ui/dom');
+const shared = require('./shared');
 const vm = require('../../ui/vm');
 
 const DAY = 86400000;
@@ -41,9 +42,12 @@ const DESCS = {
 };
 
 const muted = text => h('span', { class: 'flow-dash-muted', text });
+let HELP_CTX = null;
 const helpIcon = (label, desc, iconHtml) => h('span', {
   class: 'flow-dash-icon is-help', role: 'button', tabindex: '0',
-  'aria-label': label + '说明', 'aria-description': desc, 'aria-haspopup': 'dialog', 'aria-expanded': 'false', title: '', html: iconHtml,
+  'aria-label': label + '说明', 'aria-description': desc, 'aria-haspopup': 'dialog', 'aria-expanded': 'false', title: '',
+  html: iconHtml,
+  onClick: e => { e.stopPropagation(); if (HELP_CTX && HELP_CTX.actions && HELP_CTX.actions.help) HELP_CTX.actions.help(label + '说明', desc); },
 });
 const head = (label, key) => h('div', { class: 'flow-dash-metric-head' }, muted(label), helpIcon(label, DESCS[key], ICON[key]));
 const metricValue = (num, unit) => h('span', { class: 'flow-dash-metric-value' }, h('span', { text: num }), h('span', { class: 'flow-dash-unit', text: unit }));
@@ -122,8 +126,15 @@ function ratioCard(ctx, key, label, records, unit) {
 
 const shortName = (name, n = 3) => (name.length > n ? name.slice(0, n) + '…' : name);
 
+const isArchivedArea = a => {
+  if (!a) return false;
+  const fm = a.fm || {};
+  const status = String(fm['Status'] || fm.status || a.status || '');
+  return status === 'Archived' || status === '归档' || !!fm['归档'] || /归档/.test(String(a.path || ''));
+};
+
 function areasCard(ctx) {
-  const areas = ctx.records.filter(vm.isArea);
+  const areas = ctx.records.filter(vm.isArea).filter(a => !isArchivedArea(a));
   const since = new Date(ctx.now.getTime() - 30 * DAY);
   const lanes = areas.map(a => {
     const base = a.path.replace(/\.md$/, '');
@@ -155,18 +166,24 @@ function areasCard(ctx) {
       dormant.length ? h('div', { class: 'flow-dash-lane is-second' },
         h('i', { class: 'flow-dash-lane-dot is-muted', 'aria-hidden': 'true' }),
         dormant.slice(0, 2).map((l, i) => h('span', { class: ['flow-dash-lane-cell', i === 0 ? 'is-lead' : ''], title: l.name },
-          h('span', { class: 'flow-dash-lane-name is-clickable', role: 'button', tabindex: '0', 'aria-label': `打开 ${l.name}`, text: shortName(l.name) }),
+          h('span', { class: 'flow-dash-lane-name is-clickable', role: 'button', tabindex: '0', 'aria-label': `打开 ${l.name}`, text: shortName(l.name), onClick: e => { e.stopPropagation(); ctx.actions && ctx.actions.openPath && ctx.actions.openPath(l.area.path); } }),
           h('span', { class: 'flow-dash-lane-value', title: `${l.dormantDays} 天没有新关联也没有打卡`, text: `${l.dormantDays} 天` })))) : null));
 }
 
 /** 新增文档：柱状图（周/月/季/半年/年/全部 + 自定义） */
 function growthCard(ctx) {
-  const range = ctx.reportState && ctx.reportState.growthRange || 30;
-  const all = ctx.records;
-  const recent = vm.createdByDay(all, 30);
-  const total30 = recent.days.reduce((a, b) => a + b.value, 0);
-  const days = range === 7 ? vm.createdByDay(all, 7).days : range === 90 ? vm.createdByDay(all, 90).days : range === 180 ? vm.createdByDay(all, 180).days : range === 365 ? vm.createdByDay(all, 365).days : recent.days;
-  const bucketCount = range <= 7 ? 7 : 5;
+  const range = shared.getRange(ctx);
+  const all = ctx.records.filter(r => vm.isNote(r) || vm.isProject(r) || vm.isInfo(r));
+  const span = (() => {
+    if (range) return range;
+    const times = all.map(r => new Date(r.created || 0).getTime()).filter(t => Number.isFinite(t) && t > 0);
+    if (!times.length) return 30;
+    return Math.min(1825, Math.max(30, vm.daysBetween(new Date(Math.min(...times)), ctx.now) + 1));
+  })();
+  const allDays = vm.createdByDay(all, span).days;
+  const total = allDays.reduce((a, b) => a + b.value, 0);
+  const days = allDays;
+  const bucketCount = range === 7 ? 7 : 5;
   const size = Math.ceil(days.length / bucketCount);
   const buckets = [];
   for (let i = 0; i < days.length; i += size) {
@@ -179,7 +196,7 @@ function growthCard(ctx) {
   const ticks = [4, 3, 2, 1, 0].map(k => String(k * step));
   const maxIdx = buckets.reduce((best, b, i) => (b.value > buckets[best].value ? i : best), 0);
   const fmtRange = b => `${shortMD(new Date(b.start + 'T12:00:00'))} – ${shortMD(new Date(b.end + 'T12:00:00'))}`;
-  const chart = h('div', { class: 'flow-word-chart', role: 'img', 'aria-label': `新增文档柱图：近 ${range || 30} 天 · 共 ${total30} 篇` },
+  const chart = h('div', { class: 'flow-word-chart', role: 'img', 'aria-label': `新增文档柱图：${range ? shared.rangeLabel(range) : '全部'} · 共 ${total} 篇` },
     h('div', { class: 'flow-word-axis', style: { '--flow-word-axis-chars': '2' } },
       ticks.map((t, i) => h('span', { text: t, style: i === 0 ? 'top:0' : i === 4 ? 'bottom:0' : `top:${i * 25}%;transform:translateY(-50%)` }))),
     h('div', { class: 'flow-word-plot', style: { '--word-zero': '100%', '--word-columns': String(buckets.length) } },
@@ -194,21 +211,13 @@ function growthCard(ctx) {
           h('div', { class: ['flow-word-bar', 'flow-bar-col', isStrong ? 'is-strong' : 'is-muted'], style: { top: `${100 - height}%`, height: `${height}%` } }),
           h('span', { class: ['flow-word-bar-label', isStrong ? 'is-highlighted' : ''], text: shortMD(new Date(b.start + 'T12:00:00')) }));
       })));
-  const ranges = [['周', 7], ['月', 30], ['季', 90], ['半年', 180], ['年', 365], ['全部', 0], ['自定义', 'custom']];
   const side = h('div', { class: 'flow-dash-card-side' },
-    h('div', { class: 'flow-report-range-switch' },
-      ranges.map(([label, value]) => h('button', {
-        type: 'button', class: ['flow-report-range-button', (value === range) ? 'is-active' : ''],
-        'aria-pressed': value === range ? 'true' : 'false',
-        'data-range-kind': value === 'custom' ? 'custom' : '',
-        title: value === 7 ? '最近 7 天' : value === 30 ? '最近 30 天' : `最近 ${value} 天`,
-        text: label,
-        onClick: e => { e.stopPropagation(); if (!ctx.reportState) ctx.reportState = {}; ctx.reportState.growthRange = value; const fn = ctx.rerender || ctx._overviewRerender; if (fn) fn(); },
-      }))),
+    shared.rangeSwitch(ctx, { label: '新增文档范围' }),
     helpIcon('新增文档', DESCS.growth, ICON.growth));
+  const bucketText = size <= 1 ? '按天' : `每 ${size} 天`;
   const card = h('section', { class: 'flow-card is-section flow-core-report-section flow-dash-card flow-overview-growth', 'aria-label': '新增文档统计' },
     h('h3', { class: 'flow-title-3 flow-core-report-section-title flow-dash-card-title', text: '新增文档' }),
-    h('span', { class: 'flow-dash-card-subtitle', text: `近 ${range || 30} 天 · 共 ${total30} 篇` }),
+    h('span', { class: 'flow-dash-card-subtitle', text: `${bucketText} · 共 ${total} 篇` }),
     side, chart);
   return h('div', { class: 'flow-dash-slot flow-overview-growth-slot' }, card);
 }
@@ -256,7 +265,10 @@ function peakCard(ctx, sideSlot) {
     h('span', { class: 'flow-dash-card-subtitle', text: '全部记录里最活跃的三个小时' }),
     h('div', { class: 'flow-dash-card-side' }, helpIcon('最活跃时段', DESCS.peak, ICON.peak)),
     dial);
-  card.addEventListener('click', () => ctx.actions && ctx.actions.openTab && ctx.actions.openTab('time'));
+  card.addEventListener('click', () => {
+    if (ctx.actions && ctx.actions.openReportTime) ctx.actions.openReportTime('活跃时段');
+    else if (ctx.actions && ctx.actions.openTab) ctx.actions.openTab('time');
+  });
   return h('div', { class: 'flow-dash-row is-halves flow-overview-peak-row' }, card, sideSlot);
 }
 
@@ -275,11 +287,16 @@ function wordsCard(ctx) {
   const totalWords = ctx.records.reduce((a, r) => a + (vm.isNote(r) ? r.words : 0), 0);
   const today = (ctx.app.wordDaily || {})[vm.dayKey(ctx.now)] || 0;
   const { plot, cells, ends } = curveBlock(words.days, { onLabel: '有写作', offLabel: '未写作', total: `+${fmtNum(words.total)} 字`, totalLead: '共' });
-  return h('article', { class: 'flow-card is-section is-compact flow-dash-metric is-clickable', 'data-flow-dash-metric': 'words' },
+  const card = h('article', { class: 'flow-card is-section is-compact flow-dash-metric is-clickable', 'data-flow-dash-metric': 'words', role: 'button', tabindex: '0', 'aria-label': '打开字数统计报表' },
     head('字数统计', 'words'),
     h('div', { class: 'flow-dash-metric-line' }, metricValue(fmtNum(totalWords), '字'), delta('今天', `+${today}`)),
     h('div', { class: 'flow-dash-metric-foot flow-dash-muted flow-dash-readout' }, h('span', { class: 'flow-dash-readout-rest', text: '近 30 天每天净增' })),
     h('div', { class: 'flow-dash-curve is-hoverable' }, plot, cells, ends));
+  card.addEventListener('click', () => {
+    if (ctx.actions && ctx.actions.openReportTime) ctx.actions.openReportTime('字数统计');
+    else if (ctx.actions && ctx.actions.openTab) ctx.actions.openTab('time');
+  });
+  return card;
 }
 
 function checkinCard(ctx) {
@@ -311,13 +328,18 @@ function checkinCard(ctx) {
 function exploreCard(ctx) {
   const notes = ctx.records.filter(vm.isNote);
   const isolated = notes.filter(r => !(r.links || []).length);
+  const openRandom = list => {
+    if (!list.length) { ctx.actions && ctx.actions.notify && ctx.actions.notify('没有可打开的笔记'); return; }
+    const pick = list[Math.floor(Math.random() * list.length)];
+    if (ctx.actions && ctx.actions.openPath) ctx.actions.openPath(pick.path);
+  };
   const share = notes.length ? Math.round((isolated.length / notes.length) * 100) : 0;
   return h('article', { class: 'flow-card is-section is-compact flow-dash-metric', 'data-flow-dash-metric': 'explore' },
     head('探索', 'explore'),
     h('div', { class: 'flow-dash-metric-line' }, metricValue(fmtNum(isolated.length), '篇孤岛笔记'), delta('占', `${share}%`)),
     h('div', { class: 'flow-dash-metric-foot flow-dash-muted has-aside' },
-      h('button', { class: 'flow-core-text-button-compact flow-core-text-button-link flow-dash-link flow-lab-card-action', style: 'font-size:var(--flow-font-small, 12px)', title: '在孤岛笔记里随机打开一篇', text: '孤岛笔记 →', onClick: () => ctx.actions && ctx.actions.notify && ctx.actions.notify('随机浏览：孤岛笔记') }),
-      h('button', { class: 'flow-core-text-button-compact flow-core-text-button-link flow-dash-link flow-lab-card-action', style: 'font-size:var(--flow-font-small, 12px)', title: '在全库随机打开一篇', text: '随机浏览 →', onClick: () => ctx.actions && ctx.actions.notify && ctx.actions.notify('随机浏览一篇') })),
+      h('button', { class: 'flow-core-text-button-compact flow-core-text-button-link flow-dash-link flow-lab-card-action', style: 'font-size:var(--flow-font-small, 12px)', title: '在孤岛笔记里随机打开一篇', text: '孤岛笔记 →', onClick: () => openRandom(isolated) }),
+      h('button', { class: 'flow-core-text-button-compact flow-core-text-button-link flow-dash-link flow-lab-card-action', style: 'font-size:var(--flow-font-small, 12px)', title: '在全库随机打开一篇', text: '随机浏览 →', onClick: () => openRandom(notes) })),
     h('div', { class: 'flow-dash-starfield', 'aria-hidden': 'true' }, svg(`<svg width="194" height="40" viewBox="0 0 194 40">${Array.from({ length: 16 }, (_, i) => `<circle class="flow-dash-starfield-dot" cx="${6 + i * 12}" cy="6" r="1.5" fill="var(--flow-bar-track, var(--background-modifier-border))"></circle>`).join('')}<path class="flow-dash-starfield-star" d="M 34 2.4 L 35.25 4.75 L 37.6 6 L 35.25 7.25 L 34 9.6 L 32.75 7.25 L 30.4 6 L 32.75 4.75 Z" fill="var(--flow-bar-strong, var(--interactive-accent))"></path></svg>`)));
 }
 
@@ -326,6 +348,7 @@ function exploreCard(ctx) {
 // ---------------------------------------------------------------------------
 function render(root, ctx) {
   root.textContent = '';
+  HELP_CTX = ctx;
   // 只在本地保留一个"重绘本页"的入口；ctx.rerender 属于整个报表视图，
   // 一旦被总览覆盖，之后切到别的页签（共用同一个 ctx）就再也点不动了。
   ctx._overviewRerender = () => render(root, ctx);
@@ -348,10 +371,11 @@ function render(root, ctx) {
   const capValues = seq.map(d => ({ date: vm.dayKey(d), value: capDays.get(vm.dayKey(d)) || 0 }));
   const diaryStreak = vm.streakOf(new Set(diaryValues.filter(v => v.value).map(v => v.date)), ctx.now);
   const capStreak = vm.streakOf(new Set(capValues.filter(v => v.value).map(v => v.date)), ctx.now);
+  const maxRun = values => { let best = 0, run = 0; for (const v of values) { run = v.value ? run + 1 : 0; if (run > best) best = run; } return best; };
   const sideSlot = h('div', { class: 'flow-dash-slot' },
     h('div', { class: 'flow-dash-metrics is-stack flow-overview-side' },
-      cellsOnlyCard(ctx, { key: 'diary', label: '日记统计', count: diary.length, maxStreak: 14, currentStreak: diaryStreak, values: diaryValues, onLabel: '已写日笔记', unit: '篇' }),
-      cellsOnlyCard(ctx, { key: 'capture', label: '速记统计', count: captures.length, maxStreak: 11, currentStreak: capStreak, values: capValues, onLabel: '有速记记录', unit: '条' })));
+      cellsOnlyCard(ctx, { key: 'diary', label: '日记统计', count: diary.length, maxStreak: maxRun(diaryValues), currentStreak: diaryStreak, values: diaryValues, onLabel: '已写日笔记', unit: '篇' }),
+      cellsOnlyCard(ctx, { key: 'capture', label: '速记统计', count: captures.length, maxStreak: maxRun(capValues), currentStreak: capStreak, values: capValues, onLabel: '有速记记录', unit: '条' })));
   const board = h('div', { class: 'flow-dash-row is-board flow-overview-board' },
     growthCard(ctx),
     peakCard(ctx, sideSlot));
