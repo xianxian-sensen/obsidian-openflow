@@ -1,6 +1,6 @@
 'use strict';
 const {TFile,TFolder,normalizePath,stringifyYaml,parseYaml,Notice}=require('obsidian');
-const M=require('./model');const AI=require('./ai-skills');
+const M=require('./model');const AI=require('./ai-skills');const IT=require('./inline-tasks');
 class Core{
  constructor(p){this.p=p;this.app=p.app;this.index=new Map();this.queue=Promise.resolve();this.moving=new Set();}
  serial(fn){const r=this.queue.then(fn);this.queue=r.catch(()=>{});return r;}
@@ -21,6 +21,39 @@ class Core{
  async createObject(type,title,fields={},body='',templatePath){if(!M.OBJECTS[type])throw Error('未知对象类型');title=M.safeTitle(title);const prefix=this.p.settings.titlePrefix&&type!=='Area'?M.dayKey().replace(/-/g,'')+' - ':'';const name=title.startsWith(prefix)?title:prefix+title;const fm={'FLO.W':[type],...(type==='Note'?{'笔记类型':'Idea'}:{Status:type==='Info'?'Todo':'Doing'}),...fields};let folder=M.routeFor(fm,this.p.settings)||M.OBJECTS[type];if(type==='Area')folder='领域/'+title;
  const tpl=templatePath||`工具/插件/OpenFlow/模板/默认/${type}.md`;const tf=this.app.vault.getAbstractFileByPath(tpl);if(tf instanceof TFile){const parsed=this.split(await this.app.vault.read(tf));body=parsed.body.replace(/\{\{title\}\}/g,title).replace(/\{\{date\}\}/g,M.dayKey())+(body?'\n'+body:'');for(const [k,v]of Object.entries(parsed.fm))if(!(k in fm))fm[k]=v;}
  const f=await this.unique(folder+'/'+name+'.md','---\n'+stringifyYaml(fm)+'---\n\n'+body);await this.refreshFile(f);if(type==='Area')await this.repairArea(f.path);this.p.refreshViews();return f;}
+ noteDate(fm,file){if(fm&&M.isDayKey(M.one(fm.日期)))return M.one(fm.日期);const m=file.basename.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[1]+'-'+m[2]+'-'+m[3];const m2=file.basename.match(/^(\d{4})(\d{2})(\d{2})/);if(m2)return m2[1]+'-'+m2[2]+'-'+m2[3];return M.dayKey(new Date(file.stat.ctime));}
+ async importInlineTasks(paths){
+  const tplFile=this.app.vault.getAbstractFileByPath('工具/插件/OpenFlow/模板/默认/Task.md');
+  let template=null;
+  if(tplFile instanceof TFile){const parsed=this.split(await this.app.vault.read(tplFile));template=parsed.body.replace(/^#\s*\{\{title\}\}.*$/m,'# {{title}}');}
+  const all=paths&&paths.length?paths:this.app.vault.getMarkdownFiles().map(f=>f.path);
+  const out={files:0,tasks:0,skipped:0};
+  for(const path of all){
+    if(path.startsWith('工具/')||path.startsWith('任务/')){out.skipped++;continue;}
+    const f=this.app.vault.getAbstractFileByPath(path);
+    if(!(f instanceof TFile)||f.extension!=='md'){out.skipped++;continue;}
+    const text=await this.app.vault.read(f);
+    const {fm}=this.split(text);
+    const date=this.noteDate(fm,f);
+    const lines=text.split('\n');
+    let changed=false,inFence=false;
+    for(let i=0;i<lines.length;i++){
+      if(/^\s*(```|~~~)/.test(lines[i])){inFence=!inFence;continue;}
+      if(inFence)continue;
+      const parsed=IT.parseTaskLine(lines[i]);
+      if(!parsed)continue;
+      const name=IT.taskFileName(date,parsed.title);
+      const content=IT.buildTaskFile(parsed,{date,sourcePath:f.path,template});
+      const folder=M.routeFor({'FLO.W':['Task'],Status:parsed.status},this.p.settings)||M.OBJECTS.Task;
+      const created=await this.unique(folder+'/'+name+'.md',content);
+      await this.refreshFile(created);
+      lines[i]=IT.linkLine(parsed,created.basename);
+      changed=true;out.tasks++;
+    }
+    if(changed){await this.app.vault.modify(f,lines.join('\n'));await this.refreshFile(f);out.files++;}
+  }
+  this.p.refreshViews();return out;
+ }
  async complete(path){return this.patch(path,{Status:'Done','完成时间':M.localStamp()});}
  async schedule(path,start,end,advanceDays=0){if(start&&isNaN(new Date(start)))throw Error('开始日期无效');if(end&&isNaN(new Date(end)))throw Error('结束日期无效');if(start&&end&&new Date(start)>new Date(end))throw Error('结束不能早于开始');const f=await this.patch(path,{'计划开始':start||null,'计划结束':end||null});this.p.data.reminders[f.path]={basis:start?'计划开始':'计划结束',advanceDays:Number(advanceDays)};await this.p.saveData();}
  dailyPath(date){return `${this.p.settings.dailyFolder}/${date.replace(/-/g,'')} - 日笔记.md`;}

@@ -1211,7 +1211,7 @@ class Plugin extends Component {
   constructor(app, manifest) {
     super();
     this.app = app;
-    this.manifest = manifest || { id: 'openflow', name: 'OpenFlow', version: '1.0.2', minAppVersion: '1.5.0' };
+    this.manifest = manifest || { id: 'openflow', name: 'OpenFlow', version: '1.1.0', minAppVersion: '1.5.0' };
     this._views = new Map();
     this._commands = [];
     this._ribbon = [];

@@ -146,16 +146,16 @@ afterEach(() => assertNoInternalErrors('afterEach'));
 // ---------------------------------------------------------------------------
 // 1. Plugin lifecycle
 // ---------------------------------------------------------------------------
-test('onload 注册 3 个视图、9 条命令、3 个侧栏图标与设置页，且不抛错', async () => {
+test('onload 注册 3 个视图、11 条命令、3 个侧栏图标与设置页，且不抛错', async () => {
   const { app, plugin } = await setup();
   assert.deepEqual([...app.workspace._viewFactories.keys()].sort(), ['openflow-action', 'openflow-panel', 'openflow-report']);
-  assert.equal(plugin._commands.length, 9);
-  assert.deepEqual(plugin._commands.map((c) => c.id).sort(), ['action', 'capture', 'complete', 'focus', 'initialize', 'panel', 'report', 'settings', 'today']);
+  assert.equal(plugin._commands.length, 11);
+  assert.deepEqual(plugin._commands.map((c) => c.id).sort(), ['action', 'capture', 'complete', 'focus', 'import-tasks', 'import-tasks-all', 'initialize', 'panel', 'report', 'settings', 'today']);
   for (const command of plugin._commands) assert.match(command.name, /^OpenFlow：/, '命令名称前缀: ' + command.id);
   assert.equal(plugin._ribbon.length, 3);
   assert.equal(plugin._settingTabs.length, 1);
   assert.equal(plugin._intervals.length, 1, '插件应注册 1 秒主循环');
-  assert.equal(plugin.manifest.version, '1.0.2');
+  assert.equal(plugin.manifest.version, '1.1.0');
   // 主循环 tick 在无计时器时不抛错
   await plugin.tick();
   await settled();
@@ -1323,4 +1323,63 @@ test('新版行动视图：有逾期提醒时渲染「错过的提醒」区块',
   await env.flush();
   assert.ok(leaf.view.contentEl.textContent.includes('错过的提醒'), '应渲染错过的提醒');
   assert.ok(leaf.view.contentEl.textContent.includes('提醒测试'), '应列出提醒对象');
+});
+
+test('行内待办转任务：六种状态各自建任务文件，日记行改写成纯链接', async () => {
+  const { app, plugin } = await setup();
+  const dir = '日记/2026/11';
+  for (const d of ['日记', '日记/2026', dir]) if (!app.vault.getAbstractFileByPath(d)) await app.vault.createFolder(d);
+  const path = dir + '/2026-11-13.md';
+  const diary = await app.vault.create(path, [
+    '---',
+    'FLO.W:',
+    '  - Note',
+    '笔记类型: Diary',
+    '创建时间: 2026-11-13T21:00',
+    '---',
+    '',
+    '#### ✅ 待办',
+    '',
+    '- [ ] 周末作业 🛫 2026-11-15 📅 2026-11-16 ⏫ #重要',
+    '- [x] 十月记账:淘宝 ⏫',
+    ' - [>] 专注记录放进obsidian知识库 🔼',
+    '- [?] 佩诗塔用了多少抽 ⏫',
+    '- [-] 不做了',
+    '- 普通列表项不动',
+    '',
+    '#### 🌊 河流',
+    '',
+    '- @19:22-19:54  topbook：GTD 32m',
+    '',
+  ].join('\n'));
+  const res = await plugin.core.importInlineTasks([path]);
+  assert.equal(res.tasks, 5);
+  assert.equal(res.files, 1);
+
+  const tasks = plugin.core.files('Task').filter((r) => String(r.fm['关联笔记'] || '').includes('2026-11-13'));
+  assert.equal(tasks.length, 5, '五条待办应各建一个任务文件');
+  const byName = new Map(tasks.map((r) => [r.name, r]));
+  assert.ok(byName.has('20261113 - 周末作业'), '文件名应为 日期 - 标题');
+  const todo = byName.get('20261113 - 周末作业');
+  assert.equal(todo.fm.Status, 'Todo');
+  assert.equal(todo.fm['计划开始'], '2026-11-15');
+  assert.equal(todo.fm['计划结束'], '2026-11-16');
+  assert.equal(todo.fm['优先级'], '高');
+  assert.deepEqual(todo.fm.tags, ['重要']);
+  const done = byName.get('20261113 - 十月记账-淘宝');
+  assert.equal(done.fm.Status, 'Done');
+  assert.equal(done.fm['完成时间'], '2026-11-13');
+  assert.equal(byName.get('20261113 - 佩诗塔用了多少抽').fm['原状态'], 'On Hold');
+  assert.equal(byName.get('20261113 - 不做了').fm.Status, 'Cancel');
+  assert.equal(byName.get('20261113 - 专注记录放进obsidian知识库').fm['原状态'], 'Deferred');
+
+  const text = await app.vault.read(diary);
+  assert.ok(text.includes('- [[20261113 - 周末作业]]'), '日记里的待办应改成纯链接');
+  assert.ok(text.includes(' - [[20261113 - 专注记录放进obsidian知识库]]'), '缩进应保留');
+  assert.ok(!text.includes('[x] 十月记账'), '原来的勾选框应消失');
+  assert.ok(text.includes('- 普通列表项不动'), '普通列表不动');
+  assert.ok(text.includes('- @19:22-19:54'), '河流段不受影响');
+
+  const again = await plugin.core.importInlineTasks([path]);
+  assert.equal(again.tasks, 0, '再跑一次不应重复建任务');
 });
