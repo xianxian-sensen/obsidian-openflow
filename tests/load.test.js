@@ -532,6 +532,80 @@ test('PanelView 动作页签的常用/新建/当前页/通用子页签可切换'
   }
 });
 
+test('新版面板：常用按钮顺序取自 data.dockCommon，拖动排序写回 data', async () => {
+  const { plugin } = await setup();
+  plugin.data.dockCommon = ['open-report', 'create-task', 'pick-theme-color'];
+  const leaf = await plugin.openPanel('动作');
+  await env.flush();
+  const view = leaf.view;
+  const stripIds = () => [...view.contentEl.querySelectorAll('.flow-core-action-dock-strip .flow-core-action-dock-command')]
+    .map((b) => b.getAttribute('data-action-id'));
+  assert.deepEqual(stripIds(), ['open-report', 'create-task', 'pick-theme-color'], '常用组按自定义顺序渲染');
+  const btns = [...view.contentEl.querySelectorAll('.flow-core-action-dock-strip .flow-core-action-dock-command')];
+  btns[0].dispatchEvent(new env.window.Event('dragstart', { bubbles: true }));
+  btns[2].dispatchEvent(new env.window.Event('dragover', { bubbles: true, cancelable: true }));
+  btns[2].dispatchEvent(new env.window.Event('drop', { bubbles: true, cancelable: true }));
+  await env.flush();
+  assert.deepEqual(plugin.data.dockCommon, ['create-task', 'open-report', 'pick-theme-color'], '拖到第三项前面');
+  assert.deepEqual(stripIds(), ['create-task', 'open-report', 'pick-theme-color'], '重渲染后顺序保持');
+});
+
+test('新版面板：右键动作弹出「加入/移出常用」菜单', async () => {
+  const { plugin } = await setup();
+  plugin.data.dockCommon = ['open-report'];
+  const leaf = await plugin.openPanel('动作');
+  await env.flush();
+  const view = leaf.view;
+  const tab = [...view.contentEl.querySelectorAll('.flow-core-action-dock-tab')].find((b) => b.textContent.trim() === '新建');
+  tab.dispatchEvent(new env.window.MouseEvent('click', { bubbles: true }));
+  await env.flush();
+  const cmd = view.contentEl.querySelector('.flow-core-action-dock-command[data-action-id="create-task"]');
+  assert.ok(cmd, '新建组应有创建任务');
+  cmd.dispatchEvent(new env.window.MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+  assert.ok(document.querySelector('.menu'), '右键应弹出原生菜单');
+  assert.equal(document.querySelector('.menu').parentElement, document.body, '菜单挂在 body 上');
+  document.querySelector('.menu').remove();
+});
+
+test('数字滚动：真实宿主里从 0 滚到最终值，尊重无动画环境', async () => {
+  const { countUp } = require('../src/ui/dom.js');
+  const container = document.createElement('div');
+  container.className = 'app-container';
+  document.body.appendChild(container);
+  const node = document.createElement('span');
+  container.appendChild(node);
+  const original = window.requestAnimationFrame;
+  const frames = [];
+  window.requestAnimationFrame = (cb) => { frames.push(cb); return frames.length; };
+  try {
+    countUp(node, '1,234');
+    assert.equal(node.textContent, '1,234', '先写最终值，预览/测试环境不会停在 0');
+    assert.equal(frames.length, 1, '真实宿主里会排一帧动画');
+    const started = (window.performance && window.performance.now) ? window.performance.now() : Date.now();
+    frames.shift()(started + 80);
+    const mid = node.textContent;
+    assert.notEqual(mid, '1,234', '动画中间是过渡值');
+    assert.ok(Number(mid.replace(/,/g, '')) < 1234, '中间值小于目标');
+    frames.shift()(started + 5000);
+    assert.equal(node.textContent, '1,234', '动画结束后回到最终值');
+  } finally {
+    window.requestAnimationFrame = original;
+    container.remove();
+  }
+});
+
+test('新版报表：指标数字静态文本就是最终值（动画不影响预览/无头环境）', async () => {
+  const { plugin } = await setup();
+  const leaf = await plugin.openReport('overview');
+  await env.flush();
+  const values = [...leaf.view.contentEl.querySelectorAll('.flow-dash-metric-value')];
+  assert.ok(values.length >= 3, '总览应有多张指标卡');
+  const first = values[0].textContent.trim();
+  const firstNumber = Number((first.match(/[\d,]+/) || ['0'])[0].replace(/,/g, ''));
+  assert.ok(firstNumber > 0, '第一张卡（笔记总数）应直接是最终值，而不是动画起点的 0：' + first);
+  assert.ok(/^\d/.test(first), '指标文本应为数字开头: ' + first);
+});
+
 test('PanelView 速记页签可发送速记、清空输入并刷新时间线', async () => {
   const { app, plugin } = await setup();
   const view = new PanelView(env.createLeaf(app), plugin);

@@ -7,7 +7,7 @@
  * 结构与类名照抄 demo（design/dom/report-{tasks,projects,notes,clippings}.html），
  * 范围状态走 shared.js 的报表级 ctx.state.reportRange（GAPS GL-02）。
  */
-const { h, fmtNum, dayKey } = require('../../ui/dom');
+const { h, fmtNum, countUp, dayKey } = require('../../ui/dom');
 const vm = require('../../ui/vm');
 const { getRangeSpec, rangeSwitch, rangeStart, rangeDates } = require('./shared');
 const { barsChart, yearHeatmap, pieChart, curveChart, DAY } = require('./charts');
@@ -325,7 +325,7 @@ function progressCard(ctx, cfg, records, bounds, days, now) {
     h('div', { class: 'flow-object-progress-body' },
       h('div', { class: 'flow-dash-metric-value flow-object-progress-value' },
         h('span', { text: '完成 ' }),
-        h('span', { text: fmtNum(totalCompleted) }),
+        countUp(h('span'), fmtNum(totalCompleted)),
         h('span', { class: 'flow-dash-unit', text: cfg.unit })),
       h('div', { class: 'flow-object-progress-cells' },
         cell('日均新建', `${(totalCreated / dayCount).toFixed(1)} ${cfg.unit}`),

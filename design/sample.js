@@ -706,6 +706,11 @@ function makeCtx(overrides = {}) {
       open() {}, openPath() {}, openView() {}, openTab() {}, notify() {}, patch() {}, refresh() {}, openNote() {},
       complete() {}, schedule() {}, capture() {}, convertCapture() {}, deleteCapture() {},
       // 预览里没有真弹窗：直接把范围切成近 30 天，交互预览也能看到效果
+      showMenu() {},
+      setDockCommon(ids) {
+        ctx.app.dockCommon = Array.isArray(ids) ? ids.slice() : null;
+        if (ctx.rerender) ctx.rerender();
+      },
       openCustomRange() {
         if (!ctx.state) ctx.state = {};
         const now = new Date();

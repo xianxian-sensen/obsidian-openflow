@@ -1,1 +1,5 @@
 /* panel-extra — 复刻补齐样式（由构建按顺序拼接） */
+
+/* 常用按钮自定义（0.3.3）：空态与拖拽反馈 */
+.obsidian-sim .flow-core-action-dock-empty{border:1px dashed var(--flow-report-border,var(--background-modifier-border));border-radius:var(--flow-radius-cell,6px);color:var(--flow-report-muted,var(--text-muted));font-size:var(--flow-font-small,12px);line-height:1.7;padding:12px 14px;margin-top:2px}
+.obsidian-sim .flow-core-action-dock-tab.is-drop-target{background:var(--flow-report-accent-soft,var(--background-modifier-active));outline:2px solid var(--flow-accent,var(--interactive-accent));outline-offset:-2px;border-radius:var(--flow-radius-sm,5px)}

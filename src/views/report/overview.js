@@ -3,7 +3,7 @@
  * 报表 · 总览（1:1 复刻 demo 的 .flow-overview-dash）
  * 结构参照 design/dom/report-overview.html，样式来自 src/styles/imported.css。
  */
-const { h, svg, fmtNum, dateCN, shortMD, shortDateCN } = require('../../ui/dom');
+const { h, svg, fmtNum, countUp, dateCN, shortMD, shortDateCN } = require('../../ui/dom');
 const shared = require('./shared');
 const vm = require('../../ui/vm');
 
@@ -50,7 +50,11 @@ const helpIcon = (label, desc, iconHtml) => h('span', {
   onClick: e => { e.stopPropagation(); if (HELP_CTX && HELP_CTX.actions && HELP_CTX.actions.help) HELP_CTX.actions.help(label + '说明', desc); },
 });
 const head = (label, key) => h('div', { class: 'flow-dash-metric-head' }, muted(label), helpIcon(label, DESCS[key], ICON[key]));
-const metricValue = (num, unit) => h('span', { class: 'flow-dash-metric-value' }, h('span', { text: num }), h('span', { class: 'flow-dash-unit', text: unit }));
+const metricValue = (num, unit) => {
+  const valueNode = h('span');
+  countUp(valueNode, num);
+  return h('span', { class: 'flow-dash-metric-value' }, valueNode, h('span', { class: 'flow-dash-unit', text: unit }));
+};
 const delta = (lead, value) => h('span', { class: 'flow-dash-muted flow-dash-delta' },
   h('span', { class: 'flow-dash-delta-lead' }, h('i', { 'aria-hidden': 'true' }), h('span', { text: lead })),
   h('b', { class: 'flow-dash-delta-value', text: value }));

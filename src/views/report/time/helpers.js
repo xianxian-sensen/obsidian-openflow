@@ -5,7 +5,7 @@
  * DOM 结构与 demo 对齐（design/gaps/report/demo-time-*.png / design/dom），
  * 样式全部复用 src/styles/imported.css，缺口写在 src/styles/time-extra.css。
  */
-const { h, svg, shortMD, dayKey, fmtNum } = require('../../../ui/dom');
+const { h, svg, shortMD, dayKey, fmtNum, countUp } = require('../../../ui/dom');
 const shared = require('../shared');
 const { barsChart, curveChart, niceAxisTop } = require('../charts');
 
@@ -197,7 +197,9 @@ function trendBars(series, opts = {}) {
 /* 卡片与指标                                                          */
 /* ------------------------------------------------------------------ */
 function bigValue(value, unit) {
-  return [h('span', { text: String(value) }), unit ? h('span', { class: 'flow-unit flow-dash-unit', text: unit }) : null];
+  const node = h('span');
+  countUp(node, value);
+  return [node, unit ? h('span', { class: 'flow-unit flow-dash-unit', text: unit }) : null];
 }
 function deltaBlock(lead, value, unit) {
   return h('span', { class: 'flow-dash-muted flow-dash-delta', title: `${lead} ${value}${unit || ''}` },

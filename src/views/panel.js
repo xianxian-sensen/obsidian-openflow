@@ -186,18 +186,184 @@ function actionHandler(ctx, id) {
   }
 }
 
+
+// 常用按钮可自定义：右键「加入/移出常用」，桌面端拖动排序（demo CSS 里的
+// [draggable=true] / .is-dragging / .is-drag-over 就是给这套交互预留的样式）。
+const DOCK_COMMANDS = (() => {
+  const map = new Map();
+  for (const group of ACTIONS_DATA.groups) {
+    for (const item of group.items) {
+      if (item.type !== 'strip') continue;
+      for (const c of item.commands) if (!map.has(c.id)) map.set(c.id, c);
+    }
+  }
+  return map;
+})();
+const DEFAULT_DOCK_COMMON = (() => {
+  const tabIndex = Math.max(0, ACTIONS_DATA.tabs.findIndex(t => t.id === 'common'));
+  const group = ACTIONS_DATA.groups[tabIndex] || ACTIONS_DATA.groups[0];
+  const ids = [];
+  for (const item of group.items) if (item.type === 'strip') for (const c of item.commands) ids.push(c.id);
+  return ids;
+})();
+function dockCommonIds(ctx) {
+  const raw = ctx && ctx.app ? ctx.app.dockCommon : null;
+  const list = Array.isArray(raw) ? raw : DEFAULT_DOCK_COMMON;
+  return list.filter(id => DOCK_COMMANDS.has(id));
+}
+function setDockCommon(ctx, ids) {
+  if (ctx.actions && ctx.actions.setDockCommon) return ctx.actions.setDockCommon(ids);
+  // 预览/测试回退：只改当前 ctx
+  ctx.app.dockCommon = Array.isArray(ids) ? ids.slice() : null;
+  if (ctx.rerender) ctx.rerender();
+  return undefined;
+}
+function dockMenu(ctx, command, inCommon, evt) {
+  const ids = dockCommonIds(ctx);
+  const items = inCommon
+    ? [{ title: '移出常用', icon: 'minus-circle', run: () => setDockCommon(ctx, ids.filter(id => id !== command.id)) }]
+    : [{ title: '加入常用', icon: 'plus-circle', run: () => setDockCommon(ctx, [...ids, command.id]) }];
+  if (Array.isArray(ctx.app && ctx.app.dockCommon)) {
+    items.push({ title: '恢复默认常用', icon: 'rotate-ccw', run: () => setDockCommon(ctx, null) });
+  }
+  if (ctx.actions && ctx.actions.showMenu) ctx.actions.showMenu(items, evt);
+}
+function attachLongPress(btn, open) {
+  let timer = null, startX = 0, startY = 0;
+  const clear = () => { if (timer) { clearTimeout(timer); timer = null; } };
+  btn.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse') return;
+    startX = e.clientX; startY = e.clientY;
+    clear();
+    timer = setTimeout(() => {
+      timer = null;
+      btn.__suppressClick = true;
+      btn.__lastLongPress = Date.now();
+      setTimeout(() => { btn.__suppressClick = false; }, 900);
+      open(e);
+    }, 480);
+  });
+  btn.addEventListener('pointermove', e => {
+    if (timer && (Math.abs(e.clientX - startX) > 10 || Math.abs(e.clientY - startY) > 10)) clear();
+  });
+  btn.addEventListener('pointerup', clear);
+  btn.addEventListener('pointercancel', clear);
+}
+function dockCommandButton(ctx, groupId, command, opts = {}) {
+  const dragState = opts.dragState;
+  const applicable = isApplicable(ctx, groupId, command.id);
+  const canDrag = !ctx.mobile && !!dragState;
+  const btn = h('button', {
+    class: ['flow-core-action-dock-command', applicable ? '' : 'is-inapplicable'],
+    type: 'button', 'aria-label': command.label, 'data-action-id': command.id,
+    disabled: applicable ? null : '',
+    title: applicable ? command.label : command.label + '（当前对象不适用）',
+    onClick: () => {
+      if (btn.__suppressClick) { btn.__suppressClick = false; return; }
+      if (!applicable) { if (ctx.actions && ctx.actions.notify) ctx.actions.notify(command.label + '：当前对象不适用'); return; }
+      actionHandler(ctx, command.id);
+    },
+  }, h('span', { class: 'flow-core-action-dock-command-icon', html: command.icon }), h('span', { class: 'flow-core-action-dock-command-label', text: command.label }));
+  const inCommon = dockCommonIds(ctx).includes(command.id);
+  btn.addEventListener('contextmenu', e => {
+    e.preventDefault();
+    // 手机上长按已经弹过菜单，浏览器随后补发的 contextmenu 不再重复弹
+    if (Date.now() - (btn.__lastLongPress || 0) < 900) return;
+    dockMenu(ctx, command, inCommon, e);
+  });
+  attachLongPress(btn, e => dockMenu(ctx, command, inCommon, e));
+  if (canDrag) {
+    btn.setAttribute('draggable', 'true');
+    btn.addEventListener('dragstart', e => {
+      dragState.id = command.id;
+      btn.classList.add('is-dragging');
+      try { if (e.dataTransfer) { e.dataTransfer.setData('text/plain', command.id); e.dataTransfer.effectAllowed = 'move'; } } catch (_) { /* ignore */ }
+    });
+    btn.addEventListener('dragend', () => {
+      dragState.id = null;
+      btn.classList.remove('is-dragging');
+      const strip = btn.parentElement;
+      if (strip) strip.querySelectorAll('.is-drag-over').forEach(el => el.classList.remove('is-drag-over'));
+    });
+  }
+  return btn;
+}
+function dockCommonStrip(ctx, ids, dragState) {
+  const strip = h('div', { class: 'flow-core-action-dock-strip' });
+  ids.forEach(id => {
+    const command = DOCK_COMMANDS.get(id);
+    if (!command) return;
+    const btn = dockCommandButton(ctx, 'common', command, { dragState });
+    if (!ctx.mobile && dragState) {
+      btn.addEventListener('dragover', e => {
+        if (!dragState.id || dragState.id === id) return;
+        e.preventDefault();
+        btn.classList.add('is-drag-over');
+      });
+      btn.addEventListener('dragleave', () => btn.classList.remove('is-drag-over'));
+      btn.addEventListener('drop', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        btn.classList.remove('is-drag-over');
+        const moving = dragState.id;
+        dragState.id = null;
+        if (!moving || moving === id) return;
+        const list = ids.filter(x => x !== moving);
+        const at = list.indexOf(id);
+        if (at < 0) return;
+        list.splice(at, 0, moving);
+        setDockCommon(ctx, list);
+      });
+      btn.addEventListener('dragend', () => btn.classList.remove('is-drag-over'));
+    }
+    strip.appendChild(btn);
+  });
+  if (!ctx.mobile && dragState) {
+    strip.addEventListener('dragover', e => { if (dragState.id) e.preventDefault(); });
+    strip.addEventListener('drop', e => {
+      e.preventDefault();
+      const moving = dragState.id;
+      dragState.id = null;
+      if (!moving) return;
+      const list = ids.filter(x => x !== moving);
+      if (!list.includes(moving)) list.push(moving);
+      setDockCommon(ctx, list);
+    });
+  }
+  return strip;
+}
+
 function actionDock(ctx) {
   const state = ctx.state || (ctx.state = {});
   const groupId = state.actionGroup || 'common';
+  const dragState = { id: null };
   const tabs = h('div', { class: 'flow-core-action-dock-tabs flow-panel-tabs' },
-    ACTIONS_DATA.tabs.map(t => h('button', {
-      class: ['flow-core-action-dock-tab', 'flow-panel-tab', t.id === groupId ? 'is-active' : ''],
-      type: 'button', 'data-group-id': t.id, text: t.label,
-      onClick: () => { state.actionGroup = t.id; if (ctx.rerender) ctx.rerender(); },
-    })));
+    ACTIONS_DATA.tabs.map(t => {
+      const tab = h('button', {
+        class: ['flow-core-action-dock-tab', 'flow-panel-tab', t.id === groupId ? 'is-active' : ''],
+        type: 'button', 'data-group-id': t.id, text: t.label,
+        onClick: () => { state.actionGroup = t.id; if (ctx.rerender) ctx.rerender(); },
+      });
+      if (t.id === 'common' && !ctx.mobile) {
+        // 把其他分组的动作拖到「常用」页签上，等于加入常用
+        tab.addEventListener('dragover', e => { if (!dragState.id) return; e.preventDefault(); tab.classList.add('is-drop-target'); });
+        tab.addEventListener('dragleave', () => tab.classList.remove('is-drop-target'));
+        tab.addEventListener('drop', e => {
+          e.preventDefault();
+          tab.classList.remove('is-drop-target');
+          const moving = dragState.id;
+          dragState.id = null;
+          if (!moving) return;
+          const list = dockCommonIds(ctx);
+          if (!list.includes(moving)) setDockCommon(ctx, [...list, moving]);
+        });
+      }
+      return tab;
+    }));
   const groupIndex = Math.max(0, ACTIONS_DATA.groups.findIndex((g, i) => ACTIONS_DATA.tabs[i] && ACTIONS_DATA.tabs[i].id === groupId));
   const group = ACTIONS_DATA.groups[groupIndex] || ACTIONS_DATA.groups[0];
   const body = h('div', { class: 'flow-core-action-dock-group-body' });
+  const isCommon = groupId === 'common';
   for (const item of group.items) {
     if (item.type === 'title') {
       body.appendChild(h('div', { class: 'flow-core-action-dock-subgroup-title flow-title-4' },
@@ -209,20 +375,15 @@ function actionDock(ctx) {
       const typeLabel = ctx.current ? ({ Task: '任务', Project: '项目', Note: '笔记', Area: '领域', Info: '剪藏' }[ctx.current.type] || '文档') : '未打开文档';
       body.appendChild(h('section', { class: 'flow-core-action-dock-current-object flow-card is-fill is-compact', 'data-current-page-object': ctx.current ? ctx.current.type : '' }, `当前对象：${typeLabel}`));
     } else if (item.type === 'strip') {
+      if (isCommon) {
+        // 常用组按用户自定义顺序渲染；空的时候给出提示
+        const ids = dockCommonIds(ctx);
+        if (!ids.length) body.appendChild(h('div', { class: 'flow-dash-muted flow-core-action-dock-empty', text: '还没有常用按钮：右键任意动作可加入常用。' }));
+        else body.appendChild(h('div', { class: 'flow-core-action-dock-strip-wrap' }, dockCommonStrip(ctx, ids, dragState)));
+        continue;
+      }
       const strip = h('div', { class: 'flow-core-action-dock-strip' },
-        item.commands.map(c => {
-          const applicable = isApplicable(ctx, groupId, c.id);
-          return h('button', {
-            class: ['flow-core-action-dock-command', applicable ? '' : 'is-inapplicable'],
-            type: 'button', 'aria-label': c.label, 'data-action-id': c.id,
-            disabled: applicable ? null : '',
-            title: applicable ? c.label : c.label + '（当前对象不适用）',
-            onClick: () => {
-              if (!applicable) { if (ctx.actions && ctx.actions.notify) ctx.actions.notify(c.label + '：当前对象不适用'); return; }
-              actionHandler(ctx, c.id);
-            },
-          }, h('span', { class: 'flow-core-action-dock-command-icon', html: c.icon }), h('span', { class: 'flow-core-action-dock-command-label', text: c.label }));
-        }));
+        item.commands.map(c => dockCommandButton(ctx, groupId, c, { dragState })));
       body.appendChild(h('div', { class: 'flow-core-action-dock-strip-wrap' }, strip));
     }
   }

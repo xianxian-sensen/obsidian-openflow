@@ -83,6 +83,43 @@ function strokeIcon(paths, opts = {}) {
 const nf = new Intl.NumberFormat('zh-CN');
 const fmtNum = n => nf.format(Math.round(Number(n) || 0));
 
+
+/**
+ * 数字滚动：先把最终值写进 DOM（预览/测试/无动画环境保持稳定），
+ * 再在真实 Obsidian 里从 0 滚到目标值（尊重 prefers-reduced-motion）。
+ * 通过 .app-container 判定真实宿主：jsdom 预览与单测没有这个节点。
+ */
+function countUp(node, value, opts = {}) {
+  const text = String(value == null ? '' : value);
+  node.textContent = text;
+  const raw = Number(text.replace(/,/g, ''));
+  if (!Number.isFinite(raw)) return node;
+  const doc = node.ownerDocument || (typeof document !== 'undefined' ? document : null);
+  if (!doc || !doc.querySelector || !doc.querySelector('.app-container')) return node;
+  const win = doc.defaultView;
+  if (!win || typeof win.requestAnimationFrame !== 'function') return node;
+  try {
+    if (win.matchMedia && win.matchMedia('(prefers-reduced-motion: reduce)').matches) return node;
+  } catch (_) { /* ignore */ }
+  const decimals = opts.decimals !== undefined ? opts.decimals : (text.includes('.') ? 1 : 0);
+  const fmt = n => {
+    if (decimals > 0) return String(Number(n.toFixed(decimals)));
+    return nf.format(Math.round(n));
+  };
+  const duration = opts.duration || 460;
+  const started = (win.performance && win.performance.now) ? win.performance.now() : Date.now();
+  let first = true;
+  const step = now => {
+    if (first) { first = false; node.textContent = fmt(0); }
+    const p = Math.min(1, Math.max(0, ((Number(now) || 0) - started) / duration));
+    const eased = 1 - Math.pow(1 - p, 3);
+    node.textContent = p >= 1 ? text : fmt(raw * eased);
+    if (p < 1) win.requestAnimationFrame(step);
+  };
+  win.requestAnimationFrame(step);
+  return node;
+}
+
 const pad2 = n => String(n).padStart(2, '0');
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 const weekdayCN = d => '日一二三四五六'[d.getDay()];
@@ -121,4 +158,4 @@ function emptyState(text) {
   return h('div', { class: 'flow-empty', text });
 }
 
-module.exports = { h, svg, strokeIcon, surface, emptyState, fmtNum, dayKey, dateCN, shortDateCN, shortMD, mmdd, pct, pad2, weekdayCN, applyStyle };
+module.exports = { h, svg, strokeIcon, surface, emptyState, fmtNum, countUp, dayKey, dateCN, shortDateCN, shortMD, mmdd, pct, pad2, weekdayCN, applyStyle };

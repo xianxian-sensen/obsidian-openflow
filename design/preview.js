@@ -45,6 +45,8 @@ const timeView = arg('time-view', null);
 if (timeView && timeView !== true) ctx.state.timeView = String(timeView);
 const creationMode = arg('creation-mode', null);
 if (creationMode && creationMode !== true) ctx.state.creationMode = String(creationMode);
+const dockArg = arg('dock', null);
+if (dockArg !== null && dockArg !== true) ctx.app.dockCommon = String(dockArg).split(',').filter(Boolean);
 const stateArg = arg('state', null);
 if (stateArg && stateArg !== true) {
   for (const pair of String(stateArg).split(',')) {

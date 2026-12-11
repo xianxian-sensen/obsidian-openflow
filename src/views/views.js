@@ -7,7 +7,7 @@
  * place that talks to the Obsidian workspace: it builds ctx from Core, wires the
  * action callbacks and re-renders on data changes.
  */
-const { ItemView, Modal, Platform, TFile, Setting } = require('obsidian');
+const { ItemView, Modal, Platform, TFile, Setting, Menu } = require('obsidian');
 const M = require('../model');
 const report = require('./report');
 const action = require('./action');
@@ -82,6 +82,32 @@ async function buildCtx(plugin, view, tab) {
       toggleTheme() { return p.runAction('theme'); },
       pickTheme() { new ThemeColorModal(p).open(); },
       openCustomRange() { new CustomRangeModal(p, ctx).open(); },
+      showMenu(items, evt) {
+        const menu = new Menu();
+        for (const item of items || []) {
+          if (!item) continue;
+          if (item.separator) { menu.addSeparator(); continue; }
+          menu.addItem(i => {
+            i.setTitle(item.title || '');
+            if (item.icon && i.setIcon) i.setIcon(item.icon);
+            if (item.disabled && i.setDisabled) i.setDisabled(true);
+            i.onClick(() => { if (typeof item.run === 'function') item.run(); });
+          });
+        }
+        try {
+          if (evt && typeof menu.showAtMouseEvent === 'function') menu.showAtMouseEvent(evt);
+          else if (typeof menu.showAtPosition === 'function') menu.showAtPosition({ x: (evt && evt.clientX) || 96, y: (evt && evt.clientY) || 96 });
+        } catch (_) { /* ignore */ }
+      },
+      setDockCommon(ids) {
+        if (ids === null || ids === undefined) delete p.data.dockCommon;
+        else p.data.dockCommon = Array.from(new Set((ids || []).filter(id => typeof id === 'string')));
+        return p.guard(async () => {
+          await p.saveData();
+          if (view) await rerenderView(view);
+          else p.refreshViews();
+        });
+      },
       create(type) { new QuickCreateModal(p, type).open(); },
       createBase() { return p.guard(() => p.core.createBase()); },
       createCanvas() { return p.guard(() => p.core.createCanvas()); },
