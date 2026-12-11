@@ -1060,6 +1060,29 @@ test('新版面板视图：6 个页签且可切换', async () => {
   assert.ok(host.textContent.includes('打卡目标'), '打卡页应渲染打卡目标');
 });
 
+test('新版面板：动作「主题色」打开色板，选中后写入 settings.themeId', async () => {
+  const { plugin } = await setup();
+  const leaf = await plugin.openPanel();
+  const host = leaf.view.contentEl;
+  // 通用分组里才有「主题色」
+  host.querySelector('[data-group-id="general"]').dispatchEvent(new env.window.MouseEvent('click', { bubbles: true }));
+  await env.flush();
+  const btn = host.querySelector('[data-action-id="pick-theme-color"]');
+  assert.ok(btn, '通用分组应有主题色动作');
+  btn.dispatchEvent(new env.window.MouseEvent('click', { bubbles: true }));
+  await env.flush();
+  const modal = env.obsidian.__mock.openModals.at(-1);
+  assert.ok(modal, '应打开主题色选择器');
+  assert.ok(modal.contentEl.textContent.includes('主题色'));
+  const swatches = [...modal.contentEl.querySelectorAll('.openflow-theme-swatch')];
+  assert.ok(swatches.length > 10, '应列出调色板');
+  const moss = swatches.find(b => b.getAttribute('aria-label') === '苔绿');
+  assert.ok(moss, '应有苔绿');
+  moss.dispatchEvent(new env.window.MouseEvent('click', { bubbles: true }));
+  await env.flush();
+  assert.equal(plugin.settings.themeId, 'moss', '选中后应写入 themeId');
+});
+
 test('新版行动视图：有逾期提醒时渲染「错过的提醒」区块', async () => {
   const { app, plugin } = await setup();
   const file = await app.vault.create('任务/提醒测试.md', '---\nFLO.W: ["Task"]\nStatus: "Todo"\n计划开始: "2026-12-01T09:00"\n计划结束: "2026-12-01T18:00"\n---\n\n# 提醒测试\n');

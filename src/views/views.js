@@ -30,6 +30,21 @@ function buildRecords(core) {
   }));
 }
 
+/** 视图内部自己的 .view-content 是滚动容器；重绘时把滚动位置带过去，避免整页跳回顶部。 */
+const SCROLL_SELECTOR = '.workspace-leaf-content > .view-content';
+async function rerenderView(view) {
+  const host = view.contentEl;
+  const before = (host && host.querySelector(SCROLL_SELECTOR)) || host;
+  const top = before ? before.scrollTop || 0 : 0;
+  const left = before ? before.scrollLeft || 0 : 0;
+  await view.render();
+  const after = (view.contentEl && view.contentEl.querySelector(SCROLL_SELECTOR)) || view.contentEl;
+  if (after) {
+    if (top) after.scrollTop = top;
+    if (left) after.scrollLeft = left;
+  }
+}
+
 async function buildCtx(plugin, view, tab) {
   const p = plugin;
   const records = buildRecords(p.core);
@@ -65,7 +80,7 @@ async function buildCtx(plugin, view, tab) {
       deleteCapture(c) { return p.core.deleteCapture(c); },
       refresh() { if (view) view.render(); else p.refreshViews(); },
       toggleTheme() { return p.runAction('theme'); },
-      pickTheme() { p.notify('主题色：在 设置 → OpenFlow 里调整强调色'); },
+      pickTheme() { new ThemeColorModal(p).open(); },
       create(type) { new QuickCreateModal(p, type).open(); },
       createBase() { return p.guard(() => p.core.createBase()); },
       createCanvas() { return p.guard(() => p.core.createCanvas()); },
@@ -79,10 +94,10 @@ async function buildCtx(plugin, view, tab) {
       deleteDraft(id) { p.data.drafts = (p.data.drafts || []).filter(d => d.id !== id); return p.guard(() => p.saveData()).then(() => ctx.rerender && ctx.rerender()); },
       close() { try { if (view && view.leaf) view.leaf.detach(); } catch (_) { /* ignore */ } },
       openSettings() { p.openSettings(); },
-      setTab(t) { if (view) { view.tab = t; view.render(); } },
+      setTab(t) { if (view) { view.tab = t; return rerenderView(view); } },
     },
   };
-  ctx.rerender = () => { if (view) view.render(); };
+  ctx.rerender = () => (view ? rerenderView(view) : Promise.resolve());
   return ctx;
 }
 
@@ -90,14 +105,26 @@ async function buildCtx(plugin, view, tab) {
 function fitInsets(host) {
   if (!Platform.isMobile) { host.style.removeProperty('--openflow-inset-top'); return; }
   let inset = 0;
+  let top = 0;
   try {
-    // Obsidian 手机端的标题栏是覆盖在内容上的，量它的 bottom 才是内容的真实起点。
-    for (const el of document.querySelectorAll('.mobile-navbar, .mobile-header, .view-header')) {
-      const r = el.getBoundingClientRect();
-      if (r.height > 0 && r.bottom > 0 && r.bottom < 200) inset = Math.max(inset, r.bottom);
-    }
-  } catch (_) { inset = 0; }
-  if (!inset) inset = 96; // 状态栏 + 标题栏的兜底高度
+    // 先按 0 量一次：叶子自己若不在视口最顶端（比如右侧边栏），它自己的顶端
+    // 就是内容起点，再叠一层顶栏高度就会出现一块莫名其妙的空白。
+    host.style.setProperty('--openflow-inset-top', '0px');
+    top = Math.max(0, Math.round(host.getBoundingClientRect().top || 0));
+  } catch (_) { top = 0; }
+  if (top > 8) {
+    inset = top;
+  } else {
+    try {
+      // 主标签页里 Obsidian 的标题栏覆盖在内容之上，量它的 bottom 才是内容真实起点。
+      for (const el of document.querySelectorAll('.mobile-navbar, .mobile-header, .view-header')) {
+        const r = el.getBoundingClientRect();
+        if (r.height > 0 && r.bottom > 0 && r.bottom < 200) inset = Math.max(inset, r.bottom);
+      }
+    } catch (_) { inset = 0; }
+    if (!inset) inset = 96; // 状态栏 + 标题栏的兜底高度
+  }
+  if (inset > 260) inset = 0;
   host.style.setProperty('--openflow-inset-top', Math.round(inset) + 'px');
 }
 
@@ -129,6 +156,42 @@ class QuickCreateModal extends Modal {
   onClose() { this.contentEl.empty(); }
 }
 
+class ThemeColorModal extends Modal {
+  constructor(plugin) {
+    super(plugin.app);
+    this.p = plugin;
+  }
+  onOpen() {
+    const { contentEl } = this;
+    const { PRESETS, themeVars } = require('../ui/color');
+    const dark = document.body.classList.contains('theme-dark');
+    const current = this.p.settings.themeId || 'mint';
+    contentEl.addClass('openflow-theme-modal');
+    contentEl.createEl('h3', { text: '主题色' });
+    contentEl.createEl('p', { text: '选一个色板，报表、面板、行动的强调色和热力色会一起换。', cls: 'openflow-theme-hint' });
+    const grid = contentEl.createDiv({ cls: 'openflow-theme-grid' });
+    const options = [{ id: 'obsidian', label: '跟随 Obsidian' }, ...PRESETS];
+    for (const preset of options) {
+      const btn = grid.createEl('button', { cls: 'openflow-theme-swatch' + (preset.id === current ? ' is-active' : '') });
+      btn.setAttribute('type', 'button');
+      btn.setAttribute('aria-label', preset.label);
+      let rgb = '128,128,128';
+      try { rgb = themeVars(preset.id, { dark, document }).theme.rgb || rgb; } catch (_) { /* keep fallback */ }
+      const dot = btn.createDiv({ cls: 'openflow-theme-dot' });
+      dot.style.background = 'rgb(' + rgb + ')';
+      btn.createSpan({ cls: 'openflow-theme-name', text: preset.label });
+      btn.onclick = async () => {
+        this.p.settings.themeId = preset.id;
+        await this.p.guard(() => this.p.saveSettings());
+        this.p.refreshViews();
+        this.p.notify('主题色：' + preset.label);
+        this.close();
+      };
+    }
+  }
+  onClose() { this.contentEl.empty(); }
+}
+
 class ReportView extends ItemView {
   constructor(leaf, plugin) { super(leaf); this.p = plugin; this.tab = 'overview'; }
   getViewType() { return 'openflow-report'; }
@@ -156,4 +219,4 @@ class PanelView extends ItemView {
   async render() { const host = resetHost(this); fitInsets(host); return panel.render(host, await buildCtx(this.p, this, this.tab), { tab: this.tab }); }
 }
 
-module.exports = { ReportView, ActionView, PanelView, QuickCreateModal, buildCtx, buildRecords };
+module.exports = { ReportView, ActionView, PanelView, QuickCreateModal, ThemeColorModal, buildCtx, buildRecords, rerenderView };

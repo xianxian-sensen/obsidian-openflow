@@ -478,14 +478,29 @@ function checkinPanel(ctx) {
       if (on) cls.push('is-hit');
       if (isToday) cls.push('is-today');
       if (future) cls.push('is-future');
-      return h('button', { class: cls.join(' '), type: 'button', 'aria-pressed': on ? 'true' : 'false', 'aria-label': `${habit.name} ${dayKey(d)}${on ? ' 已打卡' : ''}`, disabled: future ? '' : null, onClick: () => ctx.actions && ctx.actions.setHabit && ctx.actions.setHabit(habit.id, dayKey(d), !on) });
+      const cell = h('button', { class: cls.join(' '), type: 'button', 'aria-pressed': on ? 'true' : 'false', 'aria-label': `${habit.name} ${dayKey(d)}${on ? ' 已打卡' : ''}`, disabled: future ? '' : null });
+      cell.addEventListener('click', () => {
+        if (future) return;
+        // 先本地翻格，别等整页重绘（否则每点一下都像刷新一遍）
+        const next = !cell.classList.contains('is-hit');
+        cell.classList.toggle('is-hit', next);
+        cell.setAttribute('aria-pressed', next ? 'true' : 'false');
+        if (ctx.actions && ctx.actions.setHabit) ctx.actions.setHabit(habit.id, dayKey(d), next);
+      });
+      return cell;
     }))));
   const listView = mode === 'list'
     ? h('div', { class: 'flow-checkin-grid' }, habits.map(habit => {
       const on = checks[habit.id + '|' + todayKey] && checks[habit.id + '|' + todayKey].checked;
       return h('div', { class: 'flow-checkin-grid-row' },
         h('span', { class: 'flow-checkin-grid-name', title: habit.name, text: habit.name }),
-        h('button', { class: ['flow-checkin-cell', on ? 'is-hit' : '', 'is-today'].join(' '), type: 'button', 'aria-pressed': on ? 'true' : 'false', 'aria-label': habit.name + ' 今天', onClick: () => ctx.actions && ctx.actions.setHabit && ctx.actions.setHabit(habit.id, todayKey, !on) }),
+        h('button', { class: ['flow-checkin-cell', on ? 'is-hit' : '', 'is-today'].join(' '), type: 'button', 'aria-pressed': on ? 'true' : 'false', 'aria-label': habit.name + ' 今天', onClick: e => {
+          const cell = e.currentTarget;
+          const next = !cell.classList.contains('is-hit');
+          cell.classList.toggle('is-hit', next);
+          cell.setAttribute('aria-pressed', next ? 'true' : 'false');
+          if (ctx.actions && ctx.actions.setHabit) ctx.actions.setHabit(habit.id, todayKey, next);
+        } }),
         h('span', { class: 'flow-checkin-day-meta', text: `连续 ${streak(habit)} 天` }));
     }))
     : grid;

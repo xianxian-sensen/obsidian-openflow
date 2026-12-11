@@ -3606,3 +3606,10 @@ button.flow-core-button-inline.flow-core-button-danger:not(#\#):disabled,button.
 .obsidian-sim.is-mobile .flow-report-range-button[data-range-kind="custom"]{display:none}
 /* 手机端底部是 Obsidian 悬浮工具栏，给报表/行动内容留出空间，避免最后一行被挡住 */
 .obsidian-sim.is-mobile .flow-core-report-body{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
+/* 主题色选择器（面板「主题色」动作打开） */
+.openflow-theme-modal .openflow-theme-hint{margin:0 0 12px;color:var(--text-muted);font-size:12px;line-height:1.6}
+.openflow-theme-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:10px;max-height:52vh;overflow-y:auto;padding:2px}
+.openflow-theme-swatch{align-items:center;appearance:none;background:var(--background-secondary);border:1px solid var(--background-modifier-border);border-radius:10px;cursor:pointer;display:flex;flex-direction:column;gap:6px;padding:10px 4px 8px}
+.openflow-theme-swatch.is-active{border-color:var(--interactive-accent);box-shadow:0 0 0 1px var(--interactive-accent) inset}
+.openflow-theme-dot{border-radius:50%;display:block;height:26px;width:26px}
+.openflow-theme-name{color:var(--text-normal);font-size:11px;line-height:1.2;text-align:center}

@@ -1,7 +1,7 @@
 'use strict';
 const OBJECTS={Note:'笔记',Task:'任务',Project:'项目',Area:'领域',Info:'信息'};
 const NOTE_TYPES=['Log','Ask','Exp','How','Idea','Ref'];
-const DEFAULT_SETTINGS={accent:'#86c5a8',autoRoute:true,dailyFolder:'笔记/Log',captureDays:365,focusMinutes:25,writeHabits:true,titlePrefix:true,recentLimit:50,wordExclude:['工具/'],birthday:'',lifeExpectancy:90,retirementAge:65,startupPanel:true,panelMode:'sidebar',initialized:false,remindersEnabled:true,routes:[],quickActions:['complete','theme','copy-path','unfold','fold','schedule','clean-properties','accent','copy-link']};
+const DEFAULT_SETTINGS={accent:'#86c5a8',autoRoute:true,dailyFolder:'笔记/Log',captureDays:365,focusMinutes:25,writeHabits:true,titlePrefix:true,recentLimit:50,wordExclude:['工具/'],birthday:'',lifeExpectancy:90,retirementAge:65,startupPanel:true,panelMode:'sidebar',themeId:'mint',initialized:false,remindersEnabled:true,routes:[],quickActions:['complete','theme','copy-path','unfold','fold','schedule','clean-properties','accent','copy-link']};
 const DEFAULT_DATA={captures:[],habits:[],checks:{},focusSessions:[],timer:null,favorites:[],favoriteGroups:['默认'],recent:[],drafts:[],goals:{},sprint:null,wordDaily:{},countdowns:[],activity:{},reminders:{},notified:{}};
 const pad=n=>String(n).padStart(2,'0');
 function isDayKey(s){if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const [y,m,d]=s.split('-').map(Number);const dt=new Date(y,m-1,d,12);return dt.getFullYear()===y&&dt.getMonth()===m-1&&dt.getDate()===d;}
