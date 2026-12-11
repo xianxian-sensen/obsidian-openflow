@@ -36,6 +36,7 @@ const ICON = {
   random: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="m18 14 4 4-4 4"></path><path d="m18 2 4 4-4 4"></path><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22"></path><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2"></path><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"></path></svg>',
   collapseAll: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="m7 20 5-5 5 5"></path><path d="m7 4 5 5 5-5"></path></svg>',
   shield: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>',
+  fileText: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg>',
 };
 
 const btnIcon = (markup, cls, label, onClick) => h('button', { class: cls, type: 'button', 'aria-label': label, title: label, html: markup, onClick });
@@ -266,7 +267,7 @@ function capturePanel(ctx) {
 // ---------------------------------------------------------------------------
 function recentPanel(ctx) {
   const state = ctx.state || (ctx.state = {});
-  const sub = state.recentTab || '收藏';
+  const sub = state.recentTab || '最近打开';
   const items = sub === '收藏' ? (ctx.app.favorites || []) : (ctx.app.recent || []);
   const tabs = h('div', { class: 'flow-favorites-subtabs flow-panel-tabs' },
     ['收藏', '最近打开'].map(t => h('button', {
@@ -275,7 +276,7 @@ function recentPanel(ctx) {
     })));
   const list = h('div', { class: 'flow-recent-files-list' },
     items.slice(0, 30).map(it => h('div', { class: 'flow-recent-file-row', role: 'button', tabindex: '0', onClick: () => ctx.actions && ctx.actions.openPath && ctx.actions.openPath(it.path) },
-      h('span', { class: 'flow-recent-file-icon', html: ICON.shield }),
+      h('span', { class: 'flow-recent-file-icon', html: ICON.fileText }),
       h('span', { class: 'flow-recent-file-title', text: String(it.path || '').replace(/^.*\//, '').replace(/\.md$/, '') }))));
   if (!items.length) list.appendChild(h('div', { class: 'flow-empty', text: sub === '收藏' ? '还没有收藏的文档' : '还没有最近打开的文档' }));
   return h('div', { class: 'flow-unified-panel-surface flow-recent-panel flow-panel-surface' }, tabs,
@@ -309,76 +310,161 @@ function creationPanel(ctx) {
 // ---------------------------------------------------------------------------
 function focusPanel(ctx) {
   const timer = ctx.app.timer;
-  const remaining = timer ? Math.max(0, Math.round((timer.remainingMs - (timer.status === 'running' ? Date.now() - timer.startedAt : 0)) / 1000)) : (ctx.settings.focusMinutes || 25) * 60;
-  const mm = Math.floor(remaining / 60), ss = remaining % 60;
-  const sessions = (ctx.app.focusSessions || []).slice(-30);
-  const minutes = sessions.reduce((a, s) => a + Math.round((s.seconds || 0) / 60), 0);
-  const r = 54, c = 2 * Math.PI * r;
-  const progress = timer ? (timer.durationMs - remaining * 1000) / timer.durationMs : 0;
-  const dial = h('div', { class: 'flow-focus-dial-wrap' },
-    h('div', { class: 'flow-focus-dial' },
-      svg(`<svg viewBox="0 0 140 140"><circle class="flow-focus-dial-track" cx="70" cy="70" r="${r}" fill="none"></circle><circle class="flow-focus-dial-arc" cx="70" cy="70" r="${r}" fill="none" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - progress)}" transform="rotate(-90 70 70)"></circle></svg>`),
+  const durationMin = Number(ctx.settings.focusMinutes) || 45;
+  const remainingSec = timer ? Math.max(0, Math.round((timer.remainingMs - (timer.status === 'running' ? Date.now() - timer.startedAt : 0)) / 1000)) : durationMin * 60;
+  const mm = Math.floor(remainingSec / 60), ss = remainingSec % 60;
+  const progress = timer ? Math.max(0, Math.min(1, (timer.durationMs - remainingSec * 1000) / timer.durationMs)) : 0;
+  const c = 2 * Math.PI * 68;
+  const sessions = (ctx.app.focusSessions || []);
+  const todayKey = dayKey(new Date());
+  const todaySessions = sessions.filter(s0 => dayKey(new Date(s0.start)) === todayKey);
+  const weekStart = new Date(ctx.now.getTime() - ((ctx.now.getDay() + 6) % 7) * 86400000);
+  const weekSessions = sessions.filter(s0 => new Date(s0.start) >= weekStart);
+  const minutes = arr => Math.round(arr.reduce((a, s0) => a + (s0.seconds || 0), 0) / 60);
+  const completed = sessions.filter(s0 => s0.status === 'completed').length;
+  const abandoned = sessions.filter(s0 => s0.status !== 'completed').length;
+  const totalSessions = Math.max(1, completed + abandoned);
+  const rate = Math.round((completed / totalSessions) * 100);
+  const dial = h('div', { class: 'flow-focus-clock-card flow-card is-fill' },
+    btnIcon(ICON.popout, 'flow-focus-popout-button flow-core-icon-button', '弹出专注小窗', () => ctx.actions && ctx.actions.popout && ctx.actions.popout('focus')),
+    h('div', { class: 'flow-focus-dial-wrap' },
+      svg(`<svg aria-hidden="true" class="flow-focus-dial" viewBox="0 0 160 160"><circle class="flow-focus-dial-track" cx="80" cy="80" r="68"></circle><circle class="flow-focus-dial-arc" cx="80" cy="80" r="68" stroke-dasharray="${(c * progress).toFixed(1)} ${(c * (1 - progress)).toFixed(1)}" transform="rotate(-90 80 80)"></circle></svg>`),
       h('div', { class: 'flow-focus-dial-center' },
-        h('div', { class: 'flow-focus-dial-time', text: `${pad2(mm)}:${pad2(ss)}` }),
-        h('div', { class: 'flow-focus-dial-sub', text: timer ? (timer.status === 'running' ? '专注中' : '已暂停') : '准备开始' }))));
-  const controls = h('div', { class: 'flow-focus-controls' },
+        h('span', { class: 'flow-focus-dial-time', text: `${pad2(mm)}:${pad2(ss)}` }),
+        h('span', { class: 'flow-focus-dial-sub', text: timer ? (timer.status === 'running' ? '专注中' : '已暂停') : '准备就绪' }))),
+    h('div', { class: 'flow-focus-status-line' },
+      h('span', { class: 'flow-focus-status-word', text: timer ? (timer.status === 'running' ? '专注中' : '已暂停') : '空闲' }),
+      h('span', { text: ' · ' }),
+      h('button', { class: 'flow-focus-duration-link flow-core-text-button', type: 'button', 'aria-label': '调整番茄时长', title: '点击切换番茄时长（25 / 45 / 60 分钟）', text: `${timer ? Math.round(timer.durationMs / 60000) : durationMin} 分钟番茄`, onClick: () => ctx.actions && ctx.actions.notify && ctx.actions.notify('番茄时长：可在 设置 → OpenFlow → 专注时长 调整') })));
+  const controls = h('div', { class: 'flow-focus-controls is-single' },
     timer
-      ? h('button', { class: 'flow-focus-button', type: 'button', text: timer.status === 'running' ? '暂停' : '继续', onClick: () => ctx.actions && ctx.actions.focusToggle && ctx.actions.focusToggle() })
-      : h('button', { class: 'flow-focus-button', type: 'button', text: '开始专注', onClick: () => ctx.actions && ctx.actions.focusStart && ctx.actions.focusStart() }),
-    timer ? h('button', { class: 'flow-focus-button', type: 'button', text: '结束', onClick: () => ctx.actions && ctx.actions.focusFinish && ctx.actions.focusFinish() }) : null);
-  const recent = h('div', { class: 'flow-focus-recent' });
-  for (const s0 of sessions.slice(-6).reverse()) {
-    recent.appendChild(h('div', { class: 'flow-focus-recent-row' },
-      h('span', { class: 'flow-focus-recent-time', text: new Date(s0.start).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }) }),
-      h('span', { class: 'flow-focus-recent-duration', text: Math.round((s0.seconds || 0) / 60) + ' 分钟' }),
-      h('span', { class: 'flow-focus-recent-outcome', text: s0.status === 'completed' ? '完成' : '中断' })));
-  }
-  const widgets = h('div', { class: 'flow-focus-summary-widgets' },
-    h('div', { class: 'flow-focus-summary-widget' }, h('span', { text: '累计分钟' }), h('b', { text: fmtNum(minutes) })),
-    h('div', { class: 'flow-focus-summary-widget' }, h('span', { text: '次数' }), h('b', { text: fmtNum(sessions.length) })));
-  const secondary = h('div', { class: 'flow-focus-secondary' },
-    h('div', { class: 'flow-focus-summary' }, widgets,
-      h('div', { class: 'flow-focus-records-section' },
-        h('div', { class: 'flow-focus-module-head' }, h('div', { class: 'flow-focus-module-title', text: '最近记录' })),
-        recent)));
+      ? h('button', { class: 'flow-focus-button flow-core-button-primary', type: 'button', text: timer.status === 'running' ? '暂停专注' : '继续专注', onClick: () => ctx.actions && ctx.actions.focusToggle && ctx.actions.focusToggle() })
+      : h('button', { class: 'flow-focus-button is-primary mod-cta flow-core-button-primary', type: 'button', onClick: () => ctx.actions && ctx.actions.focusStart && ctx.actions.focusStart() },
+        h('span', { class: 'flow-focus-button-icon', html: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="m6 3 14 9-14 9V3z"></path></svg>' }),
+        h('span', { text: '开始专注' })),
+    timer ? h('button', { class: 'flow-focus-button flow-core-button-neutral', type: 'button', text: '结束', onClick: () => ctx.actions && ctx.actions.focusFinish && ctx.actions.focusFinish() }) : null);
+  const docLine = h('div', { class: 'flow-focus-doc-line' + (ctx.current ? '' : ' flow-focus-doc-line-empty'), text: ctx.current ? ctx.current.name : '未打开文档，将进行纯专注' });
+  const statCell = (label, value, unit) => h('div', { class: 'flow-stat-cell flow-card is-fill is-compact' },
+    h('div', { class: 'flow-stat-label', text: label }),
+    h('div', { class: 'flow-stat-value' }, h('span', { text: value }), h('span', { class: 'flow-stat-unit flow-unit', text: unit })));
+  const stats = h('div', { class: 'flow-focus-stats flow-stat-grid' },
+    statCell('今日番茄', String(todaySessions.length), '个'),
+    statCell('今日专注', String(minutes(todaySessions)), '分'),
+    statCell('本周番茄', String(weekSessions.length), '个'),
+    statCell('本周专注', String(minutes(weekSessions)), '分'));
+  const statsHead = h('div', { class: 'flow-focus-stats-head' },
+    h('button', { class: 'flow-focus-stats-title flow-focus-stats-link flow-title-3', type: 'button', text: '统计' }));
+  const hours = h('div', { class: 'flow-focus-hours' }, Array.from({ length: 24 }, () => h('div', { class: 'flow-focus-hour-cell' })));
+  const hoursAxis = h('div', { class: 'flow-focus-hours-axis' }, [0, 6, 12, 18, 23].map(hh => h('span', { text: hh === 23 ? '23 时' : `${hh} 时` })));
+  const split = h('div', { class: 'flow-focus-split' },
+    h('div', { class: 'flow-focus-split-bar' },
+      h('div', { class: 'flow-focus-split-completed', style: { width: `${rate}%` } }),
+      h('div', { class: 'flow-focus-split-abandoned', style: { width: `${100 - rate}%` } })),
+    h('div', { class: 'flow-focus-split-legend' },
+      h('div', { class: 'flow-focus-split-row' }, h('span', { class: 'flow-focus-split-name', text: '完成' }), h('span', { class: 'flow-focus-split-num', text: `${completed} 个` }), h('span', { class: 'flow-focus-split-percent', text: `${rate}%` })),
+      h('div', { class: 'flow-focus-split-row' }, h('span', { class: 'flow-focus-split-name', text: '中途终止' }), h('span', { class: 'flow-focus-split-num', text: `${abandoned} 个` }), h('span', { class: 'flow-focus-split-percent', text: `${100 - rate}%` }))));
+  const primary = h('div', { class: 'flow-focus-primary' }, dial, controls, docLine,
+    h('hr', { class: 'flow-focus-hairline' }), statsHead, stats,
+    h('hr', { class: 'flow-focus-hairline' }),
+    h('div', { class: 'flow-focus-module-head' }, h('span', { class: 'flow-focus-module-title', text: '时段分布' })),
+    hours, hoursAxis,
+    h('hr', { class: 'flow-focus-hairline' }),
+    h('div', { class: 'flow-focus-module-head' }, h('span', { class: 'flow-focus-module-title', text: '完成情况' }), h('span', { class: 'flow-focus-split-percent', text: `完成率 ${rate}%` })),
+    split);
   return h('div', { class: 'flow-focus-panel' },
-    h('div', { class: 'flow-focus-layout' },
-      h('div', { class: 'flow-focus-primary' },
-        h('div', { class: 'flow-focus-status-line' }, h('span', { class: 'flow-focus-status-word', text: timer ? '进行中' : '待开始' })),
-        dial, controls,
-        h('div', { class: 'flow-focus-doc-line', text: ctx.current ? ctx.current.name : '未打开文档' })),
-      secondary));
+    h('div', { class: 'flow-focus-layout' }, primary));
 }
 
 // ---------------------------------------------------------------------------
 // 打卡
 // ---------------------------------------------------------------------------
 function checkinPanel(ctx) {
+  const state = ctx.state || (ctx.state = {});
   const habits = (ctx.app.habits || []).filter(x => !x.archived);
   const checks = ctx.app.checks || {};
-  const days = [];
-  for (let i = 6; i >= 0; i--) days.push(new Date(ctx.now.getTime() - i * 86400000));
-  const head = h('div', { class: 'flow-checkin-grid-head' },
-    h('span', { class: 'flow-checkin-grid-name', text: '习惯' }),
-    days.map(d => h('span', { class: 'flow-checkin-week-label', text: `${d.getMonth() + 1}/${d.getDate()}` })));
-  const rows = habits.map(habit => h('div', { class: 'flow-checkin-grid-row' },
-    h('span', { class: 'flow-checkin-grid-name', text: habit.name }),
+  const mode = state.checkinMode || 'grid'; // grid=周格, list=清单
+  const offset = state.checkinWeek || 0;
+  const today = new Date(ctx.now);
+  const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  monday.setDate(today.getDate() - ((today.getDay() + 6) % 7) + offset * 7);
+  const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(monday); d.setDate(monday.getDate() + i); return d; });
+  const dayKeys = days.map(d => dayKey(d));
+  const weekNo = (() => { const t = new Date(monday); t.setDate(t.getDate() + 3); const firstThu = new Date(t.getFullYear(), 0, 4); return Math.round(((t - firstThu) / 86400000 - 3 + ((firstThu.getDay() + 6) % 7)) / 7) + 1; })();
+  const todayKey = dayKey(today);
+  const doneToday = habits.filter(x => checks[x.id + '|' + todayKey] && checks[x.id + '|' + todayKey].checked).length;
+  const doneWeek = habits.reduce((a, h) => a + dayKeys.filter(k => checks[h.id + '|' + k] && checks[h.id + '|' + k].checked).length, 0);
+  const totalWeek = habits.length * 7;
+  const weekRate = totalWeek ? Math.round((doneWeek / totalWeek) * 100) : 0;
+  const streak = (habit) => {
+    let n = 0;
+    const d = new Date(today);
+    if (!(checks[habit.id + '|' + todayKey] && checks[habit.id + '|' + todayKey].checked)) d.setDate(d.getDate() - 1);
+    while (checks[habit.id + '|' + dayKey(d)] && checks[habit.id + '|' + dayKey(d)].checked) { n++; d.setDate(d.getDate() - 1); }
+    return n;
+  };
+  const longest = habits.length ? Math.max(...habits.map(streak)) : 0;
+  const fullDays = dayKeys.filter(k => habits.length && habits.every(h => checks[h.id + '|' + k] && checks[h.id + '|' + k].checked)).length;
+
+  const seg = h('div', { class: 'flow-checkin-seg flow-panel-tabs' },
+    h('button', { class: ['flow-checkin-seg-button', 'flow-panel-tab', mode === 'list' ? 'is-active' : ''], type: 'button', text: '清单', onClick: () => { state.checkinMode = 'list'; if (ctx.rerender) ctx.rerender(); } }),
+    h('button', { class: ['flow-checkin-seg-button', 'flow-panel-tab', mode === 'grid' ? 'is-active' : ''], type: 'button', text: '周格', onClick: () => { state.checkinMode = 'grid'; if (ctx.rerender) ctx.rerender(); } }));
+  const nav = h('div', { class: 'flow-checkin-week-nav' },
+    h('button', { class: 'flow-word-nav', type: 'button', 'aria-label': '上一周', text: '‹', onClick: () => { state.checkinWeek = offset - 1; if (ctx.rerender) ctx.rerender(); } }),
+    h('span', { class: 'flow-checkin-week-label', text: `第 ${weekNo} 周` }),
+    h('button', { class: 'flow-word-nav', type: 'button', 'aria-label': '下一周', text: '›', onClick: () => { state.checkinWeek = offset + 1; if (ctx.rerender) ctx.rerender(); } }));
+  const head = h('div', { class: 'flow-checkin-view-head' }, seg, nav);
+  const rangeText = `${days[0].getMonth() + 1} 月 ${days[0].getDate()} 日 – ${days[6].getMonth() + 1} 月 ${days[6].getDate()} 日`;
+  const dayHead = h('div', { class: 'flow-checkin-day-head' },
+    h('span', { class: 'flow-checkin-day-title', text: rangeText }),
+    h('span', { class: 'flow-checkin-day-meta' }, h('span', { text: '今日 ' }), h('span', { class: 'flow-checkin-day-meta-done', text: String(doneToday) }), h('span', { text: ` / ${habits.length}` })));
+  const gridHead = h('div', { class: 'flow-checkin-grid-head' }, h('span', { text: '' }),
+    ['一', '二', '三', '四', '五', '六', '日'].map((w, i) => h('span', { class: dayKeys[i] === todayKey ? 'is-today' : '', text: w })));
+  const grid = h('div', { class: 'flow-checkin-grid' }, habits.map(habit => h('div', { class: 'flow-checkin-grid-row' },
+    h('span', { class: 'flow-checkin-grid-name', title: habit.name, text: habit.name }),
     days.map(d => {
       const key = habit.id + '|' + dayKey(d);
       const on = checks[key] && checks[key].checked;
-      const isToday = dayKey(d) === dayKey(new Date());
-      return h('button', { class: ['flow-checkin-cell', on ? 'is-on' : '', isToday ? 'is-today' : ''], type: 'button', 'aria-label': habit.name + ' ' + dayKey(d), onClick: () => ctx.actions && ctx.actions.setHabit && ctx.actions.setHabit(habit.id, dayKey(d), !on) });
-    })));
-  const doneToday = habits.filter(x => checks[x.id + '|' + dayKey(new Date())] && checks[x.id + '|' + dayKey(new Date())].checked).length;
+      const isToday = dayKey(d) === todayKey;
+      const future = dayKey(d) > todayKey;
+      const cls = ['flow-checkin-cell'];
+      if (on) cls.push('is-hit');
+      if (isToday) cls.push('is-today');
+      if (future) cls.push('is-future');
+      return h('button', { class: cls.join(' '), type: 'button', 'aria-pressed': on ? 'true' : 'false', 'aria-label': `${habit.name} ${dayKey(d)}${on ? ' 已打卡' : ''}`, disabled: future ? '' : null, onClick: () => ctx.actions && ctx.actions.setHabit && ctx.actions.setHabit(habit.id, dayKey(d), !on) });
+    }))));
+  const listView = mode === 'list'
+    ? h('div', { class: 'flow-checkin-grid' }, habits.map(habit => {
+      const on = checks[habit.id + '|' + todayKey] && checks[habit.id + '|' + todayKey].checked;
+      return h('div', { class: 'flow-checkin-grid-row' },
+        h('span', { class: 'flow-checkin-grid-name', title: habit.name, text: habit.name }),
+        h('button', { class: ['flow-checkin-cell', on ? 'is-hit' : '', 'is-today'].join(' '), type: 'button', 'aria-pressed': on ? 'true' : 'false', 'aria-label': habit.name + ' 今天', onClick: () => ctx.actions && ctx.actions.setHabit && ctx.actions.setHabit(habit.id, todayKey, !on) }),
+        h('span', { class: 'flow-checkin-day-meta', text: `连续 ${streak(habit)} 天` }));
+    }))
+    : grid;
+  const statCell = (label, value, unit) => h('div', { class: 'flow-stat-cell flow-card is-fill is-compact' },
+    h('div', { class: 'flow-stat-label', text: label }),
+    h('div', { class: 'flow-stat-value' }, h('span', { text: value }), unit ? h('span', { class: 'flow-stat-unit flow-unit', text: unit }) : null));
+  const statsHead = h('div', { class: 'flow-checkin-stats-head' },
+    h('button', { class: 'flow-checkin-stats-title flow-checkin-stats-link flow-title-3', type: 'button', text: '统计' }),
+    h('span', { class: 'flow-checkin-stats-scope', text: '本周' }));
+  const stats = h('div', { class: 'flow-checkin-stats flow-stat-grid' },
+    statCell('今日完成', String(doneToday), ` / ${habits.length}`),
+    statCell('本周完成率', String(weekRate), '%'),
+    statCell('最长连续', String(longest), ' 天'),
+    statCell('本周全勤', String(fullDays), ' 天'));
+  const manage = h('div', { class: 'flow-checkin-manage-entry' },
+    h('div', { class: 'flow-checkin-manage-entry-copy' },
+      h('div', { class: 'flow-checkin-manage-entry-title', text: '打卡目标' }),
+      h('div', { class: 'flow-checkin-manage-entry-meta', text: `${habits.length} 个使用中` })),
+    h('button', { class: 'flow-checkin-manage-open flow-core-button-normal', type: 'button', text: '管理打卡目标', onClick: () => ctx.actions && ctx.actions.notify && ctx.actions.notify('管理打卡目标') }));
+  const journal = h('div', { class: 'flow-checkin-journal-zone' },
+    h('button', { class: 'flow-checkin-manage-open flow-checkin-journal-write flow-core-button-neutral', type: 'button', text: '将打卡动态写入日笔记', onClick: () => ctx.actions && ctx.actions.openToday && ctx.actions.openToday() }));
   return h('div', { class: 'flow-checkin-panel' },
     h('div', { class: 'flow-checkin-layout' },
-      h('div', { class: 'flow-checkin-primary-col' },
-        h('div', { class: 'flow-checkin-view-head' },
-          h('div', { class: 'flow-checkin-stats-title', text: '本周打卡' }),
-          h('div', { class: 'flow-checkin-stats-scope', text: `今天完成 ${doneToday} / ${habits.length} 项` })),
-        h('div', { class: 'flow-checkin-grid' }, head, rows),
-        h('div', { class: 'flow-checkin-journal-zone' },
-          h('button', { class: 'flow-checkin-journal-write', type: 'button', text: '写今天的日笔记', onClick: () => ctx.actions && ctx.actions.openToday && ctx.actions.openToday() })))));
+      h('div', { class: 'flow-checkin-primary-col' }, head, dayHead, mode === 'grid' ? gridHead : null, listView,
+        h('hr', { class: 'flow-checkin-hairline' }), statsHead, stats,
+        h('hr', { class: 'flow-checkin-hairline' }), manage,
+        h('hr', { class: 'flow-checkin-hairline' }), journal)));
 }
 
 // ---------------------------------------------------------------------------
