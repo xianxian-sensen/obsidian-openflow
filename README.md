@@ -80,4 +80,5 @@ npm test             # mock Obsidian + jsdom 测试
 - 行动页「完成」：文件移动到 `任务/已完成`、`Status: Done`、写入完成时间。
 - 速记经 `obsidian://openflow?text=…` 协议端到端写入当日日笔记。
 - 手机冷启动时若报表显示 0 个对象，点「刷新索引」；已加自动重建重试，重启一次 Obsidian 生效。
+- 冷启动后六页签面板作为主标签页打开；速记写入、关联字段、「完成」归位均在真机验证。
 - 测试：`node --test tests/*.test.js` → 69 用例，58 pass / 0 fail / 11 todo（todo 为已修复并转绿的回归用例）。
