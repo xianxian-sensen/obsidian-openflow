@@ -204,15 +204,82 @@ function wordsStats(ctx) {
 }
 
 function hoursStats(ctx) {
-  const buckets = vm.hourBuckets(ctx.app.activity || {});
-  const max = Math.max(1, ...buckets);
+  const activity = ctx.app.activity || {};
+  const dayTotal = key => Object.values(activity[key] || {}).reduce((a, b) => a + Number(b || 0), 0);
+  const days = Array.from({ length: 30 }, (_, i) => dayKey(new Date(ctx.now.getTime() - i * 86400000)));
+  const today = dayTotal(dayKey(ctx.now));
+  const yesterday = dayTotal(dayKey(new Date(ctx.now.getTime() - 86400000)));
+  const weekMinutes = days.slice(0, 7).reduce((a, k) => a + dayTotal(k), 0);
+  const monthMinutes = days.reduce((a, k) => a + dayTotal(k), 0);
+  const activeDays = days.filter(k => dayTotal(k) > 0).length;
+  const avg = activeDays ? Math.round(monthMinutes / activeDays) : 0;
+  const tick = ratio => h('div', { class: 'flow-tick-bar is-sm', 'aria-hidden': 'true', style: { '--flow-tick-ratio': String(ratio) } }, h('i', { class: 'flow-tick-fill', style: { '--flow-tick-ratio': String(ratio) } }));
+  const delta = today - yesterday;
+  const cards = h('div', { class: 'flow-dash-metrics is-4' },
+    metric('今天', ICONS.clock, bigValue(today, ' 分钟'), [h('span', { text: delta >= 0 ? `比昨天 +${delta}` : `比昨天 ${delta}` })], tick(Math.min(1, today / 240))),
+    metric('本周', ICONS.calendar, bigValue(weekMinutes, ' 分钟'), [h('span', { text: `活跃 ${Math.min(7, days.slice(0, 7).filter(k => dayTotal(k) > 0).length)} / 7 天` })], tick(Math.min(1, weekMinutes / 1680))),
+    metric('本月', ICONS.bars, bigValue(monthMinutes, ' 分钟'), [h('span', { text: `日均 ${avg} 分钟` })], tick(Math.min(1, monthMinutes / 7200))),
+    metric('活跃天数', ICONS.flame, bigValue(activeDays, ' 天'), [h('span', { text: `覆盖率 ${Math.round((activeDays / 30) * 100)}%` })], tick(activeDays / 30)));
+  const months = [];
+  for (let m = 11; m >= 0; m--) {
+    const d = new Date(ctx.now.getFullYear(), ctx.now.getMonth() - m, 1);
+    const start = new Date(d.getFullYear(), d.getMonth(), 1);
+    const end = new Date(d.getFullYear(), d.getMonth() + 1, 0);
+    let total = 0;
+    for (const [k, hours] of Object.entries(activity)) {
+      const t = new Date(k + 'T12:00:00');
+      if (t >= start && t <= end) total += Object.values(hours || {}).reduce((a, b) => a + Number(b || 0), 0);
+    }
+    months.push({ start: dayKey(start), end: dayKey(end), value: total });
+  }
+  const monthsCard = h('section', { class: 'flow-card is-section flow-core-report-section flow-dash-card flow-activity-time-months' },
+    h('h3', { class: 'flow-title-3 flow-core-report-section-title flow-dash-card-title', text: '每月活跃分钟' }),
+    h('div', { class: 'flow-dash-card-subtitle', text: `${ctx.now.getFullYear()} 年 · 共 ${fmtNum(months.reduce((a, b) => a + b.value, 0))} 分钟` }),
+    h('div', { class: 'flow-dash-card-side' }, h('span', { class: 'flow-dash-icon is-help', 'aria-label': '每月活跃分钟说明', html: ICONS.bars })),
+    barsChart(months, { unit: '分' }));
+  // 最活跃时段表盘
+  const buckets = vm.hourBuckets(activity);
+  const maxHour = Math.max(1, ...buckets);
+  const totalAll = buckets.reduce((a, b) => a + b, 0);
   const top = vm.topHours(buckets, 3).filter(x => x.value > 0);
-  return h('div', { class: 'flow-life-dash flow-dash-page' },
-    h('div', { class: 'flow-card is-section flow-core-report-section flow-dash-card' },
-      h('h3', { class: 'flow-title-3 flow-core-report-section-title flow-dash-card-title', text: '活跃时段' }),
-      h('div', { class: 'flow-dash-card-subtitle', text: top.length ? `最活跃 ${String(top[0].hour).padStart(2, '0')}:00 起` : '还没有记录' }),
-      h('div', { style: 'display:flex;align-items:flex-end;gap:2px;height:90px;margin-top:12px' },
-        buckets.map((v, i) => h('div', { title: `${i}:00 · ${v}`, style: `flex:1;height:${Math.max(4, Math.round((v / max) * 100))}%;background:var(--flow-accent);border-radius:2px;opacity:${v ? 1 : .18}` })))));
+  const bandStart = top.length ? Math.min(...top.map(t => t.hour)) : 0;
+  const cx = 70, cy = 70, inner = 24, segs = [];
+  for (let hour = 0; hour < 24; hour++) {
+    const value = buckets[hour];
+    const isPeak = top.some(t => t.hour === hour);
+    const outer = value ? 32 + 22 * (value / maxHour) : 32;
+    const a0 = (-90 + hour * 15) * Math.PI / 180;
+    const a1 = (-90 + (hour + 1) * 15) * Math.PI / 180 - 0.012;
+    const p = (r, a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+    const [x0, y0] = p(inner, a0), [x1, y1] = p(outer, a0), [x2, y2] = p(outer, a1), [x3, y3] = p(inner, a1);
+    const cls = 'flow-hour-dial-seg ' + (value ? (isPeak ? 'is-peak' : 'is-high') : 'is-low');
+    segs.push(`<path d="M ${x0.toFixed(2)} ${y0.toFixed(2)} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${outer.toFixed(2)} ${outer.toFixed(2)} 0 0 1 ${x2.toFixed(2)} ${y2.toFixed(2)} L ${x3.toFixed(2)} ${y3.toFixed(2)} A ${inner} ${inner} 0 0 0 ${x0.toFixed(2)} ${y0.toFixed(2)} Z" class="${cls}"><title>${String(hour).padStart(2, '0')}:00：${value} 分钟</title></path>`);
+  }
+  const dialCard = h('section', { class: 'flow-card is-section flow-core-report-section flow-dash-card is-stretch' },
+    h('h3', { class: 'flow-title-3 flow-core-report-section-title flow-dash-card-title', text: '最活跃时段' }),
+    h('div', { class: 'flow-dash-card-subtitle', text: '全部记录里最活跃的三个小时' }),
+    h('div', { class: 'flow-dash-card-side' }, h('span', { class: 'flow-dash-icon is-help', 'aria-label': '最活跃时段说明', html: HELP })),
+    h('div', { class: 'flow-hour-dial-panel is-large' },
+      h('div', { class: 'flow-hour-dial-body' },
+        h('div', { class: 'flow-hour-dial-figure' }, svg(`<svg class="flow-hour-dial" viewBox="0 0 140 140" width="140" height="140" role="img" aria-label="24 小时活跃分布">${segs.join('')}<text x="70" y="8" text-anchor="middle" class="flow-hour-dial-label">0</text><text x="132" y="70" text-anchor="middle" class="flow-hour-dial-label">6</text><text x="70" y="132" text-anchor="middle" class="flow-hour-dial-label">12</text><text x="8" y="70" text-anchor="middle" class="flow-hour-dial-label">18</text></svg>`)),
+        h('div', { class: 'flow-hour-dial-stats' },
+          h('div', { class: 'flow-hour-dial-stat' },
+            h('span', { class: 'flow-hour-dial-key' }, h('i', { class: 'is-peak' }), h('span', { text: '最活跃' })),
+            h('div', { class: 'flow-hour-dial-value', text: `${String(bandStart).padStart(2, '0')}:00–${String(bandStart + 3).padStart(2, '0')}:00` })),
+          h('div', { class: 'flow-hour-dial-stat' },
+            h('span', { class: 'flow-hour-dial-key' }, h('i', { class: 'is-high' }), h('span', { text: '占全部' })),
+            h('div', { class: 'flow-hour-dial-value', text: `${totalAll ? Math.round((top.reduce((a, t) => a + t.value, 0) / totalAll) * 100) : 0}%` }))))));
+  // 最近 7 天
+  const recentDays = days.slice(0, 7).reverse().map(k => ({ start: k, end: k, value: dayTotal(k) }));
+  const recentCard = h('section', { class: 'flow-card is-section flow-core-report-section flow-dash-card flow-activity-time-recent' },
+    h('h3', { class: 'flow-title-3 flow-core-report-section-title flow-dash-card-title', text: '最近 7 天' }),
+    h('div', { class: 'flow-dash-card-subtitle', text: '每天活跃分钟' }),
+    h('div', { class: 'flow-dash-card-side' }, h('span', { class: 'flow-dash-icon is-help', 'aria-label': '最近 7 天说明', html: ICONS.bars })),
+    barsChart(recentDays, { unit: '分' }));
+  const head = h('div', { class: 'flow-dash-head' }, h('div', { class: 'flow-dash-card-subtitle', text: `统计范围：最近 365 天 · 活跃 ${activeDays} 天` }));
+  return h('div', { class: 'flow-activity-time flow-dash-page' }, head, cards,
+    h('div', { class: 'flow-dash-row is-wide' }, monthsCard, dialCard),
+    recentCard);
 }
 
 function render(root, ctx) {
