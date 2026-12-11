@@ -1,6 +1,6 @@
 'use strict';
 /* 报表 · 领域（demo：flow-area-dash） */
-const { h, surface, dateCN, fmtNum } = require('../../ui/dom');
+const { h, dateCN, fmtNum } = require('../../ui/dom');
 const vm = require('../../ui/vm');
 const { pieChart } = require('./charts');
 
@@ -37,9 +37,6 @@ function metricCard(label, desc, value, foot, ratioTail, tickRate) {
 
 function render(root, ctx) {
   root.textContent = '';
-  const leaf = surface(root, ctx, 'flow-core-report');
-  const view = h('div', { class: 'view-content flow-core-report-root is-report-header-v2 obs-view-content' });
-  leaf.appendChild(view);
   const page = h('div', { class: 'flow-dash-page flow-area-dash' });
   const stats = laneStats(ctx);
   const totalLinked = stats.reduce((a, s) => a + s.linked, 0);
@@ -96,7 +93,7 @@ function render(root, ctx) {
           h('div', { class: 'flow-dash-muted', text: label }),
           h('div', { class: 'flow-dash-metric-value is-text', style: 'font-size:var(--flow-font-title)', text: list.map(x => x.name).join('、') || '—' }));
       }))));
-  view.appendChild(page);
+  root.appendChild(page);
 }
 
 module.exports = { render };

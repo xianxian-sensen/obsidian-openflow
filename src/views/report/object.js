@@ -3,7 +3,7 @@
  * 对象报表页（任务 / 项目 / 笔记 / 剪藏）：demo 的 flow-object-dash 结构。
  * 每页 = 头部时间范围 + 新增柱图 + 右侧卡片 + 状态分布 + 年度热力图。
  */
-const { h, svg, surface, dateCN, shortMD, fmtNum, dayKey } = require('../../ui/dom');
+const { h, svg, dateCN, shortMD, fmtNum, dayKey } = require('../../ui/dom');
 const vm = require('../../ui/vm');
 const { barsChart, bucketDays, yearHeatmap, pieChart, dualLine, DAY } = require('./charts');
 
@@ -54,7 +54,7 @@ function progressCard(ctx, cfg, records, days) {
     h('div', { class: 'flow-dash-card-side' }, h('span', { class: 'flow-dash-icon is-help', 'aria-label': '新建与完成说明', html: HELP })),
     h('div', { class: 'flow-object-progress-body' },
       h('div', { class: 'flow-dash-metric-value flow-object-progress-value' },
-        h('span', { text: '完成' }), h('span', { text: fmtNum(doneRecords.length) }), h('span', { class: 'flow-dash-unit', text: cfg.unit })),
+        h('span', { text: '完成 ' }), h('span', { text: fmtNum(doneRecords.length) }), h('span', { class: 'flow-dash-unit', text: ' ' + cfg.unit })),
       h('div', { class: 'flow-object-progress-cells' },
         cell('近 30 天新增', days.reduce((a, b) => a + b.value, 0)),
         cell('近 30 天完成', doneRecent.length),
@@ -125,9 +125,6 @@ function render(root, ctx, opts = {}) {
   const records = ctx.records.filter(r => r.type === type);
   const days = vm.createdByDay(records, range || 30).days;
   root.textContent = '';
-  const leaf = surface(root, ctx, 'flow-core-report');
-  const view = h('div', { class: 'view-content flow-core-report-root is-report-header-v2 obs-view-content' });
-  leaf.appendChild(view);
   const page = h('div', { class: `flow-dash-page flow-object-dash flow-object-dash-${cfg.kind}` });
   page.appendChild(h('div', { class: 'flow-dash-head' },
     h('div', { class: 'flow-dash-card-subtitle', text: dateCN(ctx.now) }),
@@ -140,7 +137,7 @@ function render(root, ctx, opts = {}) {
     h('div', { class: 'flow-dash-slot' }, side)));
   if (cfg.vizTitle) page.appendChild(vizStack(ctx, records, cfg.vizTitle, cfg.unit));
   page.appendChild(yearHeatmap(records, { getDay: r => new Date(r.created), title: cfg.heatTitle }));
-  view.appendChild(page);
+  root.appendChild(page);
 }
 
 module.exports = { render, CONFIG };

@@ -1,6 +1,6 @@
 'use strict';
 /* 报表 · 时间（demo：flow-life-dash） */
-const { h, surface, svg, fmtNum, dateCN } = require('../../ui/dom');
+const { h, svg, fmtNum, dateCN } = require('../../ui/dom');
 const vm = require('../../ui/vm');
 
 const HELP = '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><path d="M12 17h.01"></path></svg>';
@@ -20,9 +20,6 @@ function ring(percent, label, value, foot) {
 
 function render(root, ctx) {
   root.textContent = '';
-  const leaf = surface(root, ctx, 'flow-core-report');
-  const view = h('div', { class: 'view-content flow-core-report-root is-report-header-v2 obs-view-content' });
-  leaf.appendChild(view);
   const page = h('div', { class: 'flow-life-dash flow-dash-page' });
   const birthday = ctx.settings && ctx.settings.birthday ? new Date(ctx.settings.birthday + 'T12:00:00') : null;
   const lifeExpectancy = Number(ctx.settings && ctx.settings.lifeExpectancy) || 90;
@@ -69,7 +66,7 @@ function render(root, ctx) {
         return h('div', { class: 'flow-life-runway-cell' + (passed ? ' is-passed' : ''), title: `${weekStart.getMonth() + 1} 月 ${weekStart.getDate()} 日那周`, style: 'height:14px;border-radius:2px;background:var(--flow-bar-track,var(--flow-fill))' });
       })));
   page.appendChild(runway);
-  view.appendChild(page);
+  root.appendChild(page);
 }
 
 module.exports = { render };
