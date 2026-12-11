@@ -83,6 +83,20 @@ async function buildCtx(plugin, view, tab) {
   return ctx;
 }
 
+/** 真机上把 Obsidian 顶栏（标题 + 状态栏）的高度让出来，避免报表页签被状态栏盖住。 */
+function fitInsets(host) {
+  if (!Platform.isMobile) { host.style.paddingTop = ''; return; }
+  let top = 0;
+  try {
+    for (const el of document.querySelectorAll('.mobile-navbar, .mobile-header, .view-header, .workspace-tab-header-container')) {
+      const r = el.getBoundingClientRect();
+      if (r.height > 0 && r.top < 4) top = Math.max(top, r.height);
+    }
+  } catch (_) { top = 0; }
+  if (!top) top = 56;
+  host.style.paddingTop = Math.round(top) + 'px';
+}
+
 /** Wipe the view's contentEl and let a renderer own it. */
 function resetHost(view) {
   const el = view.contentEl;
@@ -117,7 +131,7 @@ class ReportView extends ItemView {
   getDisplayText() { return 'FLO.W 报表'; }
   getIcon() { return 'chart-no-axes-combined'; }
   async onOpen() { await this.render(); }
-  async render() { return report.render(resetHost(this), await buildCtx(this.p, this, this.tab), { tab: this.tab }); }
+  async render() { const host = resetHost(this); fitInsets(host); return report.render(host, await buildCtx(this.p, this, this.tab), { tab: this.tab }); }
 }
 
 class ActionView extends ItemView {
@@ -126,7 +140,7 @@ class ActionView extends ItemView {
   getDisplayText() { return 'FLO.W 行动'; }
   getIcon() { return 'list-checks'; }
   async onOpen() { await this.render(); }
-  async render() { return action.render(resetHost(this), await buildCtx(this.p, this, this.tab), { tab: this.tab }); }
+  async render() { const host = resetHost(this); fitInsets(host); return action.render(host, await buildCtx(this.p, this, this.tab), { tab: this.tab }); }
 }
 
 class PanelView extends ItemView {
@@ -135,7 +149,7 @@ class PanelView extends ItemView {
   getDisplayText() { return 'FLO.W 面板'; }
   getIcon() { return 'panels-top-left'; }
   async onOpen() { await this.render(); }
-  async render() { return panel.render(resetHost(this), await buildCtx(this.p, this, this.tab), { tab: this.tab }); }
+  async render() { const host = resetHost(this); fitInsets(host); return panel.render(host, await buildCtx(this.p, this, this.tab), { tab: this.tab }); }
 }
 
 module.exports = { ReportView, ActionView, PanelView, QuickCreateModal, buildCtx, buildRecords };

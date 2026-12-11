@@ -115,21 +115,26 @@ function actionDock(ctx) {
 // 速记 capture
 // ---------------------------------------------------------------------------
 function monthGrid(date) {
-  // 6 行 × 7 天，周一开始
+  // 6 行 × 7 天（周一开始）；紧凑模式只保留所选日期所在周和上一周（is-off-window 由 CSS 隐藏）
   const first = new Date(date.getFullYear(), date.getMonth(), 1);
   const start = new Date(first);
   start.setDate(first.getDate() - ((first.getDay() + 6) % 7));
+  const selectedWeek = new Date(date);
+  selectedWeek.setDate(date.getDate() - ((date.getDay() + 6) % 7));
+  const prevWeek = new Date(selectedWeek);
+  prevWeek.setDate(selectedWeek.getDate() - 7);
   const cells = [];
   for (let w = 0; w < 6; w++) {
     const weekStart = new Date(start);
     weekStart.setDate(start.getDate() + w * 7);
+    const offWindow = weekStart.getTime() !== selectedWeek.getTime() && weekStart.getTime() !== prevWeek.getTime();
     const weekNo = (() => {
       const t = new Date(weekStart);
       t.setDate(t.getDate() + 3);
       const firstThu = new Date(t.getFullYear(), 0, 4);
       return Math.round(((t - firstThu) / 86400000 - 3 + ((firstThu.getDay() + 6) % 7)) / 7) + 1;
     })();
-    cells.push(h('button', { class: 'flow-quick-capture-calendar-week-number', type: 'button', text: String(weekNo) }));
+    cells.push(h('button', { class: ['flow-quick-capture-calendar-week-number', offWindow ? 'is-off-window' : ''], type: 'button', text: String(weekNo) }));
     for (let d = 0; d < 7; d++) {
       const day = new Date(weekStart);
       day.setDate(weekStart.getDate() + d);
@@ -137,6 +142,7 @@ function monthGrid(date) {
       const cls = ['flow-quick-capture-calendar-day'];
       if (outside) cls.push('is-outside-month');
       if (dayKey(day) === dayKey(new Date())) cls.push('is-today');
+      if (offWindow) cls.push('is-off-window');
       cells.push(h('button', { class: cls.join(' '), type: 'button' },
         h('span', { class: 'flow-quick-capture-calendar-day-number', text: String(day.getDate()) })));
     }
