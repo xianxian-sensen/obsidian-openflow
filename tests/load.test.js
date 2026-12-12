@@ -1216,6 +1216,41 @@ test('新版行动视图：清单分三段（已逾期 / 有计划结束 / 有�
   assert.ok(text.includes('有计划开始'), '应有计划开始分组');
 });
 
+test('新版行动视图：任务清单能按状态筛选（2.0 小写状态也认）', async () => {
+  const { app, plugin } = await setup();
+  const mk = async (name, status) => {
+    const file = await app.vault.create('任务/' + name + '.md', '---\ntype: task\nstatus: ' + status + '\ncreated: 2026-12-12\n---\n\n# ' + name + '\n');
+    await plugin.core.refreshFile(file);
+  };
+  await mk('收集的事', 'inbox');
+  await mk('要办的事', 'todo');
+  await mk('在办的事', 'doing');
+  await mk('办完的事', 'done');
+  await mk('放弃的事', 'abandon');
+  const leaf = await plugin.openAction();
+  await env.flush();
+  const host = leaf.view.contentEl;
+  const chips = [...host.querySelectorAll('.flow-action-status-chip')].map(b => b.textContent.trim());
+  assert.ok(chips.some(t => t.startsWith('收集箱')), '应有收集箱筛选：' + chips.join(' / '));
+  assert.ok(chips.some(t => t.startsWith('进行中')), '应有进行中筛选');
+  assert.ok(chips.some(t => t.startsWith('已完成')), '应有已完成筛选');
+  assert.ok(chips.some(t => t.startsWith('已放弃')), '应有已放弃筛选');
+  // 默认「全部」不显示已完成/已放弃
+  assert.ok(!host.textContent.includes('办完的事'), '默认不该显示已完成任务');
+  // 点「已完成」只看完成项
+  const doneChip = [...host.querySelectorAll('.flow-action-status-chip')].find(b => b.textContent.trim().startsWith('已完成'));
+  doneChip.dispatchEvent(new env.window.MouseEvent('click', { bubbles: true }));
+  await env.flush();
+  assert.ok(host.textContent.includes('办完的事'), '筛选已完成后应显示完成任务');
+  assert.ok(!host.textContent.includes('要办的事'), '筛选后不该混入待办任务');
+  // 切到项目清单时筛选重置
+  const projectTab = [...host.querySelectorAll('.flow-action-seg-button')].find(b => b.textContent.trim() === '项目清单');
+  projectTab.dispatchEvent(new env.window.MouseEvent('click', { bubbles: true }));
+  await env.flush();
+  const active = host.querySelector('.flow-action-status-chip.is-active');
+  assert.equal(active && active.textContent.trim().split(' ')[0], '全部', '切清单后筛选应回到全部');
+});
+
 test('回归：总览渲染不再覆盖 ctx.rerender，时间子页签点击可切换', async () => {
   const { plugin } = await setup();
   const leaf = await plugin.openReport();

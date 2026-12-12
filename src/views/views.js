@@ -20,6 +20,7 @@ function buildRecords(core) {
     name: r.name,
     type: r.type,
     status: r.status || '',
+    canonicalStatus: r.canonicalStatus || '',
     noteType: M.one(r.fm && r.fm['笔记类型']) || '',
     created: r.created,
     modified: r.modified,

@@ -26,6 +26,39 @@ const AGENDA_ICONS = {
 
 const STATUS_LABEL = { Doing: 'Doing', Todo: 'Todo', Waiting: 'Waiting', Done: 'Done', Cancel: 'Cancel', Paused: 'Paused' };
 
+/* 任务/项目状态归一：2.0 小写状态优先，1.0 的显示状态兜底。 */
+const STATUS_MAP = { Todo: 'todo', inbox: 'inbox', Inbox: 'inbox', todo: 'todo', Doing: 'doing', doing: 'doing', Done: 'done', done: 'done', Archived: 'done', Cancel: 'abandon', Cancelled: 'abandon', abandon: 'abandon', Waiting: 'todo', Deferred: 'todo', Active: 'doing', 'On Hold': 'todo', Completed: 'done' };
+function recordStatus(r) {
+  if (!r) return 'todo';
+  const canonical = String(r.canonicalStatus || '').toLowerCase();
+  if (canonical) return canonical;
+  const raw = String(r.status || r.fm?.Status || '').trim();
+  return STATUS_MAP[raw] || STATUS_MAP[raw.toLowerCase()] || 'todo';
+}
+const TASK_FILTERS = [['all', '全部'], ['inbox', '收集箱'], ['todo', '待办'], ['doing', '进行中'], ['done', '已完成'], ['abandon', '已放弃']];
+const PROJECT_FILTERS = [['all', '全部'], ['todo', '待开始'], ['doing', '进行中'], ['done', '已完成'], ['abandon', '已放弃']];
+
+/** 状态筛选条：横向可滑的一排 chip，带当前状态的数量。 */
+function statusFilter(ctx, { isProject, counts, active }) {
+  const state = ctx.state || (ctx.state = {});
+  const defs = isProject ? PROJECT_FILTERS : TASK_FILTERS;
+  const total = Object.values(counts).reduce((n, v) => n + v, 0);
+  return h('div', { class: 'flow-action-status-filter', role: 'tablist', 'aria-label': '按状态筛选' },
+    defs.map(([key, label]) => {
+      const count = key === 'all' ? total : (counts[key] || 0);
+      if (key !== 'all' && count === 0) return null;
+      return h('button', {
+        class: ['flow-action-status-chip', key === active ? 'is-active' : ''], type: 'button', role: 'tab',
+        'aria-selected': key === active ? 'true' : 'false', 'data-status': key,
+        text: `${label} ${count}`,
+        onClick: () => {
+          state.actionStatus = key === 'all' ? 'all' : key;
+          if (ctx.rerender) ctx.rerender();
+        },
+      });
+    }));
+}
+
 function statusTag(r) {
   const cls = ['flow-object-picker-row-right', 'is-tag', 'flow-action-tag'];
   if (r.status === 'Doing') cls.push('is-doing');
@@ -126,7 +159,7 @@ const isTierCollapsed = (ctx, label) => {
   return map[label] === true;
 };
 
-function checklist(ctx, records, { isProject, limit = 5 } = {}) {
+function checklist(ctx, records, { isProject, limit = 5, emptyText = '' } = {}) {
   const state = ctx.state || (ctx.state = {});
   const expandedMap = state.actionExpanded || (state.actionExpanded = {});
   const today = new Date();
@@ -198,7 +231,7 @@ function checklist(ctx, records, { isProject, limit = 5 } = {}) {
       }) : null));
   }
   if (!overdue.length && !ending.length && !starting.length) {
-    wrap.appendChild(h('div', { class: 'flow-action-empty', text: isProject ? '没有待办项目，清空了。' : '没有待办任务，清空了。' }));
+    wrap.appendChild(h('div', { class: 'flow-action-empty', text: emptyText || (isProject ? '没有待办项目，清空了。' : '没有待办任务，清空了。') }));
   }
   return wrap;
 }
@@ -259,24 +292,30 @@ function todayPane(ctx) {
   const state = ctx.state || (ctx.state = {});
   const isProject = state.actionList === 'project';
   const flash = state.actionDoneFlash || {};
-  const records = ctx.records.filter(r => (isProject ? vm.isProject(r) : vm.isTask(r)) && (!vm.isDone(r) || flash[r.path]));
+  const allRecords = ctx.records.filter(r => (isProject ? vm.isProject(r) : vm.isTask(r)));
+  const counts = {};
+  for (const r of allRecords) { const st = recordStatus(r); counts[st] = (counts[st] || 0) + 1; }
+  const active = state.actionStatus || 'all';
+  const records = allRecords.filter(r => active === 'all' ? (!vm.isDone(r) || flash[r.path]) : recordStatus(r) === active);
+  const filterBar = statusFilter(ctx, { isProject, counts, active });
+  const filterLabel = active === 'all' ? '' : (isProject ? PROJECT_FILTERS : TASK_FILTERS).find(([key]) => key === active)?.[1] || '';
   const habits = (ctx.app.habits || []).filter(x => !x.archived);
   const today = vm.dayKey(new Date());
   const doneHabits = habits.filter(x => (ctx.app.checks || {})[x.id + '|' + today] && (ctx.app.checks || {})[x.id + '|' + today].checked).length;
   const seg = h('div', { class: 'flow-action-seg flow-panel-tabs' },
-    h('button', { class: ['flow-action-seg-button', 'flow-panel-tab', isProject ? '' : 'is-active'], type: 'button', text: '任务清单', onClick: () => { state.actionList = 'task'; if (ctx.rerender) ctx.rerender(); } }),
-    h('button', { class: ['flow-action-seg-button', 'flow-panel-tab', isProject ? 'is-active' : ''], type: 'button', text: '项目清单', onClick: () => { state.actionList = 'project'; if (ctx.rerender) ctx.rerender(); } }));
+    h('button', { class: ['flow-action-seg-button', 'flow-panel-tab', isProject ? '' : 'is-active'], type: 'button', text: '任务清单', onClick: () => { state.actionList = 'task'; state.actionStatus = 'all'; if (ctx.rerender) ctx.rerender(); } }),
+    h('button', { class: ['flow-action-seg-button', 'flow-panel-tab', isProject ? 'is-active' : ''], type: 'button', text: '项目清单', onClick: () => { state.actionList = 'project'; state.actionStatus = 'all'; if (ctx.rerender) ctx.rerender(); } }));
   const toolbar = h('div', { class: 'flow-action-toolbar' },
     h('div', { class: 'flow-action-toolbar-start' }, seg,
       h('span', { class: 'flow-action-beta', text: '（Beta）' }),
-      h('button', { class: 'flow-core-help-button flow-action-list-help', type: 'button', 'aria-label': '清单说明', title: '按计划时间自动分组：逾期、有计划结束、有计划开始', html: ACTION_ICONS.help, onClick: () => ctx.actions && ctx.actions.notify && ctx.actions.notify('按计划时间自动分组：逾期 → 有计划结束 → 有计划开始；点分组标签可折叠。') })),
+      h('button', { class: 'flow-core-help-button flow-action-list-help', type: 'button', 'aria-label': '清单说明', title: '按计划时间自动分组：逾期、有计划结束、有计划开始', html: ACTION_ICONS.help, onClick: () => ctx.actions && ctx.actions.notify && ctx.actions.notify('按计划时间自动分组：逾期 → 有计划结束 → 有计划开始；点分组标签可折叠。上方的状态条可以只看某一种状态。') })),
     h('div', { class: 'flow-action-toolbar-end' },
       h('button', { class: 'flow-core-text-button flow-core-text-button-link flow-action-checkin-summary', type: 'button', text: `今日打卡 ${doneHabits} / ${habits.length}`, onClick: () => ctx.actions && ctx.actions.openView && ctx.actions.openView('panel', 'checkin') })));
   const body = h('div', { class: 'flow-action-pane-body' });
   const missed = missedReminders(ctx);
   if (missed) body.appendChild(missed);
-  body.appendChild(checklist(ctx, records, { isProject }));
-  return h('section', { class: 'flow-report-actions-section flow-action-pane' }, toolbar, body);
+  body.appendChild(checklist(ctx, records, { isProject, emptyText: filterLabel ? `「${filterLabel}」下没有${isProject ? '项目' : '任务'}。` : '' }));
+  return h('section', { class: 'flow-report-actions-section flow-action-pane' }, toolbar, filterBar, body);
 }
 
 /* ---------------- A-06：未来规划 · 新建日程 ---------------- */
