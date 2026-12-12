@@ -149,12 +149,12 @@ afterEach(() => assertNoInternalErrors('afterEach'));
 // ---------------------------------------------------------------------------
 test('onload 注册视图、命令、侧栏图标与设置页，且不抛错', async () => {
   const { app, plugin } = await setup();
-  assert.deepEqual([...app.workspace._viewFactories.keys()].sort(), ['openflow-action', 'openflow-panel', 'openflow-report', 'openflow-river-panel']);
+  assert.deepEqual([...app.workspace._viewFactories.keys()].sort(), ['openflow-action', 'openflow-panel', 'openflow-report', 'openflow-river-panel', 'openflow-timeline']);
   const ids = plugin._commands.map((c) => c.id);
   const base = ids.filter((id) => !id.startsWith('river-'));
   assert.equal(base.length, 17);
   assert.deepEqual(base.sort(), ['action', 'capture', 'complete', 'dashboard-calendar', 'dashboard-project', 'dashboard-task', 'import-tasks', 'import-tasks-all', 'initialize', 'manage', 'migrate-diary', 'panel', 'quick-task', 'report', 'settings', 'task-setup', 'today']);
-  assert.deepEqual(ids.filter((id) => id.startsWith('river-')).sort(), ['river-add-entry', 'river-history', 'river-open-panel', 'river-pomodoro', 'river-quick-switch', 'river-stop-current', 'river-test-write', 'river-undo']);
+  assert.deepEqual(ids.filter((id) => id.startsWith('river-')).sort(), ['river-add-entry', 'river-history', 'river-open-panel', 'river-point-entry', 'river-pomodoro', 'river-quick-switch', 'river-stop-current', 'river-test-write', 'river-timeline', 'river-toggle-capsule', 'river-undo']);
   for (const command of plugin._commands) assert.match(command.name, /^(OpenFlow|河流)：/, '命令名称前缀: ' + command.id);
   assert.equal(plugin._ribbon.length, 4);
   assert.equal(plugin._settingTabs.length, 1);
@@ -166,10 +166,52 @@ test('onload 注册视图、命令、侧栏图标与设置页，且不抛错', a
   assertNoInternalErrors('lifecycle-tick');
 });
 
+test('时间轴命令打开独立页面，重复打开复用标签页', async () => {
+ const {app,plugin}=await setup();
+ const command=plugin._commands.find(c=>c.id==='river-timeline');assert.ok(command);
+ const first=await command.callback();await command.callback();
+ assert.equal(app.workspace.getLeavesOfType('openflow-timeline').length,1);
+ assert.equal(first.view.getDisplayText(),'OpenFlow 时间轴');
+ assert.equal(first.view.contentEl.querySelectorAll('.flow-timeline-week button').length,7);
+ await first.view.onClose();
+});
+
+test('原生设置页分类可编辑保存，不修改历史和当前活动，胶囊可关闭', async () => {
+  const {app,plugin}=await setup();
+  const {FlowSettingTab}=require('../src/settings');
+  const tab=new FlowSettingTab(app,plugin);tab.display();const root=tab.containerEl;
+  assert.ok(!root.closest('.flow-quick-modal'));
+  const style=document.createElement('style');
+  style.textContent=require('node:fs').readFileSync(require('node:path').join(__dirname,'../src/styles/settings.css'),'utf8');
+  document.head.appendChild(style);
+  try {
+    assert.equal(getComputedStyle(root.querySelector('.flow-settings-card-head')).display,'flex');
+    assert.equal(getComputedStyle(root.querySelector('.flow-settings-card-titles')).flexDirection,'column');
+    assert.ok([...style.sheet.cssRules].some(rule => rule.selectorText === '.flow-settings [hidden]' && rule.style.display === 'none'));
+  } finally {style.remove();}
+  const input=root.querySelector('[aria-label="事件分类"]');assert.ok(input);
+  const running={name:'读书',category:'旧分类',start:Date.now()};plugin.river.settings.running=running;
+  const history=JSON.stringify(plugin.river.settings.pomoLog);plugin.river.settings.selectedCategory='旧分类';
+  input.value='学习\n出行\n学习\n\n生活';
+  const save=[...root.querySelectorAll('button')].find(b=>b.textContent==='保存分类');
+  await save.onclick();
+  assert.deepEqual(plugin.river.settings.categories,['学习','出行','生活']);
+  assert.equal(plugin.river.settings.selectedCategory,'');assert.equal(plugin.river.settings.running,running);
+  assert.equal(JSON.stringify(plugin.river.settings.pomoLog),history);
+  const toggle=root.querySelector('[aria-label="显示悬浮计时胶囊"]');toggle.checked=false;await toggle.onchange();
+  assert.equal(plugin.river.settings.capsuleEnabled,false);assert.equal(document.querySelector('.openflow-river-capsule'),null);
+  const search=root.querySelector('[aria-label="搜索设置"]');search.value='事件分类';search.oninput();
+  const visible=[...root.querySelectorAll('.flow-settings-card')].filter(c=>!c.hidden);
+  assert.equal(visible.length,1);assert.equal(visible[0].open,true);
+});
+
 test('layout ready 后初始化库结构、建立索引并应用主题', async () => {
   const { app, plugin } = await setup();
   assert.equal(plugin.ready, true);
-  for (const folder of ['主页', '领域', '任务', '任务/待处理', '任务/已完成', '笔记/Log', 'Inbox', '工具/插件/OpenFlow/模板/默认']) {
+  assert.equal(app.vault.getAbstractFileByPath('Inbox'), null, '初始化不应擅自创建 Inbox');
+  await plugin.core.initializeVault();
+  assert.equal(app.vault.getAbstractFileByPath('Inbox'), null, '反复初始化也不能补回 Inbox');
+  for (const folder of ['主页', '领域', '任务', '任务/待处理', '任务/已完成', '笔记/Log', '工具/插件/OpenFlow/模板/默认']) {
     const f = app.vault.getAbstractFileByPath(folder);
     assert.ok(f, '缺少目录 ' + folder);
   }

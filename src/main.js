@@ -48,7 +48,7 @@ class FlowReborn extends Plugin{
  }
  saveData(){return this.persist();}saveSettings(){this.applyTheme();const done=this.persist();if(this.core&&this.core.syncAiContract)this.guard(()=>this.core.syncAiContract());return done;}
  applyTheme(){document.body.style.setProperty('--flow-accent',this.settings.accent);document.body.classList.toggle('flow-wide-editor',!!this.settings.wideEditor);}
- refreshViews(types=['openflow-panel','openflow-report','openflow-action']){
+ refreshViews(types=['openflow-panel','openflow-report','openflow-action','openflow-timeline']){
   if(!this.refreshTypes)this.refreshTypes=new Set();for(const type of types)this.refreshTypes.add(type);
   if(this.refreshTimeout||this.unloading)return;
   this.refreshTimeout=window.setTimeout(()=>{

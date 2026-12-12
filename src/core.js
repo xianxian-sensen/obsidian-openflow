@@ -304,7 +304,7 @@ class Core{
  async syncAiContract(){if(this.p.settings.vaultMode==='adapted')return;const content=AI.contractJson(this.p.settings);const f=this.app.vault.getAbstractFileByPath(AI.CONTRACT_PATH);if(!f){await this.unique(AI.CONTRACT_PATH,content);return;}if((await this.app.vault.read(f))!==content)await this.app.vault.modify(f,content);}
  async initializeVault(){
   if(this.p.settings.vaultMode==='adapted'){await this.rebuildIndex();await this.migrateTaskHeadings();return;}
-  for(const folder of ['主页','领域','工具/附件','工具/插件/OpenFlow/模板/默认','工具/插件/OpenFlow/模板/周期','工具/插件/OpenFlow/配置','工具/插件/AI/skills','Inbox',...M.routes(this.p.settings).map(r=>r.folder)])await this.folder(folder);
+  for(const folder of ['主页','领域','工具/附件','工具/插件/OpenFlow/模板/默认','工具/插件/OpenFlow/模板/周期','工具/插件/OpenFlow/配置','工具/插件/AI/skills',...M.routes(this.p.settings).map(r=>r.folder)])await this.folder(folder);
   for(const type of Object.keys(M.OBJECTS)){
    const path=`工具/插件/OpenFlow/模板/默认/${type}.md`;
    if(!this.app.vault.getAbstractFileByPath(path))await this.unique(path,`# {{title}}\n\n${type==='Task'?'#### 下一步\n\n- [ ] ':type==='Project'?'## 目的\n\n## 计划\n\n## 创建项目关联任务说明\n\n- [ ] ':''}`);

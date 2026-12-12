@@ -7,6 +7,35 @@
    日记里的 ```river 块、独立小窗（.river-view.is-compact）不受影响。
    ========================================================================== */
 
+/* 河流全局计时胶囊：底部靠右，避开移动端导航与安全区；不抢焦点。 */
+.openflow-river-capsule {
+  position: fixed;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: calc(48px + env(safe-area-inset-bottom));
+  z-index: 45;
+  max-width: min(280px, 72vw);
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-primary);
+  color: var(--text-normal);
+  box-shadow: 0 4px 18px rgba(0,0,0,.16);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  border-left: 4px solid var(--river-capsule-color, var(--interactive-accent));
+}
+body.is-mobile .openflow-river-capsule { bottom: calc(var(--keyboard-height, 0px) + 64px + env(safe-area-inset-bottom)); }
+.river-category-row { display: flex; align-items: center; gap: 8px; margin: 8px 0 12px; font-size: 12px; color: var(--text-muted); }
+.river-category-row input { min-width: 0; flex: 1; width: 100%; }
+.river-category-row select { max-width: 112px; }
+.river-entry .river-input { min-width: 0; }
+.river-point-go { flex-shrink: 0; }
+
 /* ---------- 槽位与基底 ---------- */
 .flow-unified-panel-slot.flow-river-view {
   padding: 10px 10px 20px;

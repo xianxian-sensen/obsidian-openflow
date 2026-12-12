@@ -71,23 +71,24 @@ async function fill(box, ctx, river) {
     for (let i = 0; i < win.span; i++) days.push(dayKey(u.addDays(win.start, i)));
   }
 
-  const segs = [];
+  const segs = [], points = [];
   for (const day of days) {
     let data = { entries: [] };
     try { data = await river.readDay(day); } catch (_) { data = { entries: [] }; }
     const base = new Date(day + 'T00:00:00').getTime();
     for (const e of data.entries || []) {
+      if (e?.kind === 'point') { points.push({ ...e, day }); continue; }
       if (!e || e.kind !== 'time') continue;
       const start = new Date(base + e.startMin * 60000);
       const end = new Date(base + e.endMin * 60000);
       const min = e.durMin != null ? e.durMin : Math.max(0, e.endMin - e.startMin);
-      segs.push({ day, start, end, min, text: String(e.text || '').trim() || '未命名' });
+      segs.push({ day, start, end, min, category: e.category || '', text: String(e.text || '').trim() || '未命名' });
     }
   }
 
   const totalMin = segs.reduce((a, s) => a + s.min, 0);
   const longest = segs.reduce((a, s) => Math.max(a, s.min), 0);
-  const activeDays = new Set(segs.map(s => s.day)).size;
+  const activeDays = new Set([...segs, ...points].map(s => s.day)).size;
   const pomoLog = (river.settings.pomoLog || []).filter(p => p && p.date >= days[0] && p.date <= days[days.length - 1]);
   const pomoCount = pomoLog.length;
   const pomoMin = pomoLog.reduce((a, p) => a + (Number(p.min) || 0), 0);
@@ -97,9 +98,10 @@ async function fill(box, ctx, river) {
 
   const byName = new Map();
   for (const s of segs) {
-    const item = byName.get(s.text) || { name: s.text, min: 0, count: 0 };
+    const key = s.text;
+    const item = byName.get(key) || { name: key, min: 0, count: 0 };
     item.min += s.min; item.count += 1;
-    byName.set(s.text, item);
+    byName.set(key, item);
   }
   const top = [...byName.values()].sort((a, b) => b.min - a.min).slice(0, 10);
 
@@ -118,7 +120,7 @@ async function fill(box, ctx, river) {
       label: '记录段数', icon: u.ICONS.timer,
       desc: '所选范围内的 @起-止 时间块数量，含手写和插件补记。',
       value: segs.length, unit: ' 段',
-      foot: [h('span', { text: `日均 ${(segs.length / win.span).toFixed(1)} 段` })],
+      foot: [h('span', { text: `日均 ${(segs.length / win.span).toFixed(1)} 段 · 另有 ${points.length} 个时间点（不计时长）` })],
     }),
     u.metricCard(ctx, {
       label: '活跃天数', icon: u.ICONS.calendar,
@@ -142,7 +144,7 @@ async function fill(box, ctx, river) {
 
   const rank = u.sectionCard(ctx, {
     title: '活动分布', subtitle: '按实际时长 · 前 10 项',
-    icon: u.ICONS.pen, desc: '把时间块按活动名聚合（同名合并），按总时长排序取前 10。',
+    icon: u.ICONS.pen, desc: '把时间块按活动名聚合，时间点单独计数，不虚构时长。',
     body: u.rankRows(top.map(t => ({
       name: t.name, value: t.min,
       valueHtml: [h('span', { class: 'flow-dash-rank-strong', text: minsToText(t.min) })],
@@ -171,6 +173,22 @@ async function fill(box, ctx, river) {
   box.appendChild(cards);
   box.appendChild(h('div', { class: 'flow-dash-row' }, trend, rank));
   box.appendChild(h('div', { class: 'flow-dash-row' }, hoursCard, pomo));
+  const categories = new Map();
+  for (const item of [...segs, ...points]) {
+    const name = item.category || '未分类';
+    const row = categories.get(name) || { name, min: 0, points: 0 };
+    row.min += item.min || 0;
+    if (item.kind === 'point') row.points++;
+    categories.set(name, row);
+  }
+  box.appendChild(u.sectionCard(ctx, {
+    title: '事件分类', subtitle: '时长与时间点分别统计', icon: u.ICONS.pen,
+    desc: '时间点只累计次数，不计入时长。',
+    body: u.rankRows([...categories.values()].sort((a,b) => b.min - a.min || b.points - a.points).map(row => ({
+      name: row.name, value: row.min,
+      valueHtml: [h('span', { text: `${minsToText(row.min)} · ${row.points} 个时间点` })],
+    }))),
+  }));
 }
 
 module.exports = { render };

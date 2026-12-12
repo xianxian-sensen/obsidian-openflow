@@ -5,7 +5,7 @@
 const { PluginSettingTab, Modal, setIcon } = require('obsidian');
 const { dayKey } = require('./model');
 
-function el(parent, tag, text, cls) { const n = document.createElement(tag); if (text !== undefined) n.textContent = String(text); if (cls) n.className = cls; parent.appendChild(n); return n; }
+function el(parent, tag, text, cls) { const n = document.createElement(tag); if (tag === 'input') n.type = 'text'; if (text !== undefined) n.textContent = String(text); if (cls) n.className = cls; parent.appendChild(n); return n; }
 function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
 function safe(p, fn) { return async (...args) => { try { await fn(...args); } catch (e) { p.notify(e.message || String(e)); } }; }
 function btn(parent, text, p, fn) { const b = el(parent, 'button', text, 'flow-setting-button'); b.type = 'button'; b.onclick = safe(p, fn); return b; }
@@ -93,6 +93,8 @@ class SettingsUI {
       if (key === 'dailyFormat') p.settings.diaryFormat = value;
       await p.river.saveSettings();
       if (key === 'dailyFolder' || key === 'dailyFormat') await p.saveSettings();
+      p.river._dayCache?.clear(); p.river._monthCache?.clear();
+      p.river.refreshPanels();
     });
     return input;
   }
@@ -260,6 +262,27 @@ class SettingsUI {
     if(!adapted)this.field(panel, '打卡同步到日笔记', 'writeHabits', 'checkbox');
 
     const riverBox = this.section('河流与番茄', 'Time River 并入后的河流打点与番茄钟（取代原「专注」页签）');
+    btn(riverBox, '打开 OpenFlow 时间轴', p, () => require('./river/timeline').openTimeline(p.river));
+    this.riverField(riverBox, '时间轴计划 / 实际双列', 'timelineCompare', 'checkbox', '计划读取河流小节无 @ 时间记录及有具体起止时刻的任务');
+    this.riverField(riverBox, '显示悬浮计时胶囊', 'capsuleEnabled', 'checkbox', '仅 Obsidian 内显示；点击打开河流，关闭不影响正在计时');
+    const categoryRow = this.row(riverBox, '事件分类', '每行一个分类，可新增、改名、移除和调整顺序。只修改以后可选的分类，不改写历史日记或当前活动。');
+    const categoryInput = el(categoryRow, 'textarea');
+    categoryInput.setAttribute('aria-label', '事件分类');
+    categoryInput.value = (p.river?.settings.categories || []).join('\n');
+    btn(categoryRow, '保存分类', p, async () => {
+      if (!p.river) throw Error('河流模块未加载');
+      const clean = require('./river/river').__internals.cleanCategory;
+      const categories = [...new Set(categoryInput.value.split('\n').map(clean).filter(Boolean))];
+      const previous = p.river.settings.categories;
+      const selected = p.river.settings.selectedCategory;
+      p.river.settings.categories = categories;
+      if (!categories.includes(selected)) p.river.settings.selectedCategory = '';
+      try { await p.river.saveSettings(); }
+      catch (e) { p.river.settings.categories = previous; p.river.settings.selectedCategory = selected; throw e; }
+      categoryInput.value = categories.join('\n');
+      p.river.refreshPanels(true);
+      p.notify('分类已保存，历史记录未改动');
+    });
     this.riverField(riverBox, '河流日记文件夹', 'dailyFolder', '', '与核心日记一致，默认 日记');
     this.riverField(riverBox, '日记日期格式', 'dailyFormat', '', 'moment 格式，默认 YYYY/MM/YYYY-MM-DD');
     this.riverField(riverBox, '河流标题关键字', 'sectionWord', '', '日记里「#### 🌊 河流」的那个词');

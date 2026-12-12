@@ -1,7 +1,7 @@
 {
   "id": "openflow",
   "name": "OpenFlow",
-  "version": "1.2.19",
+  "version": "1.4.3",
   "minAppVersion": "1.9.0",
   "description": "A local-first knowledge work system inspired by the FLO.W interactive demo, with reports, actions, and panel views. No account or cloud sync required.",
   "author": "Xianxian",
