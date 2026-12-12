@@ -1,0 +1,35 @@
+/* 速记页与「转化这条速记」弹窗 —— 2026-12-12 重做 */
+/* 时间线条目：做成有边有底的小卡片，原文不再裸奔 */
+.flow-quick-capture-card{background:var(--flow-fill-soft,#2a2a2e);border:1px solid var(--flow-hairline-soft,#2c2c2f);border-radius:10px;padding:10px 12px;margin:8px 0}
+.flow-quick-capture-card+.flow-quick-capture-card{border-top:1px solid var(--flow-hairline-soft,#2c2c2f)}
+.flow-quick-capture-card-meta{align-items:center;display:flex;gap:8px;justify-content:space-between;margin-bottom:4px;min-height:20px}
+.flow-quick-capture-card-time{color:var(--flow-muted,#a1a1a8);font-size:11px}
+.flow-quick-capture-card-actions{display:flex;flex-shrink:0;gap:2px}
+.flow-quick-capture-card-action{background:transparent!important;border:0!important;color:var(--flow-muted,#a1a1a8)!important;font-size:11px!important;min-height:24px!important;padding:0 6px!important}
+.flow-quick-capture-card-action:hover{color:var(--flow-accent,var(--interactive-accent))!important}
+.flow-quick-capture-card-bubble{margin:0}
+.flow-quick-capture-card-text{color:var(--flow-text,#dcdcde);font-size:13px;line-height:1.6;overflow-wrap:anywhere;white-space:pre-wrap;word-break:break-word}
+.flow-quick-capture-timeline-group{margin-bottom:4px}
+.flow-quick-capture-timeline-date{padding:8px 2px}
+.flow-quick-capture-timeline-date-main{font-size:12px;font-weight:600}
+.flow-quick-capture-timeline-date-meta{font-size:11px}
+
+/* 转化弹窗：速记原文 + 标题 + 三张类型卡 */
+.modal.flow-convert-dialog{max-width:440px;padding:16px;width:min(440px,calc(100vw - 24px))}
+.flow-convert-source{background:var(--flow-fill-soft,#2a2a2e);border-left:3px solid var(--flow-accent,var(--interactive-accent));border-radius:6px;margin:2px 0 14px;padding:10px 12px}
+.flow-convert-source-label{color:var(--flow-muted,#a1a1a8);font-size:11px;margin-bottom:4px}
+.flow-convert-source-text{color:var(--flow-text,#dcdcde);font-size:12px;line-height:1.6;max-height:84px;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap;word-break:break-word}
+.flow-convert-field{display:flex;flex-direction:column;gap:6px;margin:0 0 14px}
+.flow-convert-field-label{color:var(--flow-muted,#a1a1a8);font-size:12px}
+.flow-convert-title-input{box-sizing:border-box;width:100%}
+.flow-convert-types{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.flow-convert-type{align-items:flex-start;background:var(--flow-fill-soft,#2a2a2e)!important;border:1px solid var(--flow-border,#38383c)!important;border-radius:10px!important;color:var(--flow-text,#dcdcde)!important;cursor:pointer;display:flex;flex-direction:column;gap:6px;min-height:0!important;padding:12px 10px!important;text-align:left;transition:border-color .12s ease,background-color .12s ease,transform .1s ease}
+.flow-convert-type:hover{background:var(--flow-fill-hover,#38383c)!important;border-color:var(--flow-accent,var(--interactive-accent))!important}
+.flow-convert-type:active{transform:scale(.98)}
+.flow-convert-type-icon{color:var(--flow-accent,var(--interactive-accent));display:flex}
+.flow-convert-type-icon .svg-icon{height:18px;width:18px}
+.flow-convert-type-main{display:flex;flex-direction:column;gap:2px;min-width:0}
+.flow-convert-type-label{color:var(--flow-text,#dcdcde);font-size:13px;font-weight:600}
+.flow-convert-type-desc{color:var(--flow-muted,#a1a1a8);font-size:10px;line-height:1.4}
+.modal.flow-convert-dialog .modal-button-container{margin-top:14px}
+@media (max-width:360px){.flow-convert-type-desc{display:none}}

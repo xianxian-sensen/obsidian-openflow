@@ -58,7 +58,7 @@ function mountDialog(ctx, opts) {
   const onKey = e => { if (e.key === 'Escape') close(); };
   const bg = h('div', { class: 'modal-bg', onClick: close });
   const box = h('div', {
-    class: 'modal flow-core-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': opts.title, tabindex: '-1',
+    class: 'modal flow-core-modal' + (opts.cls ? ' ' + opts.cls : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': opts.title, tabindex: '-1',
   },
     h('button', { class: 'modal-close-button', type: 'button', 'aria-label': '关闭', html: '<svg class="svg-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>', onClick: close }),
     h('div', { class: 'modal-title', text: opts.title }),
@@ -74,33 +74,54 @@ function mountDialog(ctx, opts) {
   return { close, el: dialogEl };
 }
 
-const CONVERT_TYPES = [['Note', '笔记'], ['Task', '任务'], ['Project', '项目']];
+const CONVERT_TYPES = [
+  ['Task', '任务', '做成一件能完成的事', '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"></rect><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"></path><path d="m8.5 13 2.5 2.5L16 10"></path></svg>'],
+  ['Project', '项目', '要推进的一组事', '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24"><path d="M6 17h12l3-8H9.5L8 12H3V6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v1"></path><path d="M3 12v5a2 2 0 0 0 2 2h13"></path></svg>'],
+  ['Note', '笔记', '留成一篇能引用的文字', '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"></path><path d="M8 11h8"></path><path d="M8 7h6"></path></svg>'],
+];
 
-/** 「转化这条速记」：类型选择 + 可编辑标题（demo: 转化这条速记）。 */
+/** 「转化这条速记」：左边是速记原文，右边选一个对象类型（derived from demo）。 */
 function openConvertDialog(ctx, capture) {
   const notify = t => ctx.actions && ctx.actions.notify && ctx.actions.notify(t);
   if (!(ctx.actions && ctx.actions.convertCapture)) { notify('当前版本不支持转化速记'); return; }
   const firstLine = String(capture.text || '').split('\n')[0].slice(0, 65);
-  const titleInput = h('input', { class: 'flow-input', 'aria-label': '转化标题', value: firstLine });
-  const label = h('label', { style: { display: 'flex', flexDirection: 'column', gap: '6px', margin: '4px 0 0', color: 'var(--text-muted)', fontSize: 'var(--flow-font-small,12px)' } },
-    h('span', { text: '标题' }), titleInput);
-  const buttons = CONVERT_TYPES.map(([type, labelText]) => h('button', {
-    class: 'flow-core-button-normal', type: 'button', text: labelText,
-    onClick: () => {
-      const title = (titleInput.value || '').trim() || firstLine;
-      Promise.resolve(ctx.actions.convertCapture(capture, type, title)).then(() => {
-        dlg.close();
-        notify(`已转化为${labelText}「${title}」`);
-        if (ctx.rerender) return ctx.rerender();
-      }).catch(err => notify((err && err.message) || '转化失败'));
+  const source = h('div', { class: 'flow-convert-source' },
+    h('div', { class: 'flow-convert-source-label', text: '来自速记' }),
+    h('div', { class: 'flow-convert-source-text', text: String(capture.text || '') }));
+  const titleInput = h('input', { class: 'flow-convert-title-input flow-input', 'aria-label': '标题', value: firstLine });
+  const titleRow = h('label', { class: 'flow-convert-field' },
+    h('span', { class: 'flow-convert-field-label', text: '标题' }), titleInput);
+  let done = false;
+  const submit = (type, labelText) => {
+    if (done) return;
+    done = true;
+    const title = (titleInput.value || '').trim() || firstLine;
+    Promise.resolve(ctx.actions.convertCapture(capture, type, title)).then(() => {
+      dlg.close();
+      notify(`已转化为${labelText}「${title}」`);
+      if (ctx.rerender) return ctx.rerender();
+    }).catch(err => {
+      done = false;
+      notify((err && err.message) || '转化失败');
+    });
+  };
+  const cards = h('div', { class: 'flow-convert-types' },
+    CONVERT_TYPES.map(([type, labelText, desc, icon]) => h('button', {
+      class: 'flow-convert-type', type: 'button', 'data-type': type,
+      onClick: () => submit(type, labelText),
     },
-  }));
+      h('span', { class: 'flow-convert-type-icon', html: icon }),
+      h('span', { class: 'flow-convert-type-main' },
+        h('span', { class: 'flow-convert-type-label', text: labelText }),
+        h('span', { class: 'flow-convert-type-desc', text: desc })))));
   const dlg = mountDialog(ctx, {
     title: '转化这条速记',
-    desc: '选择要创建的对象类型。速记会写进新对象正文的「来自速记」引用。',
-    content: [label],
-    buttons,
+    cls: 'flow-convert-dialog',
+    desc: '速记原文会写进新对象正文，并留下来源链接。',
+    content: [source, titleRow, cards],
+    buttons: [h('button', { class: 'flow-core-button-neutral', type: 'button', text: '取消', onClick: () => dlg.close() })],
   });
+  setTimeout(() => { try { titleInput.select && titleInput.select(); } catch (_) {} }, 30);
 }
 
 /** 「管理打卡目标」：使用中 / 已归档清单（demo 同款模态，真实库可归档/恢复）。 */
@@ -634,7 +655,7 @@ function capturePanel(ctx) {
       },
         h('div', { class: 'flow-quick-capture-timeline-date-main-wrap' },
           h('span', { class: 'flow-quick-capture-timeline-date-icon', html: ICON.chevronDown }),
-          h('div', { class: 'flow-quick-capture-timeline-date-main', text: `${label} ${date}` })),
+          h('div', { class: 'flow-quick-capture-timeline-date-main', text: label === date ? date : `${label} ${date}` })),
         h('div', { class: 'flow-quick-capture-timeline-date-meta', text: `周${weekdayCN(d)} · ${items.length} 条` })));
     if (!groupCollapsed) for (const c of items) {
       const converted = !!c.converted;
@@ -671,7 +692,7 @@ function capturePanel(ctx) {
     }
     list.appendChild(grp);
   }
-  if (!groups.size) list.appendChild(h('div', { class: 'flow-quick-capture-empty', text: '今天还没有快速捕捉。输入后会在这里按时间展示' }));
+  if (!groups.size) list.appendChild(h('div', { class: 'flow-quick-capture-empty', text: '还没有速记。输入一句，会追加到当天日记的 📖 日记，并在这里按日期排成时间线。' }));
   list.appendChild(h('div', { class: 'flow-quick-capture-timeline-footer' }));
 
   const main = h('div', { class: 'flow-quick-capture-main' }, side,
