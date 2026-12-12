@@ -784,7 +784,6 @@ class RelationModal extends Modal {
   onClose() { this.contentEl.empty(); }
 }
 
-function managementEntry(host,p){if(p.settings.vaultMode!=='adapted')return;const bar=document.createElement('div');bar.className='flow-management-toolbar';const button=document.createElement('button');button.textContent='任务 · 项目 · 领域';button.onclick=()=>p.openManagement();bar.appendChild(button);host.prepend(bar);}
 class ReportView extends ItemView {
   constructor(leaf, plugin) { super(leaf); this.p = plugin; this.tab = 'overview'; }
   getViewType() { return 'openflow-report'; }
@@ -800,7 +799,7 @@ class ActionView extends ItemView {
   getDisplayText() { return 'FLO.W 行动'; }
   getIcon() { return 'list-checks'; }
   async onOpen() { await this.render(); }
-  async render() { const host = resetHost(this); fitInsets(host); const result=await action.render(host, await buildCtx(this.p, this, this.tab), { tab: this.tab });managementEntry(host,this.p);return result; }
+  async render() { const host = resetHost(this); fitInsets(host); return action.render(host, await buildCtx(this.p, this, this.tab), { tab: this.tab }); }
 }
 
 class PanelView extends ItemView {
@@ -809,7 +808,7 @@ class PanelView extends ItemView {
   getDisplayText() { return 'FLO.W 面板'; }
   getIcon() { return 'panels-top-left'; }
   async onOpen() { await this.render(); }
-  async render() { const host = resetHost(this); fitInsets(host); const result=await panel.render(host, await buildCtx(this.p, this, this.tab), { tab: this.tab });managementEntry(host,this.p);return result; }
+  async render() { const host = resetHost(this); fitInsets(host); return panel.render(host, await buildCtx(this.p, this, this.tab), { tab: this.tab }); }
 }
 
 module.exports = { ReportView, ActionView, PanelView, QuickCreateModal, ThemeColorModal, HelpModal, WritingGoalModal, SprintModal, CustomRangeModal, buildCtx, buildRecords, rerenderView };

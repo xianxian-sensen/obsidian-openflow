@@ -155,7 +155,7 @@ test('onload 注册视图、命令、侧栏图标与设置页，且不抛错', a
   assert.deepEqual(base.sort(), ['action', 'capture', 'complete', 'dashboard-calendar', 'dashboard-project', 'dashboard-task', 'import-tasks', 'import-tasks-all', 'initialize', 'manage', 'migrate-diary', 'panel', 'quick-task', 'report', 'settings', 'task-setup', 'today']);
   assert.deepEqual(ids.filter((id) => id.startsWith('river-')).sort(), ['river-add-entry', 'river-history', 'river-open-panel', 'river-pomodoro', 'river-quick-switch', 'river-stop-current', 'river-test-write', 'river-undo']);
   for (const command of plugin._commands) assert.match(command.name, /^(OpenFlow|河流)：/, '命令名称前缀: ' + command.id);
-  assert.equal(plugin._ribbon.length, 5);
+  assert.equal(plugin._ribbon.length, 4);
   assert.equal(plugin._settingTabs.length, 1);
   assert.equal(plugin._intervals.length, 1, '插件应注册 1 秒主循环');
   assert.equal(plugin.manifest.version, '1.0.2');
