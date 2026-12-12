@@ -4,7 +4,7 @@
  *   动作 dock | 速记 capture | 收藏 recent | 创作 creation | 专注 focus | 打卡 checkin
  * 结构与类名照抄 demo（design/dom/panel-*.html），样式来自 src/styles/imported.css。
  */
-const { h, svg, surface, fmtNum, dateCN, shortMD, dayKey, pad2, weekdayCN } = require('../ui/dom');
+const { h, svg, surface, fmtNum, dateCN, shortMD, dayKey, pad2, weekdayCN, isoWeek } = require('../ui/dom');
 const vm = require('../ui/vm');
 const M = require('../model');
 const ACTIONS_DATA = require('./panel/actions-data.json');
@@ -492,12 +492,7 @@ function monthGrid(date, opts = {}) {
     weekStart.setDate(start.getDate() + w * 7);
     const weekKey = dayKey(weekStart);
     const offWindow = weekKey !== selectedWeekKey && weekKey !== prevWeekKey;
-    const weekNo = (() => {
-      const t = new Date(weekStart);
-      t.setDate(t.getDate() + 3);
-      const firstThu = new Date(t.getFullYear(), 0, 4);
-      return Math.round(((t - firstThu) / 86400000 - 3 + ((firstThu.getDay() + 6) % 7)) / 7) + 1;
-    })();
+    const weekNo = isoWeek(weekStart);
     cells.push(h('button', {
       class: ['flow-quick-capture-calendar-week-number', offWindow ? 'is-off-window' : ''], type: 'button', text: String(weekNo),
       'aria-label': `打开第 ${weekNo} 周的周笔记`,
@@ -531,10 +526,18 @@ function capturePanel(ctx) {
   const displayMonth = new Date(todayDate.getFullYear(), todayDate.getMonth() + monthOffset, 1);
   const selected = state.captureDate ? new Date(state.captureDate + 'T12:00:00') : todayDate;
   const selectedKey = dayKey(selected);
+  // 翻月时「锚点」必须落进正在显示的月份：标题、年/季/月/周标签、两周网格共用同一个日期。
+  // 以前网格用 displayMonth（停在该月 1 号那周）、标签用 selected（还留在今天那个月），
+  // 于是标题写 11 月、标签写 12 月 + 第 51 周、网格停在 10 月最后一周，三方全对不上。
+  const browsing = monthOffset !== 0;
+  const anchor = browsing
+    ? new Date(displayMonth.getFullYear(), displayMonth.getMonth(),
+        Math.min(selected.getDate(), new Date(displayMonth.getFullYear(), displayMonth.getMonth() + 1, 0).getDate()))
+    : selected;
   const captures = (ctx.app.captures || []).filter(c => c.date === selectedKey);
-  const heading = monthOffset === 0
-    ? `${selected.getMonth() + 1}月${selected.getDate()}日`
-    : `${displayMonth.getFullYear()} 年 ${displayMonth.getMonth() + 1} 月`;
+  const heading = browsing
+    ? `${displayMonth.getFullYear()} 年 ${displayMonth.getMonth() + 1} 月`
+    : `${selected.getMonth() + 1}月${selected.getDate()}日`;
   const collapsed = state.captureCalendarCollapsed === true;
   const shiftMonth = n => { state.captureMonthOffset = monthOffset + n; if (ctx.rerender) ctx.rerender(); };
   const controls = h('div', { class: 'flow-quick-capture-calendar-controls' },
@@ -550,20 +553,19 @@ function capturePanel(ctx) {
     h('div', { class: 'flow-quick-capture-calendar-heading flow-title-1', text: heading }), controls);
   const frozen = h('div', { class: 'flow-quick-capture-frozen-host' }, h('div', { class: 'flow-quick-capture-frozen-calendar' }, header));
 
-  const isoWeek = Math.ceil((((selected - new Date(selected.getFullYear(), 0, 1)) / 86400000) + new Date(selected.getFullYear(), 0, 1).getDay() + 1) / 7);
   const openPeriodic = (kind, date) => ctx.actions && ctx.actions.openPeriodic && ctx.actions.openPeriodic(kind, date);
   const subrow = h('div', { class: 'flow-quick-capture-calendar-subrow' },
-    h('button', { class: 'flow-quick-capture-calendar-entry is-year', type: 'button', 'aria-label': `打开${selected.getFullYear()}年的年笔记`, onClick: () => openPeriodic('year', selected) }, h('span', { class: 'flow-quick-capture-calendar-entry-label', text: String(selected.getFullYear()) })),
-    h('button', { class: 'flow-quick-capture-calendar-entry is-quarter', type: 'button', 'aria-label': `打开${selected.getFullYear()}年Q${Math.floor(selected.getMonth() / 3) + 1}的季笔记`, onClick: () => openPeriodic('quarter', selected) }, h('span', { class: 'flow-quick-capture-calendar-entry-label', text: 'Q' + (Math.floor(selected.getMonth() / 3) + 1) })),
-    h('button', { class: 'flow-quick-capture-calendar-entry is-month', type: 'button', 'aria-label': `打开${selected.getFullYear()}年${selected.getMonth() + 1}月的月笔记`, onClick: () => openPeriodic('month', selected) }, h('span', { class: 'flow-quick-capture-calendar-entry-label', text: (selected.getMonth() + 1) + '月' })),
-    h('button', { class: 'flow-quick-capture-calendar-entry is-week', type: 'button', 'aria-label': `打开第 ${isoWeek} 周的周笔记`, onClick: () => openPeriodic('week', selected) }, h('span', { class: 'flow-quick-capture-calendar-entry-label', text: '第 ' + isoWeek + ' 周' })));
+    h('button', { class: 'flow-quick-capture-calendar-entry is-year', type: 'button', 'aria-label': `打开${anchor.getFullYear()}年的年笔记`, onClick: () => openPeriodic('year', anchor) }, h('span', { class: 'flow-quick-capture-calendar-entry-label', text: String(anchor.getFullYear()) })),
+    h('button', { class: 'flow-quick-capture-calendar-entry is-quarter', type: 'button', 'aria-label': `打开${anchor.getFullYear()}年Q${Math.floor(anchor.getMonth() / 3) + 1}的季笔记`, onClick: () => openPeriodic('quarter', anchor) }, h('span', { class: 'flow-quick-capture-calendar-entry-label', text: 'Q' + (Math.floor(anchor.getMonth() / 3) + 1) })),
+    h('button', { class: 'flow-quick-capture-calendar-entry is-month', type: 'button', 'aria-label': `打开${anchor.getFullYear()}年${anchor.getMonth() + 1}月的月笔记`, onClick: () => openPeriodic('month', anchor) }, h('span', { class: 'flow-quick-capture-calendar-entry-label', text: (anchor.getMonth() + 1) + '月' })),
+    h('button', { class: 'flow-quick-capture-calendar-entry is-week', type: 'button', 'aria-label': `打开第 ${isoWeek(anchor)} 周的周笔记`, onClick: () => openPeriodic('week', anchor) }, h('span', { class: 'flow-quick-capture-calendar-entry-label', text: '第 ' + isoWeek(anchor) + ' 周' })));
   const weekdays = ['一', '二', '三', '四', '五', '六', '日'];
   const dailyFolder = (ctx.settings && ctx.settings.dailyFolder) || '';
   const hasNote = key => (ctx.records || []).some(r => r.path && r.path.includes(key.replace(/-/g, '')) && (!dailyFolder || r.path.startsWith(dailyFolder)));
   const grid = h('div', { class: 'flow-quick-capture-calendar-grid' },
     h('div', { class: 'flow-quick-capture-calendar-corner', text: '周' }),
     weekdays.map(w => h('div', { class: 'flow-quick-capture-calendar-weekday', text: w })),
-    monthGrid(monthOffset === 0 ? selected : displayMonth, {
+    monthGrid(anchor, {
       hasNote,
       onOpenWeek: d => openPeriodic('week', d),
       onOpenDay: key => ctx.actions && ctx.actions.openDay && ctx.actions.openDay(key),
@@ -954,7 +956,7 @@ function checkinPanel(ctx) {
   monday.setDate(today.getDate() - ((today.getDay() + 6) % 7) + offset * 7);
   const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(monday); d.setDate(monday.getDate() + i); return d; });
   const dayKeys = days.map(d => dayKey(d));
-  const weekNo = (() => { const t = new Date(monday); t.setDate(t.getDate() + 3); const firstThu = new Date(t.getFullYear(), 0, 4); return Math.round(((t - firstThu) / 86400000 - 3 + ((firstThu.getDay() + 6) % 7)) / 7) + 1; })();
+  const weekNo = isoWeek(monday);
   const todayKey = dayKey(today);
   const doneToday = habits.filter(x => checks[x.id + '|' + todayKey] && checks[x.id + '|' + todayKey].checked).length;
   const doneWeek = habits.reduce((a, h) => a + dayKeys.filter(k => checks[h.id + '|' + k] && checks[h.id + '|' + k].checked).length, 0);
