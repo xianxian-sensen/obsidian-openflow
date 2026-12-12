@@ -61,6 +61,7 @@ async function buildCtx(plugin, view, tab) {
     plugin: p,
     settings: p.settings,
     mobile: !!Platform.isMobile,
+    tablet: !!Platform.isTablet,
     dark: document.body.classList.contains('theme-dark'),
     tab,
     actions: {
@@ -391,17 +392,15 @@ async function buildCtx(plugin, view, tab) {
 /** 真机上把 Obsidian 顶栏（标题 + 状态栏）的高度让出来，避免报表页签被状态栏盖住。 */
 function fitInsets(host) {
   if (!Platform.isMobile) { host.style.removeProperty('--openflow-inset-top'); return; }
-  let inset = 0;
   let top = 0;
   try {
-    // 先按 0 量一次：叶子自己若不在视口最顶端（比如右侧边栏），它自己的顶端
-    // 就是内容起点，再叠一层顶栏高度就会出现一块莫名其妙的空白。
     host.style.setProperty('--openflow-inset-top', '0px');
     top = Math.max(0, Math.round(host.getBoundingClientRect().top || 0));
   } catch (_) { top = 0; }
-  if (top > 8) {
-    inset = top;
-  } else {
+  let inset = 0;
+  // 叶子已经不在视口最顶端 = Obsidian 自己把它排到顶栏下面了（平板分栏、右侧边栏、
+  // 弹出窗口）。这时再压一层顶栏高度就是双重缩进：报表/面板会凭空往下掉一大块空白。
+  if (top <= 8) {
     try {
       // 主标签页里 Obsidian 的标题栏覆盖在内容之上，量它的 bottom 才是内容真实起点。
       for (const el of document.querySelectorAll('.mobile-navbar, .mobile-header, .view-header')) {
@@ -410,8 +409,8 @@ function fitInsets(host) {
       }
     } catch (_) { inset = 0; }
     if (!inset) inset = 96; // 状态栏 + 标题栏的兜底高度
+    if (inset > 260) inset = 0;
   }
-  if (inset > 260) inset = 0;
   host.style.setProperty('--openflow-inset-top', Math.round(inset) + 'px');
 }
 
@@ -816,4 +815,4 @@ class PanelView extends ItemView {
   async render() { const host = resetHost(this); fitInsets(host); return panel.render(host, await buildCtx(this.p, this, this.tab), { tab: this.tab }); }
 }
 
-module.exports = { ReportView, ActionView, PanelView, QuickCreateModal, ThemeColorModal, HelpModal, WritingGoalModal, SprintModal, CustomRangeModal, RelationModal, buildCtx, buildRecords, rerenderView };
+module.exports = { ReportView, ActionView, PanelView, QuickCreateModal, ThemeColorModal, HelpModal, WritingGoalModal, SprintModal, CustomRangeModal, RelationModal, buildCtx, buildRecords, rerenderView, fitInsets };

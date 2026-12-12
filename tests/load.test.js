@@ -1667,3 +1667,41 @@ test('适配模式启动与新建 Base/白板都不再创建 Inbox 目录', asyn
   await plugin.core.createCanvas();
   assert.deepEqual(created.filter(p => /(^|\/)Inbox($|\/)/.test(p)), [], '新建 Base/白板不应创建 Inbox');
 });
+
+test('真机顶栏缩进：叶子已经排在顶栏下面（平板/侧边栏）时不再叠一层', () => {
+  const { fitInsets } = require('../src/views/views.js');
+  const obsidian = require('obsidian');
+  obsidian.Platform.isMobile = true;
+  const host = document.createElement('div');
+  host.className = 'view-content openflow-host';
+  host.getBoundingClientRect = () => ({ top: 155, bottom: 800, height: 645, left: 0, right: 800, width: 800 });
+  fitInsets(host);
+  assert.equal(host.style.getPropertyValue('--openflow-inset-top'), '0px');
+  obsidian.Platform.isMobile = false;
+});
+
+test('真机顶栏缩进：叶子贴着视口顶端时按顶栏高度让位（手机）', () => {
+  const { fitInsets } = require('../src/views/views.js');
+  const obsidian = require('obsidian');
+  obsidian.Platform.isMobile = true;
+  const header = document.createElement('div');
+  header.className = 'view-header';
+  header.getBoundingClientRect = () => ({ top: 0, bottom: 96, height: 96, left: 0, right: 0, width: 0 });
+  document.body.appendChild(header);
+  const host = document.createElement('div');
+  host.className = 'view-content openflow-host';
+  host.getBoundingClientRect = () => ({ top: 0, bottom: 800, height: 800, left: 0, right: 800, width: 800 });
+  fitInsets(host);
+  assert.equal(host.style.getPropertyValue('--openflow-inset-top'), '96px');
+  header.remove();
+  obsidian.Platform.isMobile = false;
+});
+
+test('平板标记：surface 挂 is-tablet 而不是 is-phone', () => {
+  const { surface } = require('../src/ui/dom.js');
+  const root = document.createElement('div');
+  surface(root, { tablet: true, mobile: true, settings: {} }, 'flow-core-report');
+  assert.ok(root.classList.contains('is-mobile'));
+  assert.ok(root.classList.contains('is-tablet'));
+  assert.ok(!root.classList.contains('is-phone'));
+});

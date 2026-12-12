@@ -137,7 +137,10 @@ const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
  */
 function surface(root, ctx, dataType) {
   root.classList.add('obsidian-sim', 'openflow-surface');
-  if (ctx.mobile) root.classList.add('is-mobile', 'is-phone', 'is-mobile-layout');
+  // 平板也是 is-mobile（Obsidian 移动端），但布局规则完全不同：别再挂 is-phone，
+  // 否则平板会吃到手机的全屏弹窗和 44px 触摸尺寸。
+  if (ctx.tablet) root.classList.add('is-mobile', 'is-tablet');
+  else if (ctx.mobile) root.classList.add('is-mobile', 'is-phone', 'is-mobile-layout');
   if (ctx.dark) root.classList.add('theme-dark');
   const { vars } = themeVars(ctx.settings && ctx.settings.themeId || 'mint', {
     dark: !!ctx.dark,
