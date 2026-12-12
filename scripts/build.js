@@ -12,7 +12,7 @@ const ROOT = path.resolve(__dirname, '..');
 const prod = process.argv.includes('--prod');
 /* base / panel-add / report-add 只给速记小窗用（已限定在 .flow-quick-modal 下），
  * 放在 imported.css 之后、其余补丁之前，避免被后加的规则覆盖。 */
-const STYLE_ORDER = ['imported.css', 'base.css', 'shell.css', 'object-extra.css', 'areas-extra.css', 'report-add.css', 'time-extra.css', 'panel-add.css', 'panel-extra.css', 'action-extra.css', 'river.css', 'management.css', 'search.css', 'capture.css'];
+const STYLE_ORDER = ['imported.css', 'base.css', 'shell.css', 'object-extra.css', 'areas-extra.css', 'report-add.css', 'time-extra.css', 'panel-add.css', 'panel-extra.css', 'action-extra.css', 'river.css', 'management.css', 'search.css', 'capture.css', 'river-panel.css'];
 
 async function buildScript() {
   await esbuild.build({
