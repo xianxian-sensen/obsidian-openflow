@@ -17,7 +17,8 @@ const assert = require('node:assert');
 const env = require('./register.js');
 const M = require('../src/model.js');
 const FlowReborn = require('../main.js');
-const { PanelView, QuickModal } = require('../src/panel.js');
+const { PanelView } = require('../src/panel.js');
+const { QuickModal } = require('../src/ui/quick-modal');
 const { ReportView, ActionView } = require('../src/reports.js');
 const { SettingsModal } = require('../src/settings.js');
 
@@ -158,7 +159,7 @@ test('onload 注册视图、命令、侧栏图标与设置页，且不抛错', a
   assert.equal(plugin._ribbon.length, 4);
   assert.equal(plugin._settingTabs.length, 1);
   assert.equal(plugin._intervals.length, 1, '插件应注册 1 秒主循环');
-  assert.equal(plugin.manifest.version, '1.0.2');
+  assert.equal(plugin.manifest.version, require('../package.json').version, '视图里显示的版本号应与 package.json 一致');
   // 主循环 tick 在无计时器时不抛错
   await plugin.tick();
   await settled();
@@ -700,10 +701,11 @@ test('PanelView 打卡页签可新增习惯、勾选今天、切换周格', asyn
 
 test('番茄统一由河流接管：旧专注页签移除，popout(focus) 打开河流番茄', async () => {
   const { app, plugin } = await setup();
-  const { QuickModal } = require('../src/panel.js');
+  const { QuickModal } = require('../src/ui/quick-modal');
   const modal = new QuickModal(plugin, 'focus');
   modal.open();
-  assert.equal(modal.panel.tab, '速记', 'QuickModal 不再有独立专注页');
+  await env.flush();
+  assert.equal(modal.host._uiState.tab, 'capture', 'QuickModal 不再有独立专注页，focus 与 capture 都落在速记页');
   modal.close();
   let called = 0;
   const original = plugin.river.openPomodoro;
@@ -875,11 +877,28 @@ test('设置页 Tab 与 SettingsModal 可渲染，诊断按钮可运行', async 
   assertNoInternalErrors('settings');
 });
 
+test('速记小窗用新版渲染器：输入框在、样式类已进产物', async () => {
+  const { plugin } = await setup();
+  const { QuickModal } = require('../src/ui/quick-modal');
+  const modal = new QuickModal(plugin, 'capture');
+  modal.open();
+  await env.flush();
+  const input = modal.contentEl.querySelector('.flow-quick-capture-input');
+  assert.ok(input, '速记小窗应有新版输入框 .flow-quick-capture-input');
+  assert.ok(modal.contentEl.querySelector('.flow-unified-panel'), '速记小窗应复用新版面板外壳');
+  const css = require('fs').readFileSync(require('path').join(__dirname, '..', 'styles.css'), 'utf8');
+  for (const cls of ['flow-quick-capture-input', 'flow-quick-capture-card', 'flow-quick-capture-calendar-grid']) {
+    assert.ok(css.includes('.' + cls), cls + ' 必须出现在构建产物 styles.css 里');
+  }
+  modal.close();
+});
+
 test('QuickModal 打开速记/专注小窗并关闭不抛错', async () => {
   const { plugin } = await setup();
   for (const kind of ['capture', 'focus']) {
     const modal = new QuickModal(plugin, kind);
     modal.open();
+    await env.flush();
     assert.ok(modal.contentEl.textContent.length > 10, kind + ' 小窗应有内容');
     assert.equal(panelTextError(modal.contentEl.textContent), false, kind + ' 小窗渲染出错');
     modal.close();
@@ -1617,4 +1636,17 @@ test('自动路由：随手建在库根的笔记按 FLO.W 归类，日记子目�
   await env.flush();
   assert.ok(app.vault.getAbstractFileByPath('日记/2025/07/2025-07-05.md'), '日记子目录是自由区，不能被压平到 日记/ 根');
   assertNoInternalErrors('auto-route');
+});
+
+test('提醒去重记录会清理：30 天前的 token 被删掉，新的保留', async () => {
+  const old = Date.now() - 40 * 86400000;
+  const recent = Date.now() - 1000;
+  const { plugin } = await setup({
+    settings: { remindersEnabled: false },
+    data: Object.assign(emptyData(), { notified: { 'a|计划开始|1': old, 'b|计划结束|2': recent } }),
+  });
+  const removed = await plugin.pruneNotified();
+  assert.equal(removed, 1, '只应清掉 1 条过期记录');
+  assert.equal(plugin.data.notified['a|计划开始|1'], undefined);
+  assert.equal(plugin.data.notified['b|计划结束|2'], recent);
 });

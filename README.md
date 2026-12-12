@@ -22,6 +22,18 @@
 - **边界**：领域暂不启用、自动路由不启用、旧日记待办不迁移；启动只读索引，不铺系统目录、不搬笔记、不补属性。
 - 编辑标题与正文在 Obsidian 原生编辑器进行；Base 查询语法中的日期函数需在你的 Obsidian/Bases 版本上实际核对，生成文件按当天日期写入具体日期。
 
+## 1.1.1（体检修复）
+
+按完整版体检报告逐条修：
+
+- **速记小窗/移动端小窗用回新版渲染器**：`QuickModal` 不再复用旧版 `PanelView`，改成 `src/ui/quick-modal.js`，直接喂新版面板渲染器（`src/views/panel.js`），输入框、时间线、日历与侧边栏完全一致。
+- **样式补齐**：`src/styles/base.css`、`panel-add.css`、`report-add.css` 现在参与拼接，并全部限定在 `.flow-quick-modal` 作用域下，避免与 `imported.css` 的同名类打架；小窗终于有样式了。
+- **`npm run check` 修好了**：新脚本检查版本号一致性、`versions.json` 覆盖、构建产物新鲜度、**样式文件是否漏进 STYLE_ORDER**、`require` 相对路径是否存在。
+- **提醒去重记录会清理**：`data.notified` 超过 30 天的 token 自动删掉（原来一年能涨到约 190KB）。
+- **写入加固**：`core.process()` 写完读回核对，没落盘就隔 120/240ms 重试，最多 3 次，避开 Obsidian 在防抖窗口里静默不写入的问题。
+- **`minAppVersion` 提到 1.9.0**：`.base` 语法需要 Obsidian 1.9+，写 1.5 是错的。
+- **`package-lock.json` 改回官方源**：原本所有 tarball 都锁在 `registry.npmmirror.com`，非国内环境 `npm ci` 直接失败。
+
 ## 它是什么
 
 用一套受限的对象模型管理整库：

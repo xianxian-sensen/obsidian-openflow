@@ -873,22 +873,5 @@ class PanelView extends ItemView {
   }
 }
 
-class QuickModal extends Modal {
-  constructor(p, kind = 'capture') { super(p.app); this.p = p; this.kind = kind; }
-  onOpen() {
-    this.contentEl.classList.add('flow-modal', 'flow-quick-modal');
-    const leaf = { containerEl: document.createElement('div') };
-    this.panel = new PanelView(leaf, this.p);
-    this.panel.contentEl = this.contentEl;
-    this.panel.tab = '速记';
-    this.panel.render();
-    this.interval = window.setInterval(() => this.panel.tick(), 1000);
-  }
-  onClose() {
-    window.clearInterval(this.interval);
-    if (this.panel) this.panel.renderToken++;
-    clear(this.contentEl);
-  }
-}
+/* QuickModal 已迁到 src/ui/quick-modal.js，改用新版渲染器，不再复用这里的旧版 PanelView。 */
 exports.PanelView = PanelView;
-exports.QuickModal = QuickModal;

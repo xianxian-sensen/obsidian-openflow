@@ -6,7 +6,25 @@ class Core{
  serial(fn){const r=this.queue.then(fn);this.queue=r.catch(()=>{});return r;}
  async folder(path){path=normalizePath(path);let s='';for(const bit of path.split('/')){if(!bit)continue;s=s?s+'/'+bit:bit;if(!this.app.vault.getAbstractFileByPath(s)){try{await this.app.vault.createFolder(s);}catch(e){if(!this.app.vault.getAbstractFileByPath(s))throw e;}}}}
  async unique(path,content){await this.folder(path.slice(0,path.lastIndexOf('/')));const dot=path.lastIndexOf('.'),base=path.slice(0,dot),ext=path.slice(dot);for(let i=0;i<1000;i++){const dest=i?`${base} - ${i+1}${ext}`:path;if(this.app.vault.getAbstractFileByPath(dest))continue;try{return await this.app.vault.create(dest,content);}catch(e){if(!this.app.vault.getAbstractFileByPath(dest))throw e;}}throw Error('同名文件过多，已停止创建，未覆盖任何文件');}
- async process(path,fn){const f=typeof path==='string'?this.app.vault.getAbstractFileByPath(path):path;if(!(f instanceof TFile))throw Error('文件不存在');if(this.app.vault.process)return this.app.vault.process(f,fn);const before=await this.app.vault.read(f);if(await this.app.vault.read(f)!==before)throw Error('文件发生变化，请重试');return this.app.vault.modify(f,fn(before));}
+ /* 写入后再读一遍：Obsidian 在 requestSave 防抖窗口里 process/modify 可能静默不落盘，
+    所以写完核对一次，没生效就隔一会儿重试，最多 3 次。 */
+ async process(path,fn,{retries=3}={}){
+   const f=typeof path==='string'?this.app.vault.getAbstractFileByPath(path):path;
+   if(!(f instanceof TFile))throw Error('文件不存在');
+   let expected=null;
+   for(let i=0;i<retries;i++){
+     const before=await this.app.vault.read(f);
+     const next=fn(before);
+     if(next===undefined||next===null||next===before)return f;
+     if(this.app.vault.process)await this.app.vault.process(f,()=>next);
+     else await this.app.vault.modify(f,next);
+     const after=await this.app.vault.read(f);
+     if(after===next)return f;
+     expected=next;
+     if(i<retries-1)await new Promise(r=>window.setTimeout(r,120*(i+1)));
+   }
+   throw Error('写入没有生效，可能有其他窗口正在编辑这个文件，请稍后重试');
+ }
  split(text){const match=text.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);const raw=match?(parseYaml(match[1])||{}):{};const fix=v=>v instanceof Date?M.utcStamp(v):v;const fm={};for(const[k,v]of Object.entries(raw))fm[k]=Array.isArray(v)?v.map(fix):fix(v);return {fm,body:match?text.slice(match[0].length):text};}
  async refreshFile(file){if(!(file instanceof TFile)||file.extension!=='md')return;const text=await this.app.vault.cachedRead(file),{fm,body}=this.split(text);const type=this.inFolder(file.path,'templatesFolder')||this.inFolder(file.path,'dashboardsFolder')?null:(TM.kind(fm)||M.one(fm['FLO.W']));const display=TM.viewFields(fm);const links=[...text.matchAll(/\[\[([^\]|#]+)(?:[^\]]*)\]\]/g)].map(x=>x[1]);this.index.set(file.path,{file,path:file.path,name:file.basename,type,diary:M.isDiary(fm),status:M.one(display.Status)||'',canonicalStatus:(type==='Task'||type==='Project')?TM.normalizeStatus(type,fm.status):(M.one(fm.Status)||null),fm:display,rawFm:fm,created:M.parseStamp(fm.created||fm['创建时间'])||file.stat.ctime,modified:file.stat.mtime,words:M.countWords(text),links,body});}
  async rebuildIndex(){const keep=new Set();for(const f of this.app.vault.getMarkdownFiles()){keep.add(f.path);await this.refreshFile(f);}for(const key of this.index.keys())if(!keep.has(key))this.index.delete(key);}
