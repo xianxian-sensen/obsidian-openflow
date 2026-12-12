@@ -1668,15 +1668,42 @@ test('适配模式启动与新建 Base/白板都不再创建 Inbox 目录', asyn
   assert.deepEqual(created.filter(p => /(^|\/)Inbox($|\/)/.test(p)), [], '新建 Base/白板不应创建 Inbox');
 });
 
-test('真机顶栏缩进：叶子已经排在顶栏下面（平板/侧边栏）时不再叠一层', () => {
+test('真机顶栏缩进：叶子已经排在顶栏下面（平板/侧边栏）时不补，顶栏不再算两遍', () => {
   const { fitInsets } = require('../src/views/views.js');
   const obsidian = require('obsidian');
   obsidian.Platform.isMobile = true;
+  const header = document.createElement('div');
+  header.className = 'view-header';
+  header.getBoundingClientRect = () => ({ top: 0, bottom: 122, height: 122, left: 0, right: 2560, width: 2560 });
+  document.body.appendChild(header);
   const host = document.createElement('div');
   host.className = 'view-content openflow-host';
-  host.getBoundingClientRect = () => ({ top: 155, bottom: 800, height: 645, left: 0, right: 800, width: 800 });
+  // 平板：顶栏 0–122，视图正好从 122 开始（没有压住），补 0，否则内容会掉到 244
+  host.getBoundingClientRect = () => ({ top: 122, bottom: 800, height: 678, left: 0, right: 1280, width: 1280 });
   fitInsets(host);
   assert.equal(host.style.getPropertyValue('--openflow-inset-top'), '0px');
+  header.remove();
+  obsidian.Platform.isMobile = false;
+});
+
+test('真机顶栏缩进：顶栏压在视图上方时只补被压住的那一截', () => {
+  const { fitInsets } = require('../src/views/views.js');
+  const obsidian = require('obsidian');
+  obsidian.Platform.isMobile = true;
+  const header = document.createElement('div');
+  header.className = 'mobile-navbar';
+  header.getBoundingClientRect = () => ({ top: 0, bottom: 96, height: 96, left: 0, right: 0, width: 0 });
+  document.body.appendChild(header);
+  const host = document.createElement('div');
+  host.className = 'view-content openflow-host';
+  host.getBoundingClientRect = () => ({ top: 0, bottom: 800, height: 800, left: 0, right: 800, width: 800 });
+  fitInsets(host);
+  assert.equal(host.style.getPropertyValue('--openflow-inset-top'), '96px');
+  // 侧边栏抽屉：顶栏在别处，视图起点远在下方 → 不该补
+  host.getBoundingClientRect = () => ({ top: 500, bottom: 1200, height: 700, left: 0, right: 400, width: 400 });
+  fitInsets(host);
+  assert.equal(host.style.getPropertyValue('--openflow-inset-top'), '0px');
+  header.remove();
   obsidian.Platform.isMobile = false;
 });
 

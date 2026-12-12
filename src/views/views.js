@@ -389,7 +389,13 @@ async function buildCtx(plugin, view, tab) {
   return ctx;
 }
 
-/** 真机上把 Obsidian 顶栏（标题 + 状态栏）的高度让出来，避免报表页签被状态栏盖住。 */
+/**
+ * 真机上把 Obsidian 顶栏（标题 + 状态栏）的高度让出来，避免报表页签被状态栏盖住。
+ *
+ * 只补「顶栏真正压住视图的那部分」：缩进 = 顶栏底边 - 视图自己的顶边。
+ * 早先的写法是「视图不在视口顶端就把视图顶端当成缩进」，平板上顶栏没有浮在内容上、
+ * 视图本身已经排在顶栏下面，于是同一段高度被补了两遍，内容凭空掉下去一大块。
+ */
 function fitInsets(host) {
   if (!Platform.isMobile) { host.style.removeProperty('--openflow-inset-top'); return; }
   let top = 0;
@@ -397,20 +403,15 @@ function fitInsets(host) {
     host.style.setProperty('--openflow-inset-top', '0px');
     top = Math.max(0, Math.round(host.getBoundingClientRect().top || 0));
   } catch (_) { top = 0; }
-  let inset = 0;
-  // 叶子已经不在视口最顶端 = Obsidian 自己把它排到顶栏下面了（平板分栏、右侧边栏、
-  // 弹出窗口）。这时再压一层顶栏高度就是双重缩进：报表/面板会凭空往下掉一大块空白。
-  if (top <= 8) {
-    try {
-      // 主标签页里 Obsidian 的标题栏覆盖在内容之上，量它的 bottom 才是内容真实起点。
-      for (const el of document.querySelectorAll('.mobile-navbar, .mobile-header, .view-header')) {
-        const r = el.getBoundingClientRect();
-        if (r.height > 0 && r.bottom > 0 && r.bottom < 200) inset = Math.max(inset, r.bottom);
-      }
-    } catch (_) { inset = 0; }
-    if (!inset) inset = 96; // 状态栏 + 标题栏的兜底高度
-    if (inset > 260) inset = 0;
-  }
+  let chrome = 0;
+  try {
+    for (const el of document.querySelectorAll('.mobile-navbar, .mobile-header, .view-header')) {
+      const r = el.getBoundingClientRect();
+      if (r.height > 0 && r.bottom > 0 && r.bottom < 400) chrome = Math.max(chrome, r.bottom);
+    }
+  } catch (_) { chrome = 0; }
+  let inset = chrome > 0 ? Math.max(0, chrome - top) : (top <= 8 ? 96 : 0);
+  if (inset > 260) inset = 0;
   host.style.setProperty('--openflow-inset-top', Math.round(inset) + 'px');
 }
 
