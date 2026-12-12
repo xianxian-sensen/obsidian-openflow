@@ -87,9 +87,9 @@ area:
 
 # {{title}}
 
-## 完成标准
+#### 完成标准
 
-## 执行记录
+#### 执行记录
 `;
 
 const PROJECT_TEMPLATE = `---

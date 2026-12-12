@@ -116,17 +116,39 @@ class FormModal extends Modal {
 }
 function confirm(p, title, detail, fn) { new FormModal(p, title, n => { el(n, 'p', 'flow-muted', detail); return {}; }, fn, '确认').open(); }
 
+/** 只列这个对象类型自己的模板（以前把全库带「模板」字样的笔记都塞进下拉框）。 */
+function templateChoices(p, type) {
+  const label = OBJECTS[type] || type;
+  const dir = String(p.settings.templatesFolder || '模板').replace(/\/$/, '');
+  const candidates = [
+    `${dir}/${label}.md`,
+    `工具/插件/OpenFlow/模板/默认/${type}.md`,
+    ...p.core.files().map(r => r.path).filter(x => x.indexOf(`工具/插件/OpenFlow/模板/自定义/${type}/`) === 0),
+  ];
+  const seen = new Set();
+  const out = [];
+  for (const path of candidates) {
+    if (seen.has(path)) continue;
+    seen.add(path);
+    if (!p.app.vault.getAbstractFileByPath(path)) continue;
+    out.push([path, path.replace(/^.*\//, '').replace(/\.md$/, '')]);
+  }
+  return out;
+}
 function newObject(p, type = 'Task') {
   new FormModal(p, '新建' + (TYPES.find(t => t[0] === type)?.[1] || type), n => {
     const title = input(n, '标题'); title.required = true;
     const kind = select(n, '对象类型', TYPES, type);
     const note = select(n, '笔记类型', NOTE_TYPES, 'Idea');
     const body = input(n, '正文', '', 'textarea');
-    const template = select(n, '模板（可选）', [['', '使用默认模板'], ...p.core.files().filter(f => /模板|template/i.test(f.path)).map(f => [f.path, f.name])], '');
+    const template = select(n, '模板（可选）', [['', '使用默认模板'], ...templateChoices(p, type)], '');
+    note.parentElement.style.display = type === 'Note' ? '' : 'none';
+    kind.onchange = () => { note.parentElement.style.display = kind.value === 'Note' ? '' : 'none'; };
     return { title, kind, note, body, template };
   }, async f => {
-    const fields = f.kind.value === 'Note' ? { '笔记类型': f.note.value } : {};
-    const file = await p.core.createObject(f.kind.value, f.title.value.trim(), fields, f.body.value, f.template.value || undefined);
+    const kind = f.kind.value;
+    const fields = kind === 'Note' ? { '笔记类型': f.note.value } : {};
+    const file = await p.core.createObject(kind, f.title.value.trim(), fields, f.body.value, f.template.value || undefined);
     await openPath(p, file.path);
   }).open();
 }

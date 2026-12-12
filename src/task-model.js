@@ -16,6 +16,13 @@ const STATUS_ALIASES={
 function kind(fm){return fm&&fm.type==='task'?'Task':fm&&fm.type==='project'?'Project':null;}
 function states(type){return type==='Project'?PROJECT_STATUSES:TASK_STATUSES;}
 function defaultStatus(type){return type==='Project'?'todo':'inbox';}
+// 适配模式的对象目录：收集箱留在对象根目录，其它状态各一个子目录（沿用 1.0 的中文目录名）。
+const STATUS_FOLDERS={todo:'待处理',doing:'进行中',done:'已完成',abandon:'已取消'};
+function statusFolder(type,status,settings={}){
+ const base=M.objectFolder(type,settings);
+ const sub=STATUS_FOLDERS[normalizeStatus(type,status)||defaultStatus(type)];
+ return sub?base+'/'+sub:base;
+}
 /** 把任意历史写法收成小写规范状态；空值返回 ''。 */
 function normalizeStatus(type,value){
  if(value===undefined||value===null||value==='')return '';
@@ -32,7 +39,7 @@ function validate(type,fields){if(fields.status&&!states(type).includes(fields.s
 function create(type,title,fields={},body=''){
  const fm={type:type.toLowerCase(),status:defaultStatus(type),created:M.dayKey(),start_date:null,...(type==='Task'?{due_date:null,project:null}:{target_date:null,related_projects:[]}),completed_date:null,priority:'Normal',area:null,...canonicalFields(type,fields)};
  validate(type,fm);if(fm.status==='done'&&!fm.completed_date)fm.completed_date=M.dayKey();
- const content=body|| (type==='Task'?`# ${title}\n\n## 完成标准\n\n## 执行记录\n`:`# ${title}\n\n## 1. 目标\n\n## 2. 预期成果\n\n## 3. 项目任务\n\n\`\`\`base\nfilters:\n  and:\n    - 'note.type == "task"'\n    - 'note.project == this.file.asLink()'\nviews:\n  - type: table\n    name: 关联任务\n    order:\n      - file.name\n      - status\n      - priority\n      - start_date\n      - due_date\n\`\`\`\n\n## 4. 下一步行动\n\n## 5. 项目资料\n\n## 6. 项目复盘\n\n### 成果\n\n### 问题\n\n### 经验\n`);
+ const content=body|| (type==='Task'?`# ${title}\n\n#### 完成标准\n\n#### 执行记录\n`:`# ${title}\n\n## 1. 目标\n\n## 2. 预期成果\n\n## 3. 项目任务\n\n\`\`\`base\nfilters:\n  and:\n    - 'note.type == "task"'\n    - 'note.project == this.file.asLink()'\nviews:\n  - type: table\n    name: 关联任务\n    order:\n      - file.name\n      - status\n      - priority\n      - start_date\n      - due_date\n\`\`\`\n\n## 4. 下一步行动\n\n## 5. 项目资料\n\n## 6. 项目复盘\n\n### 成果\n\n### 问题\n\n### 经验\n`);
  return {fm,body:content};
 }
 /** 旧报表只看懂 1.0 的 Status 文案，这里按映射给出显示值，不改盘上数据。 */
@@ -42,4 +49,4 @@ function viewFields(fm){const type=kind(fm);if(!type)return fm;
  return {...fm,'FLO.W':[type],Status:map[status]||status,'创建时间':fm.created,'计划开始':fm.start_date,'计划结束':fm.due_date||fm.target_date,'完成时间':fm.completed_date,'优先级':fm.priority,'关联项目':fm.project?[fm.project]:[]};}
 /** 迁移：把盘上旧状态写法换成新状态，返回需要写入的值（没变化时返回 null）。 */
 function migrateStatus(type,value){const next=normalizeStatus(type,value);if(!next||next===value)return null;return states(type).includes(next)?next:defaultStatus(type);}
-module.exports={TASK_STATUSES,PROJECT_STATUSES,PRIORITIES,STATUS_LABELS,kind,states,defaultStatus,normalizeStatus,statusFor,canonicalFields,validate,create,viewFields,date,migrateStatus};
+module.exports={TASK_STATUSES,PROJECT_STATUSES,PRIORITIES,STATUS_LABELS,STATUS_FOLDERS,kind,states,defaultStatus,normalizeStatus,statusFor,statusFolder,canonicalFields,validate,create,viewFields,date,migrateStatus};

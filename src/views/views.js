@@ -62,7 +62,8 @@ async function buildCtx(plugin, view, tab) {
     settings: p.settings,
     mobile: !!Platform.isMobile,
     tablet: !!Platform.isTablet,
-    dark: document.body.classList.contains('theme-dark'),
+    // 明暗跟随 Obsidian；插件自己切换（移动端没有换主题接口）时用 colorScheme 覆盖。
+    dark: p.settings.colorScheme === 'dark' ? true : p.settings.colorScheme === 'light' ? false : document.body.classList.contains('theme-dark'),
     tab,
     actions: {
       openPath(path) {

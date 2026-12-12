@@ -1342,8 +1342,8 @@ function createMockApp() {
     },
     keymap: {},
     scope: {},
-    setTheme(theme) { app.__theme = theme; },
-    changeTheme(theme) { app.__theme = theme; },
+    setTheme(theme) { app.__theme = theme; document.body.classList.toggle('theme-dark', theme === 'moonstone'); },
+    changeTheme(theme) { app.__theme = theme; document.body.classList.toggle('theme-dark', theme === 'moonstone'); },
     loadLocalStorage() { return null; },
     saveLocalStorage() {},
   };

@@ -250,7 +250,8 @@ test('core.createObject 使用默认模板、按路由落盘并更新索引', as
   assert.match(content, /FLO\.W:\n  - Task/);
   assert.match(content, /Status: Todo/);
   assert.ok(content.includes('# 买咖啡'), '默认模板 {{title}} 应被替换');
-  assert.ok(content.includes('## 下一步'), '应套用 Task 默认模板');
+  assert.ok(content.includes('#### 下一步'), '应套用 Task 默认模板（引导标题降到 h4）');
+  assert.ok(!content.includes('\n## 下一步'), '标题层级不应再是 h2');
   assert.equal(plugin.core.index.get(file.path).type, 'Task');
   assert.equal(plugin.core.index.get(file.path).status, 'Todo');
 

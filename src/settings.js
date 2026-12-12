@@ -191,16 +191,17 @@ class SettingsUI {
     this.field(defaults, '主题强调色', 'accent', 'color');
 
     const route = this.section('自动路由', '按对象类型、状态和笔记类型自动归位');
-    if(adapted)el(route,'p','适配模式不执行自动归位；目录设置只影响新建对象。');
-    const routeControls=el(route,'fieldset');routeControls.disabled=adapted;
+    const routeControls=el(route,'fieldset');
     this.field(routeControls, '启用自动路由', 'autoRoute', 'checkbox');
-    el(route, 'p', '自定义规则按类型与属性值精确匹配，优先于默认规则。任务/项目/剪藏需填写状态，笔记需填写笔记类型。领域路径由 core 管理。应用规则前请先检查目标路径。', 'flow-setting-help');
+    if(adapted)el(route,'p','适配模式按「对象目录 / 状态」归位：收集箱留在对象目录根目录，待处理、进行中、已完成、已取消各进一个子目录；手动拖走的笔记不再拉回。','flow-setting-help');
+    else el(route,'p','自定义规则按类型与属性值精确匹配，优先于默认规则。任务/项目/剪藏需填写状态，笔记需填写笔记类型。领域路径由 core 管理。应用规则前请先检查目标路径。','flow-setting-help');
+    const advanced=el(route,'div');
     for (const [i, item] of (p.settings.routes || []).entries()) {
-      const row = el(route, 'div', undefined, 'flow-setting-editor');
+      const row = el(advanced, 'div', undefined, 'flow-setting-editor');
       el(row, 'strong', `${item.type || '*'} / ${item.field || 'Status'} = ${item.value || '未设置'} → ${item.folder || '未设置'}`);
       btn(row, '移除规则', p, async () => { p.settings.routes.splice(i, 1); await this.save(); this.render(); });
     }
-    const form = el(route, 'div', undefined, 'flow-setting-editor');
+    const form = el(advanced, 'div', undefined, 'flow-setting-editor');
     const rt = el(form, 'select');
     for (const value of ['Task', 'Project', 'Note', 'Info']) { const o = el(rt, 'option', value); o.value = value; }
     rt.setAttribute('aria-label', '规则对象');
@@ -221,15 +222,18 @@ class SettingsUI {
       for (const r2 of p.core.files()) { await p.core.routeFile(r2.file || p.app.vault.getAbstractFileByPath(r2.path)); count++; }
       await p.core.rebuildIndex(); p.notify(`已检查 ${count} 个对象的归位`);
     });
+    const areaBox=el(route,'div');
     for (const area of p.core.files('Area')) {
-      const row = this.row(route, area.name, area.path);
+      const row = this.row(areaBox, area.name, area.path);
       btn(row, '修复关联页', p, async () => { await p.core.repairArea(area.path); p.notify('关联页已修复'); });
       const name = el(row, 'input'); name.value = area.name; name.setAttribute('aria-label', '领域新名称');
       btn(row, '改名', p, async () => { if (!name.value.trim()) throw Error('名称不能为空'); await p.core.renameArea(area.path, name.value.trim()); this.render(); });
       btn(row, area.status === 'Archived' ? '恢复' : '归档', p, async () => { await p.core.patch(area.path, { Status: area.status === 'Archived' ? 'Doing' : 'Archived' }); this.render(); });
     }
-
-    if(adapted)for(const input of route.querySelectorAll('input,select,button'))input.disabled=true;
+    if(adapted){
+      for (const input of advanced.querySelectorAll('input,select,button')) input.disabled = true;
+      for (const input of areaBox.querySelectorAll('input,button')) input.disabled = true;
+    }
     const templates = this.section('模板管理', '查看默认模板、自定义模板与新建对象');
     el(templates, 'p', '模板是当前库中的 Markdown 文件，可直接编辑；不下载或覆盖第三方模板。', 'flow-setting-help');
     for (const [type, label] of [['Task', '任务'], ['Project', '项目'], ['Note', '笔记'], ['Info', '剪藏'], ['Area', '领域']]) {

@@ -12,6 +12,7 @@ class FlowReborn extends Plugin{
  this.registerEvent(this.app.workspace.on('editor-change',(editor,view)=>{if(!this.ready||!view.file)return;const key=view.file.path,words=M.countWords(editor.getValue());if(!this.wordBaseline)this.wordBaseline=new Map();const previous=this.wordBaseline.get(key)??this.core.index.get(key)?.words;this.wordBaseline.set(key,words);if(previous===undefined||this.settings.wordExclude.some(prefix=>key.startsWith(prefix)))return;const day=M.dayKey();this.data.wordDaily[day]=(this.data.wordDaily[day]||0)+words-previous;if(!this.wordSaveTimer)this.wordSaveTimer=window.setTimeout(()=>{this.wordSaveTimer=null;this.guard(()=>this.saveData());},1500);}));
  this.registerEvent(this.app.workspace.on('editor-menu',(menu,editor,view)=>{const text=editor.getSelection();if(!text)return;menu.addItem(i=>i.setTitle('OpenFlow：移入草稿').setIcon('archive').onClick(()=>this.guard(async()=>{await this.core.addDraft(view.file.path,text);if(editor.getSelection()===text)editor.replaceSelection('');})));}));
  this.registerEvent(this.app.workspace.on('file-menu',(menu,file)=>{if(!(file instanceof TFile))return;menu.addItem(i=>i.setTitle('OpenFlow：加入收藏').setIcon('bookmark').onClick(()=>this.guard(async()=>{if(!this.data.favorites.some(x=>x.path===file.path))this.data.favorites.push({path:file.path,group:'默认'});await this.saveData();this.refreshViews();})));}));
+ this.registerEvent(this.app.workspace.on('css-change',()=>{if(!this.ready)return;this.applyTheme();this.refreshViews();}));
  this.registerObsidianProtocolHandler('openflow',params=>{if(params.text)this.guard(()=>this.core.capture(params.text));else this.guard(()=>this.openPanel());});
  this.app.workspace.onLayoutReady(()=>this.guard(async()=>{await this.core.initializeVault();this.settings.initialized=true;await this.saveSettings();if(this.settings.vaultMode!=='adapted'&&!this.core.files().length){for(const wait of [600,1500,4000]){await new Promise(r=>setTimeout(r,wait));await this.core.rebuildIndex();if(this.core.files().length)break;}}if(this.core.files().length)await this.core.ensureAreas();this.lastActivePath=this.app.workspace.getActiveFile()?.path||this.lastActivePath;this.ready=true;this.applyTheme();this.refreshViews();if(this.settings.startupPanel&&!Platform.isMobile)await this.openPanel();}));this.registerInterval(window.setInterval(()=>this.guard(()=>this.tick()),1000));this.lastReminder=0;this.lastActivity=Date.now();try{await this.river.onload();if(this.settings.vaultMode==='adapted'&&this.river&&this.river.settings){this.river.settings.dailyFolder=this.settings.diaryFolder;this.river.settings.dailyFormat=this.settings.diaryFormat;await this.river.saveSettings();}}catch(e){console.error('[OpenFlow] river load failed',e);this.notify('河流模块加载失败：'+(e&&e.message||e));}
  }
@@ -35,7 +36,32 @@ class FlowReborn extends Plugin{
  await this.pruneNotified();await this.saveData();}
  /** 提醒去重 token 只写不清会一直涨（一年约 190KB），顺手清掉 30 天前的。 */
  async pruneNotified(){const cutoff=Date.now()-30*86400000;const map=this.data.notified||{};let removed=0;for(const [token,stamp] of Object.entries(map)){if(!(Number(stamp)>=cutoff)){delete map[token];removed++;}}this.data.notified=map;return removed;}
- async runAction(id){const r=this.core.current();switch(id){case 'complete':if(!r||!['Task','Project','Info'].includes(r.type))throw Error('请打开任务、项目或信息笔记');return this.core.complete(r.path);case 'theme':{const dark=document.body.classList.contains('theme-dark');if(this.app.changeTheme)this.app.changeTheme(dark?'obsidian':'moonstone');else this.app.setTheme?.(dark?'obsidian':'moonstone');return;}case 'copy-path':if(!r)return this.notify('请先打开一篇 Markdown 文档');try{await navigator.clipboard.writeText(r.path);this.notify('已复制路径');}catch(e){this.notify('当前环境不支持剪贴板：'+e.message);}break;case 'copy-link':if(!r)return this.notify('请先打开一篇 Markdown 文档');try{await navigator.clipboard.writeText('[['+r.path.replace(/\.md$/,'')+']]');this.notify('已复制内链');}catch(e){this.notify('当前环境不支持剪贴板：'+e.message);}break;case 'fold':case 'unfold':{const ok=this.app.commands.executeCommandById(id==='fold'?'editor:fold-all':'editor:unfold-all');if(!ok)this.notify('当前视图不支持'+(id==='fold'?'折叠':'展开')+'，请先打开一篇 Markdown 文档');return ok;}case 'clean-properties':if(r){const fields={};for(const [k,v]of Object.entries(r.fm))if(v===''||v===null||(Array.isArray(v)&&!v.length))fields[k]=null;return this.core.patch(r.path,fields);}break;case 'settings':return this.openSettings();case 'report':return this.openReport();case 'action':return this.openAction();case 'wide':this.settings.wideEditor=!this.settings.wideEditor;return this.saveSettings();default:this.notify('请从面板选择具体操作');}}
+ async runAction(id){const r=this.core.current();switch(id){case 'complete':if(!r||!['Task','Project','Info'].includes(r.type))throw Error('请打开任务、项目或信息笔记');return this.core.complete(r.path);case 'theme':return this.toggleTheme();case 'copy-path':if(!r)return this.notify('请先打开一篇 Markdown 文档');try{await navigator.clipboard.writeText(r.path);this.notify('已复制路径');}catch(e){this.notify('当前环境不支持剪贴板：'+e.message);}break;case 'copy-link':if(!r)return this.notify('请先打开一篇 Markdown 文档');try{await navigator.clipboard.writeText('[['+r.path.replace(/\.md$/,'')+']]');this.notify('已复制内链');}catch(e){this.notify('当前环境不支持剪贴板：'+e.message);}break;case 'fold':case 'unfold':{const ok=this.app.commands.executeCommandById(id==='fold'?'editor:fold-all':'editor:unfold-all');if(!ok)this.notify('当前视图不支持'+(id==='fold'?'折叠':'展开')+'，请先打开一篇 Markdown 文档');return ok;}case 'clean-properties':if(r){const fields={};for(const [k,v]of Object.entries(r.fm))if(v===''||v===null||(Array.isArray(v)&&!v.length))fields[k]=null;return this.core.patch(r.path,fields);}break;case 'settings':return this.openSettings();case 'report':return this.openReport();case 'action':return this.openAction();case 'wide':this.settings.wideEditor=!this.settings.wideEditor;return this.saveSettings();default:this.notify('请从面板选择具体操作');}}
+ /**
+  * 明暗切换：优先切 Obsidian 本体主题；部分移动端把 changeTheme/setTheme 拿掉了，
+  * 这时退回插件自己的明暗覆盖，至少 OpenFlow 的界面会真的变。
+  */
+ async toggleTheme(){
+  const dark=document.body.classList.contains('theme-dark');
+  const next=dark?'obsidian':'moonstone';
+  let called=false;
+  try{if(typeof this.app.changeTheme==='function'){this.app.changeTheme(next);called=true;}}catch(_){called=false;}
+  if(!called){try{if(typeof this.app.setTheme==='function'){this.app.setTheme(next);called=true;}}catch(_){called=false;}}
+  // 内部换主题接口各版本行为不一致（有的移动端根本没有、有的调了不动），
+  // 等一拍看 body 上的主题类到底变没变，没变就自己接管。
+  for(let i=0;i<4&&called&&document.body.classList.contains('theme-dark')===dark;i++)await new Promise(r=>setTimeout(r,60));
+  if(called&&document.body.classList.contains('theme-dark')!==dark){
+   this.settings.colorScheme='auto';
+   await this.saveSettings();
+   this.refreshViews();
+   window.setTimeout(()=>{this.applyTheme();this.refreshViews();},120);
+   return;
+  }
+  this.settings.colorScheme=dark?'light':'dark';
+  await this.saveSettings();
+  this.refreshViews();
+  this.notify((this.settings.colorScheme==='dark'?'OpenFlow 已切到深色':'OpenFlow 已切到浅色')+'（Obsidian 本体主题请在「设置 → 外观」里换）');
+ }
  onunload(){try{if(this.river)this.river.onunload();}catch(e){}if(this.refreshTimeout)clearTimeout(this.refreshTimeout);if(this.wordSaveTimer)clearTimeout(this.wordSaveTimer);document.body.style.removeProperty('--flow-accent');document.body.classList.remove('flow-wide-editor');}
 }
 class ReminderModal extends Modal{constructor(p,r){super(p.app);this.p=p;this.r=r;}onOpen(){this.contentEl.createEl('h3',{text:'排期提醒'});this.contentEl.createEl('p',{text:this.r.name});for(const [name,ms]of [['10 分钟',600000],['1 小时',3600000],['次日 09:00',0]])new Setting(this.contentEl).setName('推迟 '+name).addButton(b=>b.setButtonText('推迟').onClick(()=>this.p.guard(async()=>{let d=new Date(Date.now()+ms);if(!ms){d.setDate(d.getDate()+1);d.setHours(9,0,0,0);}const cfg=this.p.data.reminders[this.r.path]||{basis:this.r.fm['计划开始']?'计划开始':'计划结束',advanceDays:0};cfg.snoozeUntil=M.localStamp(d);this.p.data.reminders[this.r.path]=cfg;await this.p.core.patch(this.r.path,{[cfg.basis]:cfg.snoozeUntil});await this.p.saveData();this.close();})));}onClose(){this.contentEl.empty();}}
