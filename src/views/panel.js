@@ -473,28 +473,20 @@ function actionDock(ctx) {
 // 速记 capture
 // ---------------------------------------------------------------------------
 function monthGrid(date, opts = {}) {
-  // 6 行 × 7 天（周一开始）；紧凑模式只保留所选日期所在周和上一周（is-off-window 由 CSS 隐藏）
+  // 整月 6 行 × 7 天（周一开始）。以前只渲染「选中周 + 上一周」，其余挂 is-off-window 让 CSS
+  // 隐藏，手机上等于日历只剩两行、一眼看不全整月；现在整月铺开，只把邻月的日子淡化。
   const { hasNote = () => false, onOpenWeek = null, onOpenDay = null } = opts;
   const first = new Date(date.getFullYear(), date.getMonth(), 1);
   const start = new Date(first);
   start.setDate(first.getDate() - ((first.getDay() + 6) % 7));
-  const selectedWeek = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  selectedWeek.setDate(date.getDate() - ((date.getDay() + 6) % 7));
-  const prevWeek = new Date(selectedWeek);
-  prevWeek.setDate(selectedWeek.getDate() - 7);
-  // 按「日期」比较，不能用 getTime()：selectedWeek 带当前时分秒，weekStart 是零点，
-  // 直接比时间戳会永远不相等 → 本周被判成 is-off-window 被 CSS 隐藏（今天不可见）。
-  const selectedWeekKey = dayKey(selectedWeek);
-  const prevWeekKey = dayKey(prevWeek);
+  const todayKey = dayKey(new Date());
   const cells = [];
   for (let w = 0; w < 6; w++) {
     const weekStart = new Date(start);
     weekStart.setDate(start.getDate() + w * 7);
-    const weekKey = dayKey(weekStart);
-    const offWindow = weekKey !== selectedWeekKey && weekKey !== prevWeekKey;
     const weekNo = isoWeek(weekStart);
     cells.push(h('button', {
-      class: ['flow-quick-capture-calendar-week-number', offWindow ? 'is-off-window' : ''], type: 'button', text: String(weekNo),
+      class: 'flow-quick-capture-calendar-week-number', type: 'button', text: String(weekNo),
       'aria-label': `打开第 ${weekNo} 周的周笔记`,
       onClick: () => onOpenWeek && onOpenWeek(weekStart),
     }));
@@ -505,8 +497,7 @@ function monthGrid(date, opts = {}) {
       const cls = ['flow-quick-capture-calendar-day'];
       const key = dayKey(day);
       if (outside) cls.push('is-outside-month');
-      if (key === dayKey(new Date())) cls.push('is-today');
-      if (offWindow) cls.push('is-off-window');
+      if (key === todayKey) cls.push('is-today');
       if (hasNote(key)) cls.push('has-note');
       cells.push(h('button', {
         class: cls.join(' '), type: 'button', 'aria-label': `打开 ${key} 日笔记`,
@@ -699,7 +690,7 @@ function capturePanel(ctx) {
 
   const main = h('div', { class: 'flow-quick-capture-main' }, side,
     h('div', { class: 'flow-quick-capture-col-main' }, composer, list));
-  const view = h('div', { class: 'flow-unified-panel-surface flow-quick-capture-view is-calendar-compact' },
+  const view = h('div', { class: 'flow-unified-panel-surface flow-quick-capture-view' },
     frozen, h('div', { class: 'flow-quick-capture-scroll' }, main));
   return view;
 }

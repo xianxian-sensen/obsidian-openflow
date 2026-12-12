@@ -33,3 +33,11 @@
 .flow-convert-type-desc{color:var(--flow-muted,#a1a1a8);font-size:10px;line-height:1.4}
 .modal.flow-convert-dialog .modal-button-container{margin-top:14px}
 @media (max-width:360px){.flow-convert-type-desc{display:none}}
+
+/* 整月网格（6 行 × 7 天）：手机上行高收到 26px，整月也能一屏看全 */
+body.is-mobile .flow-quick-capture-view .flow-quick-capture-calendar-day,
+body.is-mobile .flow-quick-capture-view .flow-quick-capture-calendar-week-number{font-size:12px!important;min-height:26px!important}
+body.is-mobile .flow-quick-capture-view .flow-quick-capture-calendar-corner,
+body.is-mobile .flow-quick-capture-view .flow-quick-capture-calendar-weekday{padding:2px 0!important}
+/* 邻月的日子淡一点，视线留在本月的格子上 */
+.flow-quick-capture-calendar-day.is-outside-month{opacity:.55}
