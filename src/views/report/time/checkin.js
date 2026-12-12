@@ -8,9 +8,10 @@ function render(ctx) {
   const allChecks = u.checksIn(ctx, null);
   const win = u.rangeWindow(ctx, allChecks, entry => entry.day);
   const habits = (ctx.app && ctx.app.habits ? ctx.app.habits : []).filter(hb => !hb.archived);
-  const habitIds = new Set(habits.map(hb => hb.id));
-  const checks = allChecks.filter(c => habitIds.has(c.id) && c.day >= win.start && c.day <= win.end);
-  const total = habits.length * win.span;
+  const habitIds = new Map(habits.map(hb => [hb.id,hb]));
+  const checks = allChecks.filter(c => habitIds.has(c.id) && u.inWindow(c.day,win) && u.habitEligible(habitIds.get(c.id),c.day));
+  let total=0;
+  for(let d=new Date(win.start);d<=win.end;d=u.addDays(d,1))total+=habits.filter(h=>u.habitEligible(h,d)).length;
   const rate = u.pct(checks.length, total);
   const byDay = new Map();
   for (const c of checks) {
@@ -18,7 +19,7 @@ function render(ctx) {
     set.add(c.id);
     byDay.set(c.date, set);
   }
-  const fullDays = [...byDay.entries()].filter(([, set]) => habits.length && set.size >= habits.length).length;
+  const fullDays = [...byDay.entries()].filter(([key,set]) => {const eligible=habits.filter(h=>u.habitEligible(h,u.parseDay(key)));return eligible.length && eligible.every(h=>set.has(h.id));}).length;
   const daysWithCheckin = byDay.size;
   const current = habits.length ? Math.max(...habits.map(hb => u.habitCurrentStreak(ctx, hb.id))) : 0;
   const longest = habits.length ? Math.max(...habits.map(hb => u.habitLongestStreak(u.habitChecks(ctx, hb.id)))) : 0;

@@ -51,7 +51,7 @@
       },
       {
        "id": "complete-flow-object",
-       "label": "完成任务",
+       "label": "更改任务状态",
        "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"9\"></circle><path d=\"m8 12 2.5 2.5L16 9\"></path></svg>"
       },
       {
@@ -256,7 +256,7 @@
       },
       {
        "id": "complete-flow-object",
-       "label": "完成任务",
+       "label": "更改任务状态",
        "icon": "<svg aria-hidden=\"true\" class=\"svg-icon flow-static-icon\" fill=\"none\" focusable=\"false\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"9\"></circle><path d=\"m8 12 2.5 2.5L16 9\"></path></svg>"
       },
       {

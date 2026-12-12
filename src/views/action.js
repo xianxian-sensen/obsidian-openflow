@@ -27,26 +27,19 @@ const AGENDA_ICONS = {
 const STATUS_LABEL = { Doing: 'Doing', Todo: 'Todo', Waiting: 'Waiting', Done: 'Done', Cancel: 'Cancel', Paused: 'Paused' };
 
 /* 任务/项目状态归一：2.0 小写状态优先，1.0 的显示状态兜底。 */
-const STATUS_MAP = { Todo: 'todo', inbox: 'inbox', Inbox: 'inbox', todo: 'todo', Doing: 'doing', doing: 'doing', Done: 'done', done: 'done', Archived: 'done', Cancel: 'abandon', Cancelled: 'abandon', abandon: 'abandon', Waiting: 'todo', Deferred: 'todo', Active: 'doing', 'On Hold': 'todo', Completed: 'done' };
-function recordStatus(r) {
-  if (!r) return 'todo';
-  const canonical = String(r.canonicalStatus || '').toLowerCase();
-  if (canonical) return canonical;
-  const raw = String(r.status || r.fm?.Status || '').trim();
-  return STATUS_MAP[raw] || STATUS_MAP[raw.toLowerCase()] || 'todo';
-}
+const recordStatus = vm.recordStatus;
 const TASK_FILTERS = [['all', '全部'], ['inbox', '收集箱'], ['todo', '待办'], ['doing', '进行中'], ['done', '已完成'], ['abandon', '已放弃']];
 const PROJECT_FILTERS = [['all', '全部'], ['todo', '待开始'], ['doing', '进行中'], ['done', '已完成'], ['abandon', '已放弃']];
 
 /** 状态筛选条：横向可滑的一排 chip，带当前状态的数量。 */
 function statusFilter(ctx, { isProject, counts, active }) {
   const state = ctx.state || (ctx.state = {});
-  const defs = isProject ? PROJECT_FILTERS : TASK_FILTERS;
+  const defs = [['open', '待行动'], ...(isProject ? PROJECT_FILTERS : TASK_FILTERS)];
   const total = Object.values(counts).reduce((n, v) => n + v, 0);
   return h('div', { class: 'flow-action-status-filter', role: 'tablist', 'aria-label': '按状态筛选' },
     defs.map(([key, label]) => {
-      const count = key === 'all' ? total : (counts[key] || 0);
-      if (key !== 'all' && count === 0) return null;
+      const count = key === 'all' ? total : key === 'open' ? total-(counts.done||0)-(counts.abandon||0) : (counts[key] || 0);
+      if (!['all','open'].includes(key) && count === 0) return null;
       return h('button', {
         class: ['flow-action-status-chip', key === active ? 'is-active' : ''], type: 'button', role: 'tab',
         'aria-selected': key === active ? 'true' : 'false', 'data-status': key,
@@ -60,11 +53,13 @@ function statusFilter(ctx, { isProject, counts, active }) {
 }
 
 function statusTag(r) {
-  const cls = ['flow-object-picker-row-right', 'is-tag', 'flow-action-tag'];
-  if (r.status === 'Doing') cls.push('is-doing');
-  if (r.status === 'Done') cls.push('is-done');
-  return h('span', { class: cls.join(' '), text: STATUS_LABEL[r.status] || 'Todo' });
+  const status=recordStatus(r);
+  const cls=['flow-object-picker-row-right','is-tag','flow-action-tag'];
+  if(status==='doing')cls.push('is-doing');
+  if(status==='done')cls.push('is-done');
+  return h('span',{class:cls.join(' '),text:({inbox:'收集箱',todo:'待办',doing:'进行中',done:'已完成',abandon:'已放弃'})[status] || status});
 }
+
 function dueInfo(r) {
   const due = vm.dueDate(r);
   if (!due) return null;
@@ -74,7 +69,7 @@ function dueInfo(r) {
   return { text: `剩 ${diff} 天`, late: false, title: `计划结束 ${due.getFullYear()}/${due.getMonth() + 1}/${due.getDate()}` };
 }
 function dueEl(r) {
-  const info = dueInfo(r);
+  const info = vm.isDone(r) ? null : dueInfo(r);
   if (!info) return h('span', { class: 'flow-action-plan' }, '');
   const short = info.text === '今天截止' ? '今' : info.late ? info.text.replace('逾期 ', '') : info.text.replace('剩 ', '');
   const quiet = !info.late && info.text !== '今天截止';
@@ -92,27 +87,28 @@ function miniButtons(ctx, r, isProject) {
     type: 'button',
     title: done ? '已完成' : '状态改为 Done，完成时间记为今天，并从今日行动移除',
     disabled: done ? true : undefined,
-    onClick: () => {
-      if (done) return;
-      const state = ctx.state || (ctx.state = {});
-      const flash = state.actionDoneFlash || (state.actionDoneFlash = {});
-      if (flash[r.path]) return;
-      flash[r.path] = true;
-      if (ctx.actions && ctx.actions.complete) {
-        try { Promise.resolve(ctx.actions.complete(r.path)).catch(() => {}); } catch (_) { /* ignore */ }
-      }
-      // A-03：先保留一行绿色删除线反馈，再收起（demo：完成动效后该行消失）
-      setTimeout(() => { delete flash[r.path]; if (ctx.rerender) ctx.rerender(); }, 1600);
+    onClick: async () => {
+      if (done || complete.disabled) return;
+      complete.disabled = true;
+      try {
+        if (!ctx.actions?.complete) throw Error('当前无法完成任务');
+        await ctx.actions.complete(r.path);
+        ctx.rerender?.();
+      } catch (err) {
+        ctx.actions?.notify?.(err?.message || '完成失败');
+      } finally { complete.disabled = false; }
+
     },
   },
   h('span', { class: 'flow-action-mini-full', text: done ? '已完成' : '完成' }),
   h('span', { class: 'flow-action-mini-short', html: ACTION_ICONS.check }));
   const today = h('button', { class: 'flow-core-button-neutral flow-core-button-compact flow-action-mini flow-action-mini-secondary', type: 'button', title: '把计划结束设成今天', onClick: () => {
     const today0 = new Date();
-    const start = vm.planStart(r) || today0;
+    const planned = vm.planStart(r);
+    const start = planned && vm.daysBetween(today0, planned) <= 0 ? planned : today0;
     if (ctx.actions && ctx.actions.schedule) ctx.actions.schedule(r.path, vm.dayKey(start), vm.dayKey(today0));
   } }, h('span', { class: 'flow-action-mini-full', text: '今天' }), h('span', { class: 'flow-action-mini-short', text: '今' }));
-  return h('div', { class: 'flow-action-trow-acts' }, complete, today);
+  return h('div', { class: 'flow-action-trow-acts' }, complete, done ? null : today);
 }
 
 function row(ctx, r, { isProject } = {}) {
@@ -161,78 +157,35 @@ const isTierCollapsed = (ctx, label) => {
 
 function checklist(ctx, records, { isProject, limit = 5, emptyText = '' } = {}) {
   const state = ctx.state || (ctx.state = {});
-  const expandedMap = state.actionExpanded || (state.actionExpanded = {});
-  const today = new Date();
-  const overdue = records.filter(r => vm.isOverdue(r, today)).sort((a, b) => vm.overdueDays(b, today) - vm.overdueDays(a, today));
-  // A-01：demo 只有三段 —— 已逾期 / 有计划结束 / 有计划开始（不再有「未排期」）。
-  const ending = records.filter(r => {
-    if (vm.isOverdue(r, today)) return false;
-    const due = vm.dueDate(r);
-    if (!due) return false;
-    const diff = vm.daysBetween(today, due);
-    return diff >= 0 && diff <= 7;
-  }).sort((a, b) => (vm.dueDate(a) || 0) - (vm.dueDate(b) || 0));
-  const starting = records.filter(r => !overdue.includes(r) && !ending.includes(r))
-    .sort((a, b) => {
-      const sa = vm.planStart(a), sb = vm.planStart(b);
-      if (sa && sb) return sa - sb;
-      if (sa) return -1;
-      if (sb) return 1;
-      return String(a.name || '').localeCompare(String(b.name || ''), 'zh-Hans-CN');
-    });
+  const expanded = state.actionExpanded || (state.actionExpanded = {});
+  const today = new Date(ctx.now || Date.now());
+  const groups = new Map();
+  const classify = r => {
+    const status = recordStatus(r);
+    if (status === 'done') return '已完成';
+    if (status === 'abandon') return '已放弃';
+    if (vm.isOverdue(r, today)) return '已逾期' + (isProject ? '项目' : '任务');
+    const start = vm.planStart(r), end = vm.planEnd(r);
+    if (start && vm.daysBetween(today, start) > 0) return '待开始';
+    if (status === 'doing') return '进行中';
+    if (!start && !end) return '未排期';
+    return '待处理';
+  };
+  for (const r of records) { const label=classify(r); if (!groups.has(label)) groups.set(label, []); groups.get(label).push(r); }
   const wrap = h('div', { class: 'flow-action-checklist' });
-  if (overdue.length) {
-    const label = '已逾期' + (isProject ? '项目' : '任务');
-    wrap.appendChild(tier(ctx, label, overdue.length));
-    overdue.slice(0, 6).forEach(r => {
-      const el = row(ctx, r, { isProject });
-      if (isTierCollapsed(ctx, label)) el.style.display = 'none';
-      wrap.appendChild(el);
-    });
-    wrap.appendChild(h('div', { class: 'flow-action-group-footer' },
-      h('span', { class: 'flow-action-group-progress', text: `已显示 ${Math.min(6, overdue.length)} / ${overdue.length}` })));
+  for (const label of ['已逾期'+(isProject?'项目':'任务'), '进行中', '待处理', '待开始', '未排期', '已完成', '已放弃']) {
+    const items = groups.get(label); if (!items?.length) continue;
+    items.sort((a,b) => (vm.dueDate(a) || vm.planStart(a) || Infinity) - (vm.dueDate(b) || vm.planStart(b) || Infinity) || String(a.name).localeCompare(String(b.name),'zh-Hans-CN'));
+    wrap.appendChild(tier(ctx,label,items.length,{planHeadings:false}));
+    const shown = expanded[label] ? items.length : Math.min(limit,items.length);
+    for (const r of items.slice(0,shown)) { const el=row(ctx,r,{isProject}); if(isTierCollapsed(ctx,label))el.style.display='none'; wrap.appendChild(el); }
+    const footer=h('div',{class:'flow-action-group-footer'});
+    if(isTierCollapsed(ctx,label))footer.style.display='none';
+    footer.appendChild(h('span',{class:'flow-action-group-progress',text:`已显示 ${shown} / ${items.length}`}));
+    if(items.length>limit) footer.appendChild(h('button',{class:'flow-core-button-neutral flow-action-checklist-more',type:'button',text:expanded[label]?'收起':`显示剩余 ${items.length-shown} 项`,onClick:()=>{expanded[label]=!expanded[label];ctx.rerender?.();}}));
+    wrap.appendChild(footer);
   }
-  if (ending.length) {
-    const label = '有计划结束';
-    wrap.appendChild(tier(ctx, label, ending.length, { planHeadings: false }));
-    const showAll = expandedMap[label] === true;
-    const shown = showAll ? ending.length : Math.min(limit, ending.length);
-    ending.slice(0, shown).forEach(r => {
-      const el = row(ctx, r, { isProject });
-      if (isTierCollapsed(ctx, label)) el.style.display = 'none';
-      wrap.appendChild(el);
-    });
-    const more = ending.length - limit;
-    wrap.appendChild(h('div', { class: 'flow-action-group-footer' },
-      h('span', { class: 'flow-action-group-progress', text: `已显示 ${shown} / ${ending.length}` }),
-      more > 0 ? h('button', {
-        class: 'flow-core-button-neutral flow-action-checklist-more', type: 'button',
-        text: showAll ? '收起' : `显示剩余 ${more} 项`,
-        onClick: () => { expandedMap[label] = !showAll; if (ctx.rerender) ctx.rerender(); },
-      }) : null));
-  }
-  if (starting.length) {
-    const label = '有计划开始';
-    wrap.appendChild(tier(ctx, label, starting.length, { planHeadings: false }));
-    const showAll = expandedMap[label] === true;
-    const shown = showAll ? starting.length : Math.min(limit, starting.length);
-    starting.slice(0, shown).forEach(r => {
-      const el = row(ctx, r, { isProject });
-      if (isTierCollapsed(ctx, label)) el.style.display = 'none';
-      wrap.appendChild(el);
-    });
-    const more = starting.length - limit;
-    wrap.appendChild(h('div', { class: 'flow-action-group-footer' },
-      h('span', { class: 'flow-action-group-progress', text: `已显示 ${shown} / ${starting.length}` }),
-      more > 0 ? h('button', {
-        class: 'flow-core-button-neutral flow-action-checklist-more', type: 'button',
-        text: showAll ? '收起' : `显示剩余 ${more} 项`,
-        onClick: () => { expandedMap[label] = !showAll; if (ctx.rerender) ctx.rerender(); },
-      }) : null));
-  }
-  if (!overdue.length && !ending.length && !starting.length) {
-    wrap.appendChild(h('div', { class: 'flow-action-empty', text: emptyText || (isProject ? '没有待办项目，清空了。' : '没有待办任务，清空了。') }));
-  }
+  if (!records.length) wrap.appendChild(h('div',{class:'flow-action-empty',text:emptyText || '没有待处理事项。'}));
   return wrap;
 }
 
@@ -291,24 +244,23 @@ function missedReminders(ctx) {
 function todayPane(ctx) {
   const state = ctx.state || (ctx.state = {});
   const isProject = state.actionList === 'project';
-  const flash = state.actionDoneFlash || {};
-  const allRecords = ctx.records.filter(r => (isProject ? vm.isProject(r) : vm.isTask(r)));
+    const allRecords = ctx.records.filter(r => (isProject ? vm.isProject(r) : vm.isTask(r)));
   const counts = {};
   for (const r of allRecords) { const st = recordStatus(r); counts[st] = (counts[st] || 0) + 1; }
-  const active = state.actionStatus || 'all';
-  const records = allRecords.filter(r => active === 'all' ? (!vm.isDone(r) || flash[r.path]) : recordStatus(r) === active);
+  const active = state.actionStatus || 'open';
+  const records = allRecords.filter(r => active === 'all' ? true : active === 'open' ? !vm.isDone(r) : recordStatus(r) === active);
   const filterBar = statusFilter(ctx, { isProject, counts, active });
-  const filterLabel = active === 'all' ? '' : (isProject ? PROJECT_FILTERS : TASK_FILTERS).find(([key]) => key === active)?.[1] || '';
+  const filterLabel = ['all','open'].includes(active) ? '' : (isProject ? PROJECT_FILTERS : TASK_FILTERS).find(([key]) => key === active)?.[1] || '';
   const habits = (ctx.app.habits || []).filter(x => !x.archived);
   const today = vm.dayKey(new Date());
   const doneHabits = habits.filter(x => (ctx.app.checks || {})[x.id + '|' + today] && (ctx.app.checks || {})[x.id + '|' + today].checked).length;
   const seg = h('div', { class: 'flow-action-seg flow-panel-tabs' },
-    h('button', { class: ['flow-action-seg-button', 'flow-panel-tab', isProject ? '' : 'is-active'], type: 'button', text: '任务清单', onClick: () => { state.actionList = 'task'; state.actionStatus = 'all'; if (ctx.rerender) ctx.rerender(); } }),
-    h('button', { class: ['flow-action-seg-button', 'flow-panel-tab', isProject ? 'is-active' : ''], type: 'button', text: '项目清单', onClick: () => { state.actionList = 'project'; state.actionStatus = 'all'; if (ctx.rerender) ctx.rerender(); } }));
+    h('button', { class: ['flow-action-seg-button', 'flow-panel-tab', isProject ? '' : 'is-active'], type: 'button', text: '任务清单', onClick: () => { state.actionList = 'task'; state.actionStatus = 'open'; if (ctx.rerender) ctx.rerender(); } }),
+    h('button', { class: ['flow-action-seg-button', 'flow-panel-tab', isProject ? 'is-active' : ''], type: 'button', text: '项目清单', onClick: () => { state.actionList = 'project'; state.actionStatus = 'open'; if (ctx.rerender) ctx.rerender(); } }));
   const toolbar = h('div', { class: 'flow-action-toolbar' },
     h('div', { class: 'flow-action-toolbar-start' }, seg,
       h('span', { class: 'flow-action-beta', text: '（Beta）' }),
-      h('button', { class: 'flow-core-help-button flow-action-list-help', type: 'button', 'aria-label': '清单说明', title: '按计划时间自动分组：逾期、有计划结束、有计划开始', html: ACTION_ICONS.help, onClick: () => ctx.actions && ctx.actions.notify && ctx.actions.notify('按计划时间自动分组：逾期 → 有计划结束 → 有计划开始；点分组标签可折叠。上方的状态条可以只看某一种状态。') })),
+      h('button', { class: 'flow-core-help-button flow-action-list-help', type: 'button', 'aria-label': '清单说明', title: '按状态与日期分组：逾期、进行中、待处理、待开始、未排期', html: ACTION_ICONS.help, onClick: () => ctx.actions && ctx.actions.notify && ctx.actions.notify('默认只看待行动事项；全部包含历史完成和放弃项。开始日期不当作截止日期，完成和放弃单独分组。点分组标签可折叠。') })),
     h('div', { class: 'flow-action-toolbar-end' },
       h('button', { class: 'flow-core-text-button flow-core-text-button-link flow-action-checkin-summary', type: 'button', text: `今日打卡 ${doneHabits} / ${habits.length}`, onClick: () => ctx.actions && ctx.actions.openView && ctx.actions.openView('panel', 'checkin') })));
   const body = h('div', { class: 'flow-action-pane-body' });

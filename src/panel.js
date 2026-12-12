@@ -136,6 +136,7 @@ function templateChoices(p, type) {
   return out;
 }
 function newObject(p, type = 'Task') {
+  if(type==='Task' && p.settings.vaultMode==='adapted') return p.openQuickTask();
   new FormModal(p, '新建' + (TYPES.find(t => t[0] === type)?.[1] || type), n => {
     const title = input(n, '标题'); title.required = true;
     const kind = select(n, '对象类型', TYPES, type);

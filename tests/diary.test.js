@@ -19,7 +19,7 @@ test('日记纯函数：追加/解析/删除 📖 日记 的条目，不动别�
  const base=D.template('2026-12-04','2026-12-04T21:00');
  const one=D.appendEntry(base,'今天有点累');
  assert.match(one,/#### 📖 日记\n\n- 今天有点累\n/);
- assert.match(one,/#### ✅ 待办/);
+ assert.doesNotMatch(one,/#### ✅ 待办/);
  const two=D.appendEntry(one,'第二行\n续写');
  assert.match(two,/- 今天有点累\n- 第二行\n  续写\n/);
  assert.deepEqual(D.parseEntries(two).map(e=>e.text),['今天有点累','第二行\n续写']);
@@ -36,11 +36,11 @@ test('适配模式：新建日记＝原知识库格式，不再是 FLOW 日笔�
  const text=await app.vault.read(file);
  assert.match(text,/FLO\.W: \[Note\]/);
  assert.match(text,/笔记类型: Diary/);
- assert.match(text,/日记: true/);
+ assert.doesNotMatch(text,/日记: true/);
  assert.match(text,/创建时间: 2025-07-05T/);
  assert.match(text,/#### 周六 六月十一/);
  assert.match(text,/#### 📖 日记/);
- assert.match(text,/#### ✅ 待办/);
+ assert.doesNotMatch(text,/#### ✅ 待办/);
  assert.match(text,/#### 🌊 河流/);
  assert.doesNotMatch(text,/快速捕捉|今日打卡/);
  assert.equal(p.core.index.get(file.path).diary,true);
@@ -82,7 +82,7 @@ test('适配模式：补记往日速记会建出那天原格式的日记',async(
  assert.match(text,/#### 周六 六月十一/);
 });
 
-test('迁移：旧日笔记的快速捕捉搬进日记，旧文件归档，旧日记补 日记: true',async()=>{
+test('迁移：旧日笔记的快速捕捉搬进日记，旧文件归档，旧日记不追加重复标记',async()=>{
  const {app,p}=await setup();
  await app.vault.createFolder('笔记');await app.vault.createFolder('笔记/Log');
  const old=await app.vault.create('笔记/Log/20261204 - 日笔记.md',[
@@ -96,7 +96,7 @@ test('迁移：旧日笔记的快速捕捉搬进日记，旧文件归档，旧�
  const result=await p.core.migrateDiaries();
  assert.equal(result.dailyNotes,1);
  assert.equal(result.entries,2);
- assert.equal(result.property,1);
+ assert.equal(result.property,0);
  const diary=await app.vault.read(app.vault.getAbstractFileByPath('日记/2026/12/2026-12-04.md'));
  assert.match(diary,/- 早上想到一个点子/);
  assert.match(diary,/- 晚上补一条/);
@@ -104,7 +104,7 @@ test('迁移：旧日笔记的快速捕捉搬进日记，旧文件归档，旧�
  assert.equal(app.vault.getAbstractFileByPath('笔记/Log/20261204 - 日笔记.md'),null);
  assert.ok(app.vault.getAbstractFileByPath('工具/归档/旧日笔记/20261204 - 日笔记.md'));
  const migrated=await app.vault.read(oldDiary);
- assert.match(migrated,/日记: true/);
+ assert.doesNotMatch(migrated,/日记: true/);
  assert.match(migrated,/- 旧日记里原来的想法/);
 });
 
@@ -115,3 +115,5 @@ test('适配模式：打卡只存数据，不往日记里写「今日打卡」�
  assert.equal(p.data.checks['h1|'+today()].checked,true);
  assert.equal(app.vault.getMarkdownFiles().length,0);
 });
+
+test("新日记模板不含待办，旧日记段落解析仍兼容",()=>{assert.doesNotMatch(D.DIARY_TEMPLATE,/✅ 待办/);assert.doesNotMatch(D.template("2026-12-12"),/✅ 待办/);});

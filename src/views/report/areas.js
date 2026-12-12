@@ -97,7 +97,7 @@ function areaStats(ctx) {
   const since = shared.rangeStart(CHART_LINK_DAYS, now).getTime();
   return areas.map(a => {
     const base = String(a.path || '').replace(/\.md$/, '');
-    const linked = ctx.records.filter(r => r && r.type !== 'Area' && vm.linkTargets(r).includes(base));
+    const linked = ctx.records.filter(r => r && r.type !== 'Area' && vm.linksTo(r,base,ctx.records));
     const byType = { Note: 0, Task: 0, Project: 0, Info: 0 };
     const counts = new Map();
     let recent = 0;

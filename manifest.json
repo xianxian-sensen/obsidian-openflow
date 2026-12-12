@@ -1,10 +1,10 @@
 {
   "id": "openflow",
   "name": "OpenFlow",
-  "version": "1.1.6",
+  "version": "1.2.17",
   "minAppVersion": "1.9.0",
-  "description": "OpenFlow：按 FLO.W 可交互 demo 1:1 复刻的本地知识工作系统（报表/行动/面板三套视图，复用真机插件样式，无账号无云同步）",
-  "author": "线线",
+  "description": "A local-first knowledge work system inspired by the FLO.W interactive demo, with reports, actions, and panel views. No account or cloud sync required.",
+  "author": "Xianxian",
   "authorUrl": "",
   "isDesktopOnly": false
 }

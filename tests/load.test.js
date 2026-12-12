@@ -1007,7 +1007,7 @@ test('命令回调与 runAction 各分支可执行（complete/copy-path/copy-lin
   await plugin.runAction('fold');
   assert.deepEqual(app.__executedCommands, ['editor:fold-all']);
   await plugin.runAction('theme');
-  assert.ok(app.__theme, '主题切换应调用宿主 app.changeTheme');
+  assert.equal(app.__executedCommands.at(-1), 'theme:toggle-light-dark');
   await plugin.runAction('clean-properties');
   await plugin.runAction('wide');
   assert.equal(plugin.settings.wideEditor, true);
@@ -1219,8 +1219,8 @@ test('新版报表：任务页热力图 hover 出现 demo 同款提示浮层', a
   assert.equal(document.querySelector('.flow-core-help-popover'), null, '移出后浮层消失');
 });
 
-test('新版行动视图：清单分三段（已逾期 / 有计划结束 / 有计划开始）', async () => {
-  const { app, plugin } = await setup();
+test('新版行动视图：按实际排期分组，不把未排期冒充开始', async () => {
+  const { app, plugin } = await setup({settings:{autoRoute:false}});
   const mk = async (name, fm) => {
     const file = await app.vault.create('任务/' + name + '.md', '---\nFLO.W: ["Task"]\nStatus: "Todo"\n' + fm + '\n---\n\n#' + name + '\n');
     await plugin.core.refreshFile(file);
@@ -1232,8 +1232,8 @@ test('新版行动视图：清单分三段（已逾期 / 有计划结束 / 有�
   await env.flush();
   const text = leaf.view.contentEl.textContent;
   assert.ok(text.includes('已逾期'), '应有已逾期分组');
-  assert.ok(text.includes('有计划结束'), '应有计划结束分组');
-  assert.ok(text.includes('有计划开始'), '应有计划开始分组');
+  assert.ok(text.includes('待处理'), '应有待处理分组');
+  assert.ok(text.includes('未排期'), '无日期应进入未排期');
 });
 
 test('新版行动视图：任务清单能按状态筛选（2.0 小写状态也认）', async () => {
@@ -1268,7 +1268,7 @@ test('新版行动视图：任务清单能按状态筛选（2.0 小写状态也�
   projectTab.dispatchEvent(new env.window.MouseEvent('click', { bubbles: true }));
   await env.flush();
   const active = host.querySelector('.flow-action-status-chip.is-active');
-  assert.equal(active && active.textContent.trim().split(' ')[0], '全部', '切清单后筛选应回到全部');
+  assert.equal(active && active.textContent.trim().split(' ')[0], '待行动', '切清单后筛选应回到待行动');
 });
 
 test('回归：总览渲染不再覆盖 ctx.rerender，时间子页签点击可切换', async () => {
@@ -1311,7 +1311,7 @@ test('新版面板视图：6 个页签且可切换', async () => {
   leaf.view._uiState.tab = 'checkin';
   await leaf.view.render();
   await env.flush();
-  assert.ok(host.textContent.includes('打卡目标'), '打卡页应渲染打卡目标');
+  assert.ok(host.querySelector('.flow-checkin-empty'), '没有目标时应显示添加引导');
 });
 
 test('新版面板：动作「主题色」打开色板，选中后写入 settings.themeId', async () => {

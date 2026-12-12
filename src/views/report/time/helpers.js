@@ -381,9 +381,19 @@ function activityHourBuckets(ctx, win) {
   return out;
 }
 function focusSessions(ctx, win) {
-  return (ctx.app && ctx.app.focusSessions ? ctx.app.focusSessions : [])
-    .map(s => ({ ...s, date: new Date(s.start) }))
-    .filter(s => !Number.isNaN(s.date.getTime()) && (!win || inWindow(s.date, win)));
+  const merged=(ctx.app?.focusSessions || []).map(s=>({...s,source:'legacy'}));
+  for(const p of ctx.plugin?.river?.settings?.pomoLog || []){
+    if(!p || !Number.isFinite(Number(p.start)))continue;
+    if(merged.some(s=>Number(new Date(s.start))===Number(p.start) && Number(new Date(s.end))===Number(p.end)))continue;
+    merged.push({start:Number(p.start),end:Number(p.end),seconds:Math.max(0,Number(p.min)||0)*60,status:'completed',path:'',task:p.task||'',source:'river'});
+  }
+  return merged.map(s=>({...s,date:new Date(s.start)})).filter(s=>!Number.isNaN(s.date.getTime()) && (!win || inWindow(s.date,win)));
+}
+function habitEligible(habit, day) {
+  if(!habit?.created)return true;
+  const value=habit.created;
+  const created=typeof value==='number'?new Date(value):new Date(String(value).length===10?String(value)+'T00:00:00':value);
+  return Number.isNaN(created.getTime()) || startOfDay(day)>=startOfDay(created);
 }
 function checksIn(ctx, win) {
   const checks = ctx.app && ctx.app.checks ? ctx.app.checks : {};
@@ -601,7 +611,7 @@ module.exports = {
   bigValue, deltaBlock, tickBar, tickRuler, ratioBlock, metricCard, sectionCard,
   curveMini, cellsMini, gauge, hourDial, rankRows, iconNav,
   wordEntries, activityEntries, activityDayMap, activityHourBuckets, focusSessions, checksIn,
-  habitChecks, habitCurrentStreak, habitLongestStreak, habitLastCheck, earliestDate, vaultStart,
+  habitEligible, habitChecks, habitCurrentStreak, habitLongestStreak, habitLastCheck, earliestDate, vaultStart,
   TYPE_LABELS, recordTypeCounts, activityTypeShares,
   calendarGrid, weekdaysHeader, monthNav, signedBarsChart, niceStep,
 };

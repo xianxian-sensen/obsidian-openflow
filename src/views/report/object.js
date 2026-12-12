@@ -189,7 +189,7 @@ function growthSeries(countMap, bounds, spec, now) {
     const monthStart = (y, m) => new Date(y, m, 1);
     let cursor = bounds.start;
     // preset 的 180/365 会跳过不完整的首月；「全部」则保留最早记录所在的月
-    if (days !== 0 && cursor.getDate() !== 1) cursor = monthStart(cursor.getFullYear(), cursor.getMonth() + 1);
+    // Keep the first partial month in the selected range.
     const list = [];
     for (let d = cursor; d <= bounds.end; d = monthStart(d.getFullYear(), d.getMonth() + 1)) {
       const next = monthStart(d.getFullYear(), d.getMonth() + 1);
@@ -282,7 +282,7 @@ const pointLabel = (d, now) => (d.getFullYear() !== now.getFullYear() ? `${d.get
 function progressCard(ctx, cfg, records, bounds, days, now) {
   const created = records.filter(r => inBounds(r.created, bounds));
   const completed = records.filter(r => {
-    if (!vm.isDone(r)) return false;
+    if (vm.recordStatus(r) !== 'done') return false;
     const d = vm.doneDate(r);
     return d && inBounds(d, bounds);
   });
@@ -299,7 +299,7 @@ function progressCard(ctx, cfg, records, bounds, days, now) {
     for (const r of records) {
       const cd = toDate(r.created);
       if (cd && cd <= limit && startOfDay(cd) >= bounds.start) c++;
-      if (vm.isDone(r)) {
+      if (vm.recordStatus(r) === 'done') {
         const dd = vm.doneDate(r);
         if (dd && dd <= limit && startOfDay(dd) >= bounds.start) k++;
       }
@@ -311,7 +311,7 @@ function progressCard(ctx, cfg, records, bounds, days, now) {
     values: doneCum,
     reference: createdCum,
     labels: samples.map(d => pointLabel(d, now)),
-    ends: { start: pointLabel(bounds.start, now), end: '今天' },
+    ends: { start: pointLabel(bounds.start, now), end: pointLabel(bounds.end, now) },
     grow: true,
     hoverable: true,
   });
@@ -528,10 +528,10 @@ function clippingLinksCard(ctx, cfg, records, bounds, spec, now) {
 function openStatus(ctx, cfg, row) {
   const act = ctx.actions || {};
   const title = `${cfg.noun} · ${row.label} 视图`;
-  const body = `查看当前处于「${row.label}」阶段的${cfg.noun}清单（全库共 ${fmtNum(row.count)} ${cfg.unit}）。`;
+  const body = `查看当前处于「${row.label}」阶段的${cfg.noun}清单（所选范围共 ${fmtNum(row.count)} ${cfg.unit}）。`;
   if (act.openBase) {
     const baseType = { tasks: 'Task', projects: 'Project', notes: 'Note', clippings: 'Info' }[cfg.kind] || 'Task';
-    Promise.resolve(act.openBase(baseType, row.label)).catch(() => {});
+    Promise.resolve(act.openBase(baseType, ({收集箱:'inbox',待办:'todo',进行中:'doing',已完成:'done',已放弃:'abandon'})[row.label] || row.label)).catch(() => {});
     return;
   }
   if (act.help) act.help(title, body);
@@ -541,8 +541,8 @@ function openStatus(ctx, cfg, row) {
 function statusRows(cfg, records) {
   const counts = new Map();
   for (const r of records) {
-    const raw = r.status || 'Todo';
-    const label = cfg.statusMap[raw] || raw;
+    const raw = ['Task','Project'].includes(r.type) ? ({inbox:'收集箱',todo:'待办',doing:'进行中',done:'已完成',abandon:'已放弃'}[vm.recordStatus(r)] || vm.recordStatus(r)) : r.status || 'Todo';
+    const label = (cfg.statusMap || {})[raw] || raw;
     counts.set(label, (counts.get(label) || 0) + 1);
   }
   const order = cfg.statusOrder || [];
@@ -614,7 +614,7 @@ function render(root, ctx, opts = {}) {
     growthCard(ctx, cfg, countMap, bounds, spec, now),
     h('div', { class: 'flow-dash-slot' }, side)));
 
-  if (cfg.statusTitle) page.appendChild(vizStack(ctx, cfg, records));
+  if (cfg.statusTitle) page.appendChild(vizStack(ctx, cfg, records.filter(r => inBounds(r.created, bounds))));
 
   // 年度热力图（年份导航放在 state 里，GL-03）
   const currentYear = now.getFullYear();

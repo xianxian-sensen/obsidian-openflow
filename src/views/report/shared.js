@@ -25,7 +25,7 @@ const parseKey = key => {
   if (!m) return null;
   const x = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
   x.setHours(0, 0, 0, 0);
-  return Number.isNaN(x.getTime()) ? null : x;
+  return Number.isNaN(x.getTime()) || x.getFullYear() !== Number(m[1]) || x.getMonth() !== Number(m[2])-1 || x.getDate() !== Number(m[3]) ? null : x;
 };
 const todayKey = (now = new Date()) => keyOf(startOfDay(now));
 

@@ -5,7 +5,7 @@ const TASK_STATUSES=['inbox','todo','doing','done','abandon'];
 const PROJECT_STATUSES=['todo','doing','done','abandon'];
 const PRIORITIES=['Urgent','High','Normal','Low'];
 const STATUS_LABELS={inbox:'收集箱',todo:'待办',doing:'进行中',done:'已完成',abandon:'已放弃'};
-const LEGACY_TO_NEW={Status:'status',创建时间:'created',计划开始:'start_date',计划结束:'due_date',完成时间:'completed_date',优先级:'priority',关联项目:'project'};
+const LEGACY_TO_NEW={Status:'status',创建时间:'created',计划开始:'start_date',计划结束:'due_date',完成时间:'completed_date',优先级:'priority',关联项目:'project',关联领域:'area'};
 // 旧写法（含 1.0 的 Doing/Todo/Waiting/Cancel 与上一版的 Inbox/Deferred/Active）统一收口到新状态。
 const STATUS_ALIASES={
  inbox:'inbox',todo:'todo',doing:'doing',done:'done',abandon:'abandon',
@@ -34,7 +34,7 @@ function normalizeStatus(type,value){
 }
 function statusFor(type,status){return normalizeStatus(type,status);}
 function date(value){if(!value)return '';const s=String(value);if(!M.isDayKey(s.slice(0,10))||!(s.length===10||/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/.test(s)))throw Error('日期无效');return s;}
-function canonicalFields(type,fields){const out={};for(const [key,value]of Object.entries(fields)){let k=LEGACY_TO_NEW[key]||key;if(type==='Project'&&k==='due_date')k='target_date';let v=value;if(k==='status')v=normalizeStatus(type,v);if(k==='project'){if(Array.isArray(v)){if(v.length>1)throw Error('一个任务只能有一个所属项目');v=v[0]||null;}}if(k==='FLO.W'||k==='关联领域'||k==='area')continue;out[k]=v;}return out;}
+function canonicalFields(type,fields){const out={};for(const [key,value]of Object.entries(fields)){let k=LEGACY_TO_NEW[key]||key;if(type==='Project'&&k==='due_date')k='target_date';let v=value;if(k==='status')v=normalizeStatus(type,v);if(k==='project'){if(Array.isArray(v)){if(v.length>1)throw Error('一个任务只能有一个所属项目');v=v[0]||null;}}if(k==='FLO.W')continue;out[k]=v;}return out;}
 function validate(type,fields){if(fields.status&&!states(type).includes(fields.status))throw Error('状态不适用于此对象');if(fields.priority&&!PRIORITIES.includes(fields.priority))throw Error('优先级无效');for(const k of ['created','start_date','due_date','target_date','completed_date'])if(fields[k])date(fields[k]);const end=fields.due_date||fields.target_date;if(fields.start_date&&end&&new Date(fields.start_date)>new Date(end))throw Error('结束日期不能早于开始日期');if(fields.project&&typeof fields.project!=='string')throw Error('所属项目必须是单个内链');}
 function create(type,title,fields={},body=''){
  const fm={type:type.toLowerCase(),status:defaultStatus(type),created:M.dayKey(),start_date:null,...(type==='Task'?{due_date:null,project:null}:{target_date:null,related_projects:[]}),completed_date:null,priority:'Normal',area:null,...canonicalFields(type,fields)};
@@ -46,7 +46,7 @@ function create(type,title,fields={},body=''){
 function viewFields(fm){const type=kind(fm);if(!type)return fm;
  const status=normalizeStatus(type,fm.status);
  const map=type==='Project'?{todo:'Todo',doing:'Doing',done:'Done',abandon:'Cancel'}:{inbox:'Todo',todo:'Todo',doing:'Doing',done:'Done',abandon:'Cancel'};
- return {...fm,'FLO.W':[type],Status:map[status]||status,'创建时间':fm.created,'计划开始':fm.start_date,'计划结束':fm.due_date||fm.target_date,'完成时间':fm.completed_date,'优先级':fm.priority,'关联项目':fm.project?[fm.project]:[]};}
+ return {...fm,'FLO.W':[type],Status:map[status]||status,'创建时间':fm.created,'计划开始':fm.start_date,'计划结束':fm.due_date||fm.target_date,'完成时间':fm.completed_date,'优先级':fm.priority,'关联领域':fm.area??fm['关联领域']??[],'关联项目':fm.project?[fm.project]:[]};}
 /** 迁移：把盘上旧状态写法换成新状态，返回需要写入的值（没变化时返回 null）。 */
 function migrateStatus(type,value){const next=normalizeStatus(type,value);if(!next||next===value)return null;return states(type).includes(next)?next:defaultStatus(type);}
 module.exports={TASK_STATUSES,PROJECT_STATUSES,PRIORITIES,STATUS_LABELS,STATUS_FOLDERS,kind,states,defaultStatus,normalizeStatus,statusFor,statusFolder,canonicalFields,validate,create,viewFields,date,migrateStatus};

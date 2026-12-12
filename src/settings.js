@@ -157,7 +157,7 @@ class SettingsUI {
     if(!adapted)btn(integration,'启用安全适配模式',p,async()=>{p.settings.vaultMode='adapted';p.settings.autoRoute=false;await this.save();this.render();});
     for(const [type,label]of [['Task','任务目录'],['Project','项目目录']]){const row=this.row(integration,label,'仅影响之后新建文件，不移动已有文件');const input=el(row,'input');input.value=p.settings.objectFolders?.[type]||require('./model').OBJECTS[type];input.setAttribute('aria-label',label);input.onchange=safe(p,async()=>{const model=require('./model');const folders={...p.settings.objectFolders,[type]:input.value};model.objectFolder(type,{objectFolders:folders});p.settings.objectFolders=folders;await this.save();});}
     const diary = this.section('日记', '原知识库格式：日记/年/月/日期.md，标题＝周+农历+节气，正文 📖 日记 / ✅ 待办 / 🌊 河流');
-    el(diary, 'p', adapted ? '速记直接追加到「📖 日记」；河流写「🌊 河流」；不再生成 FLOW 的「日笔记（快速捕捉 / 今日打卡）」。迁移只搬速记内容、只给旧日记补 日记: true，不改日记正文。' : '日记文件夹与日期格式同时用于河流；旧模式下的日笔记仍按原规则生成。', 'flow-setting-help');
+    el(diary, 'p', adapted ? '速记直接追加到「📖 日记」；河流写「🌊 河流」；不再生成 FLOW 的「日笔记（快速捕捉 / 今日打卡）」。迁移只搬速记内容、只给旧日记补 笔记类型: Diary，不改日记正文。' : '日记文件夹与日期格式同时用于河流；旧模式下的日笔记仍按原规则生成。', 'flow-setting-help');
     const diaryFolderRow = this.row(diary, '日记文件夹', '库内相对路径，默认 日记；河流也写这里');
     const diaryFolderInput = el(diaryFolderRow, 'input');
     diaryFolderInput.value = p.settings.diaryFolder || '日记';
@@ -181,8 +181,8 @@ class SettingsUI {
       await this.save();
     });
     btn(diary, '打开今天日记', p, async () => { const file = await p.core.periodic('day'); if (file) await p.app.workspace.openLinkText(file.path, '', false); });
-    btn(diary, '迁移旧日笔记到日记', p, async () => { const r = await p.core.migrateDiaries(); p.notify(`迁移完成：旧日笔记 ${r.dailyNotes} 篇、速记 ${r.entries} 条、补 日记: true ${r.property} 篇`); this.render(); });
-    btn(diary, '只给旧日记补 日记: true', p, async () => { const n = await p.core.migrateDiaryFlag(); p.notify('已补 ' + n + ' 篇日记的 日记: true'); this.render(); });
+    btn(diary, '迁移旧日笔记到日记', p, async () => { const r = await p.core.migrateDiaries(); p.notify(`迁移完成：旧日笔记 ${r.dailyNotes} 篇、速记 ${r.entries} 条、补 笔记类型: Diary ${r.property} 篇`); this.render(); });
+    btn(diary, '只给旧日记补 笔记类型: Diary', p, async () => { const n = await p.core.migrateDiaryFlag(); p.notify('已补 ' + n + ' 篇日记的 笔记类型: Diary'); this.render(); });
 
     const defaults = this.section('默认设置', '启动入口、新建对象与日笔记');
     this.field(defaults, '启动时打开面板', 'startupPanel', 'checkbox');

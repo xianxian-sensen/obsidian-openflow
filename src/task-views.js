@@ -76,7 +76,7 @@ function projectCalendar() {
 const TASK_TEMPLATE = `---
 type: task
 status: inbox
-created: {{date}}
+created: "{{date}}"
 start_date:
 due_date:
 completed_date:
@@ -95,7 +95,7 @@ area:
 const PROJECT_TEMPLATE = `---
 type: project
 status: todo
-created: {{date}}
+created: "{{date}}"
 start_date:
 target_date:
 completed_date:

@@ -1,7 +1,7 @@
 'use strict';
 const OBJECTS={Note:'笔记',Task:'任务',Project:'项目',Area:'领域',Info:'信息'};
 const NOTE_TYPES=['Log','Ask','Exp','How','Idea','Ref','Diary'];
-const DEFAULT_SETTINGS={accent:'#86c5a8',vaultMode:'adapted',objectFolders:{Task:'任务',Project:'项目',Area:'领域'},dashboardsFolder:'仪表盘',templatesFolder:'模板',autoRoute:false,inlineTasksEnabled:false,dailyFolder:'笔记/Log',diaryFolder:'日记',diaryFormat:'YYYY/MM/YYYY-MM-DD',captureDays:365,focusMinutes:25,writeHabits:true,titlePrefix:true,recentLimit:50,wordExclude:['工具/'],birthday:'',lifeExpectancy:80,retirementAge:65,startupPanel:true,panelMode:'sidebar',themeId:'mint',colorScheme:'auto',taskHeadingVersion:0,initialized:false,remindersEnabled:true,routes:[],quickActions:['complete','theme','copy-path','unfold','fold','schedule','clean-properties','accent','copy-link']};
+const DEFAULT_SETTINGS={accent:'#86c5a8',vaultMode:'adapted',objectFolders:{Task:'任务',Project:'项目',Area:'领域'},dashboardsFolder:'仪表盘',templatesFolder:'模板',autoRoute:false,inlineTasksEnabled:false,dailyFolder:'笔记/Log',diaryFolder:'日记',diaryFormat:'YYYY/MM/YYYY-MM-DD',captureDays:365,focusMinutes:25,writeHabits:true,titlePrefix:true,recentLimit:50,wordExclude:['工具/'],birthday:'',lifeExpectancy:80,retirementAge:65,startupPanel:true,panelMode:'sidebar',themeId:'mint',taskHeadingVersion:0,initialized:false,remindersEnabled:true,routes:[],quickActions:['complete','theme','copy-path','unfold','fold','schedule','clean-properties','accent','copy-link']};
 const DEFAULT_DATA={captures:[],habits:[],checks:{},focusSessions:[],timer:null,favorites:[],favoriteGroups:['默认'],recent:[],drafts:[],goals:{},sprint:null,wordDaily:{},countdowns:[],activity:{},reminders:{},notified:{}};
 const pad=n=>String(n).padStart(2,'0');
 function isDayKey(s){if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const [y,m,d]=s.split('-').map(Number);const dt=new Date(y,m-1,d,12);return dt.getFullYear()===y&&dt.getMonth()===m-1&&dt.getDate()===d;}
@@ -12,7 +12,7 @@ function utcStamp(d){d=new Date(d);if(Number.isNaN(d.getTime()))return '';return
 function countWords(text=''){text=text.replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/,'');return (text.match(/[\u3400-\u9fff\uf900-\ufaff]/g)||[]).length+(text.replace(/[\u3400-\u9fff\uf900-\ufaff]/g,' ').match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu)||[]).length;}
 const one=v=>Array.isArray(v)?v[0]:v;
 const DIARY_PROP='日记';
-/** 日记的独立标记：`日记: true`；旧日记的 `笔记类型: Diary` 继续兼容。 */
+/** 日记统一使用 `笔记类型: Diary`；旧布尔标记只读兼容，不再生成。 */
 function isDiary(fm){if(!fm)return false;const flag=fm[DIARY_PROP];if(flag===true||flag===1||flag==='true'||flag==='1')return true;return one(fm['笔记类型'])==='Diary';}
 function defaultRoutes(){const r=[];for(const t of ['Task','Project','Info'])for(const [value,sub] of [['Doing',''],['Todo','待处理'],['Done','已完成'],['Waiting','等待中'],['Cancel','已取消']])r.push({type:t,field:'Status',value,folder:OBJECTS[t]+(sub?'/'+sub:'')});for(const value of NOTE_TYPES)r.push({type:'Note',field:'笔记类型',value,folder:value==='Diary'?'日记':'笔记/'+value});return r;}
 function routes(settings={}){return [...(settings.routes||[]),...defaultRoutes()].filter((r,i,a)=>a.findIndex(x=>x.type===r.type&&x.value===r.value)===i);}

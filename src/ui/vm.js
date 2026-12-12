@@ -18,22 +18,28 @@ const dateOf = v => {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
   if (!m) return null;
   const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-  return Number.isNaN(d.getTime()) ? null : d;
+  return Number.isNaN(d.getTime()) || d.getFullYear() !== Number(m[1]) || d.getMonth() !== Number(m[2])-1 || d.getDate() !== Number(m[3]) ? null : d;
 };
 const startOfDay = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
 const DAY = 86400000;
 const daysBetween = (a, b) => Math.round((startOfDay(b) - startOfDay(a)) / DAY);
 
-const isDone = r => ['Done', 'Cancel', 'Archived'].includes(r.status);
+const recordStatus = r => {
+  const raw = one(r.canonicalStatus || r.fm?.status || r.status || r.fm?.Status || 'todo');
+  const value = String(raw).trim().toLowerCase();
+  return ({completed:'done',archived:'done',cancel:'abandon',cancelled:'abandon',abandoned:'abandon',waiting:'todo',deferred:'todo',paused:'todo',active:'doing','on hold':'todo'})[value] || value;
+};
+// Historical callers use isDone for any closed item (completed OR abandoned).
+const isDone = r => ['done', 'abandon'].includes(recordStatus(r));
 const isTask = r => r.type === 'Task';
 const isProject = r => r.type === 'Project';
 const isNote = r => r.type === 'Note';
 const isInfo = r => r.type === 'Info';
 const isArea = r => r.type === 'Area';
-const planStart = r => dateOf(r.fm && r.fm['计划开始']);
-const planEnd = r => dateOf(r.fm && (r.fm['计划结束'] || r.fm['计划开始']));
-const dueDate = r => dateOf(r.fm && (r.fm['计划结束'] || r.fm['完成时间'])) || planEnd(r);
-const doneDate = r => dateOf(r.fm && r.fm['完成时间']);
+const planStart = r => dateOf(r.fm && (r.fm.start_date || r.fm['计划开始']));
+const planEnd = r => dateOf(r.fm && (r.fm.due_date || r.fm.target_date || r.fm['计划结束']));
+const dueDate = r => planEnd(r);
+const doneDate = r => dateOf(r.fm && (r.fm.completed_date || r.fm['完成时间']));
 const overdueDays = (r, today = new Date()) => {
   if (isDone(r)) return 0;
   const due = dueDate(r);
@@ -45,9 +51,10 @@ const isOverdue = (r, today = new Date()) => overdueDays(r, today) > 0;
 
 const progress = (records, today = new Date()) => {
   const total = records.length;
-  const done = records.filter(isDone).length;
+  const done = records.filter(r => recordStatus(r) === 'done').length;
+  const closed = records.filter(isDone).length;
   const overdue = records.filter(r => isOverdue(r, today)).length;
-  return { total, done, open: total - done, overdue, rate: total ? Math.round((done / total) * 100) : 0 };
+  return { total, done, open: total - closed, overdue, rate: total ? Math.round((done / total) * 100) : 0 };
 };
 
 const daySeq = (start, end) => {
@@ -127,7 +134,18 @@ const fmLinkTargets = r => {
   return out;
 };
 const linkTargets = r => [...(r.links || []), ...fmLinkTargets(r)].map(x => String(x).replace(/\.md$/, ''));
-const linksTo = (r, target) => linkTargets(r).some(l => l === target || l === target.replace(/\.md$/, ''));
+const linksTo = (r, target, records = []) => {
+  const strip = s => String(s || '').endsWith('.md') ? String(s).slice(0,-3) : String(s || '');
+  const normalized=strip(target);
+  return linkTargets(r).some(link => {
+    if(link===normalized)return true;
+    const parent=String(r.path||'').split('/').slice(0,-1).join('/');
+    if((parent?parent+'/':'')+link===normalized)return true;
+    if(link.includes('/'))return false;
+    const matches=records.filter(x=>strip(x.path).split('/').pop()===link);
+    return matches.length===1 && strip(matches[0].path)===normalized;
+  });
+};
 
 const areaOf = r => {
   const raw = r.fm && r.fm['关联领域'];
@@ -150,7 +168,7 @@ const TASK_DONE_STATUSES = ['Done', 'Cancel'];
 const statusLabel = s => ({ Todo: 'Todo', Doing: 'Doing', Done: 'Done', Waiting: 'Waiting', Cancel: 'Cancel', Paused: '暂停', Archived: '归档' }[s] || s || 'Todo');
 
 module.exports = {
-  one, dateOf, startOfDay, daysBetween, DAY, daySeq, dayKey, pad2,
+  recordStatus, one, dateOf, startOfDay, daysBetween, DAY, daySeq, dayKey, pad2,
   isDone, isTask, isProject, isNote, isInfo, isArea, isOverdue, overdueDays,
   planStart, planEnd, dueDate, doneDate, progress, fmtRelative,
   createdByDay, hourBuckets, topHours, wordTotal, streakOf, doneInRange, linksTo,

@@ -751,3 +751,32 @@
 .is-mobile .flow-unified-panel-slot.flow-river-view {
   padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
 }
+
+/* Sidebar-only compact composition; native FLOW tokens, no independent palette. */
+.flow-unified-panel-slot.flow-river-view{container-type:inline-size}
+.flow-unified-panel-slot.flow-river-view .river-datebar{flex-wrap:wrap;gap:6px 12px;margin-block:8px}
+.flow-unified-panel-slot.flow-river-view .river-quote{display:none}
+.flow-unified-panel-slot.flow-river-view .river-cur.is-idle{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;min-height:0;border-left-width:1px}
+.flow-unified-panel-slot.flow-river-view .river-cur.is-idle .river-timer{display:none}
+.flow-unified-panel-slot.flow-river-view .river-cur.is-idle .river-cur-bot{font-size:var(--flow-font-micro)}
+.flow-unified-panel-slot.flow-river-view .river-entry{display:flex;align-items:stretch;gap:8px;min-width:0}
+.flow-unified-panel-slot.flow-river-view .river-input{flex:1;min-width:0;width:100%;box-sizing:border-box;min-height:44px;height:44px;border:1px solid var(--flow-border)}
+.flow-unified-panel-slot.flow-river-view button.river-go,
+.flow-unified-panel-slot.flow-river-view button.river-pomo-start{min-height:44px;height:44px;background:var(--flow-accent);color:var(--flow-on-accent,var(--text-on-accent));border-radius:var(--flow-radius-sm);box-shadow:none}
+.flow-unified-panel-slot.flow-river-view button.river-go{flex:0 0 auto;padding-inline:16px}
+.flow-unified-panel-slot.flow-river-view .river-backdate-toggle{min-height:40px;font-size:var(--flow-font-small);color:var(--flow-muted);box-shadow:none}
+.flow-unified-panel-slot.flow-river-view .river-pomo{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 12px;min-height:0;padding:14px;border-top:1px solid var(--flow-border)}
+.flow-unified-panel-slot.flow-river-view .river-pomo:not(.is-break){border-top:1px solid var(--flow-border)}
+.flow-unified-panel-slot.flow-river-view .river-pomo-top{min-width:0;flex-wrap:wrap;justify-content:flex-start;grid-column:1;grid-row:1;align-self:center}
+.flow-unified-panel-slot.flow-river-view .river-pomo-ring{grid-column:2;grid-row:1;width:132px;height:132px;margin:0;max-width:100%}
+.flow-unified-panel-slot.flow-river-view .river-pomo-clock{font-size:var(--flow-font-display-sm);font-variant-numeric:tabular-nums}
+.flow-unified-panel-slot.flow-river-view .river-pomo-cap{font-size:var(--flow-font-micro)}
+.flow-unified-panel-slot.flow-river-view .river-pomo-btns{grid-column:1/-1;margin:0;min-height:0;gap:8px;flex-wrap:wrap}
+.flow-unified-panel-slot.flow-river-view .river-pomo-btns.is-placeholder{display:none}
+.flow-unified-panel-slot.flow-river-view .river-pomo-presets{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.flow-unified-panel-slot.flow-river-view button.river-pomo-chip{flex:1 1 54px;min-width:0;min-height:44px;height:44px;padding:6px 8px;font-size:var(--flow-font-small);font-weight:500;background:var(--flow-fill);box-shadow:none}
+.flow-unified-panel-slot.flow-river-view button.river-pomo-chip.is-on{background:var(--flow-accent-tint);color:var(--flow-accent);border-color:var(--flow-accent)}
+.flow-unified-panel-slot.flow-river-view button.river-pomo-chip.is-add{flex:0 0 44px;font-size:var(--flow-icon-md)}
+.flow-unified-panel-slot.flow-river-view .river-pomo-note{margin:0 0 10px;font-size:var(--flow-font-micro)}
+.flow-unified-panel-slot.flow-river-view .river-pomo-start{width:100%;margin-top:2px}
+@container (max-width:260px){.flow-unified-panel-slot.flow-river-view .river-pomo-ring{width:112px;height:112px}.flow-unified-panel-slot.flow-river-view .river-cur.is-idle{align-items:flex-start;flex-direction:column}}

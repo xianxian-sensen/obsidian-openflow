@@ -31,7 +31,7 @@ class Core{
  inFolder(path,key){const dir=String(this.p.settings[key]||'').replace(/\/$/,'');return !!dir&&(path===dir||path.startsWith(dir+'/'));}
  files(type){return [...this.index.values()].filter(r=>!type||r.type===type);}
  current(){const T=this.app.vault;let f=this.app.workspace.getActiveFile();if(!f&&this.p.lastActivePath){const g=T.getAbstractFileByPath(this.p.lastActivePath);if(g instanceof TFile&&g.extension==='md')f=g;}if(!f&&Array.isArray(this.p.data&&this.p.data.recent))for(const r of this.p.data.recent){const g=T.getAbstractFileByPath(r&&r.path);if(g instanceof TFile&&g.extension==='md'){f=g;break;}}if(!f)return null;return this.index.get(f.path)||null;}
- async patch(path,fields){const f=typeof path==='string'?this.app.vault.getAbstractFileByPath(path):path;if(!(f instanceof TFile))throw Error('笔记不存在');const before=await this.app.vault.read(f);const current=this.split(before).fm;const currentType=TM.kind(current);const prepared=currentType?TM.canonicalFields(currentType,fields):fields;if(currentType)TM.validate(currentType,{...current,...prepared});await this.app.fileManager.processFrontMatter(f,fm=>{const type=currentType;const updates=prepared;if(type){if(updates.status)updates.completed_date=updates.status==='done'?(updates.completed_date||fm.completed_date||M.dayKey()):null;}for(const [k,v]of Object.entries(updates)){if(v===undefined||v===null)delete fm[k];else fm[k]=v;}});await this.refreshFile(f);if(this.p.settings.autoRoute)await this.routeFile(f);this.p.refreshViews();return f;}
+ async patch(path,fields,{onlyMissing=false}={}){const f=typeof path==='string'?this.app.vault.getAbstractFileByPath(path):path;if(!(f instanceof TFile))throw Error('笔记不存在');const before=await this.app.vault.read(f);const current=this.split(before).fm;const currentType=TM.kind(current);const prepared=currentType?TM.canonicalFields(currentType,fields):fields;if(currentType)TM.validate(currentType,{...current,...prepared});await this.app.fileManager.processFrontMatter(f,fm=>{const type=currentType;const updates=prepared;if(type){if(updates.status)updates.completed_date=updates.status==='done'?(updates.completed_date||fm.completed_date||M.dayKey()):null;}for(const [k,v]of Object.entries(updates)){if(onlyMissing&&Object.hasOwn(fm,k))continue;if(v===undefined||v===null)delete fm[k];else fm[k]=v;}});await this.refreshFile(f);if(this.p.settings.autoRoute)await this.routeFile(f);this.p.refreshViews();return f;}
  async routeFile(file,source='metadata'){if(!(file instanceof TFile)||file.extension!=='md'||this.moving.has(file.path))return;if(this.p.settings.vaultMode==='adapted')return this.routeAdapted(file,source);return this.serial(async()=>{const text=await this.app.vault.read(file),{fm}=this.split(text);const inferred=M.inferRoute(file.path,this.p.settings);if(source==='move'||source==='create'){if(inferred){await this.app.fileManager.processFrontMatter(file,v=>Object.assign(v,inferred));await this.refreshFile(file);}return;}
  // 自建子文件夹是自由区：不自动拉回，启动只读。
  const parent=file.parent?.path||file.path.slice(0,file.path.lastIndexOf('/'));const PROTECTED=['工具/','模板/','主页/','.obsidian/','dsh/','nutstore-sync/'];if(PROTECTED.some(prefix=>file.path.startsWith(prefix)))return;const type=M.one(fm['FLO.W']);const registeredFolders=new Set([...M.routes(this.p.settings).map(r=>r.folder),...M.defaultRoutes().map(r=>r.folder)]);const registered=registeredFolders.has(parent);const diaryFolder=String(this.p.settings.diaryFolder||'日记').replace(/\/$/,'');const diaryFree=type==='Note'&&M.isDiary(fm)&&(file.path===diaryFolder||file.path.startsWith(diaryFolder+'/'));const movable=type==='Task'||type==='Project'||type==='Info'||(type==='Note'&&!diaryFree);if(diaryFree)return;if(!registered&&!movable)return;const target=M.routeFor(fm,this.p.settings);if(!target||target===parent)return;await this.folder(target);let dest=target+'/'+file.name;if(this.app.vault.getAbstractFileByPath(dest)){const name=file.basename+' - 冲突 - '+M.localStamp().replace(/[-:T]/g,'');dest=target+'/'+name+'.md';let i=2;while(this.app.vault.getAbstractFileByPath(dest))dest=target+'/'+name+' - '+i+++'.md';}
@@ -91,10 +91,14 @@ class Core{
  const tpl=templatePath||`工具/插件/OpenFlow/模板/默认/${type}.md`;const tf=this.app.vault.getAbstractFileByPath(tpl);if(tf instanceof TFile){const parsed=this.split(await this.app.vault.read(tf));body=parsed.body.replace(/\{\{title\}\}/g,title).replace(/\{\{date\}\}/g,M.dayKey())+(body?'\n'+body:'');for(const [k,v]of Object.entries(parsed.fm))if(!(k in fm))fm[k]=v;}
  const f=await this.unique(folder+'/'+name+'.md','---\n'+stringifyYaml(fm)+'---\n\n'+body);await this.refreshFile(f);if(type==='Area'&&this.p.settings.vaultMode!=='adapted')await this.repairArea(f.path);this.p.refreshViews();return f;}
  dashboards(){const dir=String(this.p.settings.dashboardsFolder||'仪表盘').replace(/\/$/,'');return {Task:{path:dir+'/任务总览.base',build:()=>TV.taskDashboard()},Project:{path:dir+'/项目总览.base',build:()=>TV.projectDashboard()},Calendar:{path:dir+'/项目日历.base',build:()=>TV.projectCalendar()}};}
- async readObjectTemplate(type,explicit){const dir=String(this.p.settings.templatesFolder||'模板').replace(/\/$/,'');let f=null;if(explicit){const cand=this.app.vault.getAbstractFileByPath(explicit);if(cand instanceof TFile)f=cand;}if(!f)f=this.app.vault.getAbstractFileByPath(`${dir}/${M.OBJECTS[type]}.md`);if(!(f instanceof TFile))return null;const parsed=this.split(await this.app.vault.read(f));return parsed.body||null;}
+ async readObjectTemplate(type,explicit){const dir=String(this.p.settings.templatesFolder||'模板').replace(/\/$/,'');let f=null;if(explicit){const cand=this.app.vault.getAbstractFileByPath(explicit);if(cand instanceof TFile)f=cand;}if(!f)f=this.app.vault.getAbstractFileByPath(`${dir}/${M.OBJECTS[type]}.md`);if(!(f instanceof TFile))return null;const parsed=this.split(await this.app.vault.read(f));
+  const standard=type==='Task'?TV.TASK_TEMPLATE:TV.PROJECT_TEMPLATE;
+  const body=standard.split('\n---\n')[1];
+  if(!explicit&&body&&parsed.body.trim()===body.replace('{{title}}',M.OBJECTS[type]).trim())return body.trimStart();
+  return parsed.body||null;}
  async buildDashboards(kind){const entry=this.dashboards()[kind];if(!entry)throw Error('未知视图');const content=entry.build();const f=this.app.vault.getAbstractFileByPath(entry.path);if(f instanceof TFile){if(await this.app.vault.read(f)!==content)await this.app.vault.modify(f,content);return f;}return this.unique(entry.path,content);}
  async openDashboard(kind){const entry=this.dashboards()[kind];if(!entry)throw Error('未知视图');const f=await this.buildDashboards(kind);await this.app.workspace.getLeaf(false).openFile(f);return f;}
- async ensureTaskSystem(){const dir=String(this.p.settings.templatesFolder||'模板').replace(/\/$/,'');for(const [type,text]of [['Task',TV.TASK_TEMPLATE],['Project',TV.PROJECT_TEMPLATE]]){const path=`${dir}/${M.OBJECTS[type]}.md`;if(!this.app.vault.getAbstractFileByPath(path))await this.unique(path,text.replace(/\{\{title\}\}/g,M.OBJECTS[type]).replace(/\{\{date\}\}/g,M.dayKey()));}const diaryTpl=`${dir}/日记.md`;if(!this.app.vault.getAbstractFileByPath(diaryTpl))await this.unique(diaryTpl,D.DIARY_TEMPLATE);const made=[];for(const kind of ['Task','Project','Calendar'])made.push((await this.buildDashboards(kind)).path);await this.rebuildIndex();this.p.refreshViews();return made;}
+ async ensureTaskSystem(){const dir=String(this.p.settings.templatesFolder||'模板').replace(/\/$/,'');for(const [type,text]of [['Task',TV.TASK_TEMPLATE],['Project',TV.PROJECT_TEMPLATE]]){const path=`${dir}/${M.OBJECTS[type]}.md`;if(!this.app.vault.getAbstractFileByPath(path))await this.unique(path,text);}const diaryTpl=`${dir}/日记.md`;if(!this.app.vault.getAbstractFileByPath(diaryTpl))await this.unique(diaryTpl,D.DIARY_TEMPLATE);const made=[];for(const kind of ['Task','Project','Calendar'])made.push((await this.buildDashboards(kind)).path);await this.rebuildIndex();this.p.refreshViews();return made;}
  noteDate(fm,file){if(fm&&M.isDayKey(M.one(fm.日期)))return M.one(fm.日期);const m=file.basename.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[1]+'-'+m[2]+'-'+m[3];const m2=file.basename.match(/^(\d{4})(\d{2})(\d{2})/);if(m2)return m2[1]+'-'+m2[2]+'-'+m2[3];return M.dayKey(new Date(file.stat.ctime));}
  async importInlineTasks(paths){
   const tplFile=this.app.vault.getAbstractFileByPath('工具/插件/OpenFlow/模板/默认/Task.md');
@@ -147,7 +151,7 @@ class Core{
   if (tplFile instanceof TFile) {
    const raw = await this.app.vault.read(tplFile);
    content = raw.replace(/\{\{date\}\}/g, key).replace(/\{\{title\}\}/g, D.titleLine(key)).replace(/\{\{created\}\}/g, stamp);
-   if (!/^---\r?\n/.test(content)) content = `---\nFLO.W: [Note]\n笔记类型: Diary\n日记: true\n创建时间: ${stamp}\n---\n\n` + content;
+   if (!/^---\r?\n/.test(content)) content = `---\nFLO.W: [Note]\n笔记类型: Diary\n创建时间: ${stamp}\n---\n\n` + content;
   }
   if (content === null) content = D.template(key);
   const file = await this.unique(path, content);
@@ -183,7 +187,7 @@ class Core{
  }
  /**
   * 迁移：① 把 FLOW 旧「日笔记」里的快速捕捉搬进原库格式日记，旧文件移到 工具/归档/旧日笔记；
-  * ② 给已有日记补上 `日记: true` 独立属性。只动 frontmatter 和速记条目，不改日记正文。
+  * ② 给已有日记补齐 `笔记类型: Diary`。只动 frontmatter 和速记条目，不改日记正文。
   */
  async migrateDiaries() {
   const out = { dailyNotes: 0, entries: 0, property: 0, archived: 0 };
@@ -218,7 +222,7 @@ class Core{
   this.p.refreshViews();
   return out;
  }
- /** 只给已有日记补 `日记: true`，不动正文。 */
+ /** 只给缺少类型的日记补 `笔记类型: Diary`，不动正文。 */
  async migrateDiaryFlag() {
   const folder = String(this.p.settings.diaryFolder || D.folderOf(this.p.settings)).replace(/^\/+|\/+$/g, '');
   let n = 0;
@@ -227,9 +231,8 @@ class Core{
    if (!M.isDayKey(f.basename)) continue;
    const text = await this.app.vault.read(f);
    const { fm } = this.split(text);
-   const flag = fm['日记'];
-   if (flag === true || flag === 1 || flag === 'true' || flag === '1') continue;
-   await this.app.fileManager.processFrontMatter(f, fm2 => { fm2['日记'] = true; });
+   if (M.one(fm['笔记类型']) === 'Diary') continue;
+   await this.app.fileManager.processFrontMatter(f, fm2 => { fm2['笔记类型'] = 'Diary'; });
    n++;
   }
   this.p.refreshViews();
@@ -260,7 +263,13 @@ class Core{
  async startSprint(path,minutes,target){if(this.p.data.sprint)throw Error('已有冲刺进行中');const r=this.index.get(path);if(!r)throw Error('请打开笔记');const mins=Number(minutes),goal=Number(target);if(!Number.isFinite(mins)||mins<1||mins>720)throw Error('冲刺时长须在 1–720 分钟');if(!Number.isFinite(goal)||goal<1)throw Error('目标字数必须大于 0');this.p.data.sprint={path,start:Date.now(),end:Date.now()+mins*60000,initialWords:r.words,target:goal};await this.p.saveData();this.p.refreshViews();}
  async stopSprint(){const s=this.p.data.sprint;if(s)this.p.notify('冲刺结束，净增 '+((this.index.get(s.path)?.words||0)-s.initialWords)+' 字');this.p.data.sprint=null;await this.p.saveData();this.p.refreshViews();}
  async createTemplate(type,name){return this.unique(`工具/插件/OpenFlow/模板/自定义/${type}/${M.safeTitle(name)}.md`,`---\nFLO.W: [${type}]\n---\n\n# {{title}}\n\n`);}
- async editDefaultTemplate(type){return this.app.vault.getAbstractFileByPath(`工具/插件/OpenFlow/模板/默认/${type}.md`);}
+ async editDefaultTemplate(type){
+  if(this.p.settings.vaultMode==='adapted'&&['Task','Project'].includes(type)){
+   const dir=String(this.p.settings.templatesFolder||'模板').replace(/\/$/,'');
+   const path=`${dir}/${M.OBJECTS[type]}.md`;
+   return this.app.vault.getAbstractFileByPath(path)||this.unique(path,type==='Task'?TV.TASK_TEMPLATE:TV.PROJECT_TEMPLATE);
+  }
+  return this.app.vault.getAbstractFileByPath(`工具/插件/OpenFlow/模板/默认/${type}.md`);}
  async createBase(){const dir=String(this.p.settings.dashboardsFolder||'仪表盘').replace(/\/$/,'');return this.unique(dir+'/新建数据库.base',`filters:\n  and:\n    - 'note["FLO.W"] != null'\nviews:\n  - type: table\n    name: 表格\n    order:\n      - file.name\n      - note.Status\n`);}
  async createCanvas(){return this.unique('工具/附件/新建白板.canvas','{"nodes":[],"edges":[]}');}
  async ensureAiSkills(){await this.folder(AI.SKILLS_DIR);if(!this.app.vault.getAbstractFileByPath(AI.AGENTS_PATH))await this.unique(AI.AGENTS_PATH,AI.agentsMd());for(const s of AI.SKILLS){const path=AI.skillPath(s.name);if(!this.app.vault.getAbstractFileByPath(path))await this.unique(path,AI.skillMd(s));}await this.syncAiContract();}

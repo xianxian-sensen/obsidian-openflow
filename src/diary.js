@@ -6,7 +6,6 @@
  *   ---
  *   FLO.W: [Note]
  *   笔记类型: Diary
- *   日记: true            ← 本次新增的独立属性
  *   创建时间: 2025-07-05T21:00
  *   ---
  *
@@ -107,23 +106,20 @@ function pathFor(key, settings) {
 function template(key, created) {
   const stamp = created || (M.isDayKey(key) ? `${key}T${M.localStamp().slice(11)}` : M.localStamp());
   const head = titleLine(key);
-  return `---\nFLO.W: [Note]\n笔记类型: Diary\n日记: true\n创建时间: ${stamp}\n---\n\n` +
+  return `---\nFLO.W: [Note]\n笔记类型: Diary\n创建时间: ${stamp}\n---\n\n` +
     (head ? `#### ${head}\n\n` : '') +
-    `#### ${DIARY_SECTION}\n\n#### ${TODO_SECTION}\n\n#### ${RIVER_SECTION}\n`;
+    `#### ${DIARY_SECTION}\n\n#### ${RIVER_SECTION}\n`;
 }
 
 const DIARY_TEMPLATE = `---
 FLO.W: [Note]
 笔记类型: Diary
-日记: true
 创建时间: "{{created}}"
 ---
 
 #### {{title}}
 
 #### 📖 日记
-
-#### ✅ 待办
 
 #### 🌊 河流
 `;
@@ -226,16 +222,8 @@ function removeEntry(text, entryText, title = DIARY_SECTION) {
   return text.slice(0, range.contentStart) + rebuilt + text.slice(range.contentEnd);
 }
 
-/** 补 `日记: true` 属性（旧日记迁移用）。返回新文本或 null。 */
-function withDiaryProp(text) {
-  const { fm } = splitFrontmatter(text);
-  if (!fm) return null;
-  if (M.isDiary(fm)) return null;
-  if (String(fm['笔记类型'] || '').trim() !== 'Diary') return null;
-  const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-  if (!m) return null;
-  return text.slice(0, m.index + m[0].length - 3) + '\n日记: true\n---' + text.slice(m.index + m[0].length);
-}
+/** Legacy API: canonical diary type already identifies a diary; never add a duplicate flag. */
+function withDiaryProp(text) { return null; }
 
 function splitFrontmatter(text) {
   const m = String(text || '').match(/^---\r?\n([\s\S]*?)\r?\n---/);

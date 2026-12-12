@@ -42,7 +42,7 @@ const DEFAULT_SETTINGS = {
   pomoStopRiver: true,// 番茄结束时顺手结束这一段河流
   pomo: null,         // { phase:'focus'|'break', task, start, end, paused, remainMs, totalMs }
   pomoDays: {},       // 'YYYY-MM-DD' -> { n: 个数, ms: 专注毫秒 }
-  pomoLog: []         // 番茄流水 [{ date, task, min, start, end }]，只留最近 100 个
+  pomoLog: []         // 番茄流水 [{ date, task, min, start, end }]，完整保留；展示层单独限制条数
 };
 
 /* ---------------- 纯函数 ---------------- */
@@ -1133,11 +1133,7 @@ class RiverLogPlugin {
     cur.n += 1;
     cur.ms += Math.max(0, Number(ms) || 0);
     map[day] = cur;
-    const keys = Object.keys(map).sort();
-    while (keys.length > 90) {
-      const k = keys.shift();
-      if (k && k !== day) delete map[k];
-    }
+    // Retain all daily aggregates; UI pagination must never delete history.
 
     // 每个番茄留一条记录，好让「专注」页下面有东西可看
     const log = Array.isArray(this.settings.pomoLog) ? this.settings.pomoLog : (this.settings.pomoLog = []);
@@ -1148,7 +1144,6 @@ class RiverLogPlugin {
       start: Number(startMs) || Date.now(),
       end: Number(endMs) || Date.now()
     });
-    if (log.length > 100) log.splice(0, log.length - 100);
     return cur.n;
   }
 
@@ -1970,7 +1965,7 @@ async function renderRiverUI(container, plugin, opts) {
   };
   go.onclick = submit;
   input.addEventListener('keydown', (ev) => {
-    if (ev.key === 'Enter') { ev.preventDefault(); submit(); }
+    if (ev.key === 'Enter' && !ev.isComposing && ev.keyCode !== 229 && !ev.repeat) { ev.preventDefault(); submit(); }
   });
 
   /* 忘了点开始：一个状态按钮，切到「从更早开始」再选时间 */
@@ -2479,13 +2474,14 @@ function renderPomoPane(container, plugin) {
 
     const startBtn = container.createEl('button', { cls: 'river-pomo-start', text: '开始' });
     const submit = async () => {
+      if (startBtn.disabled) return;
       startBtn.disabled = true;
       try { await plugin.pomoStart(input.value.trim(), pickMin); }
       finally { startBtn.disabled = false; }
     };
     startBtn.onclick = submit;
     input.addEventListener('keydown', (ev) => {
-      if (ev.key === 'Enter') { ev.preventDefault(); submit(); }
+      if (ev.key === 'Enter' && !ev.isComposing && ev.keyCode !== 229 && !ev.repeat) { ev.preventDefault(); submit(); }
     });
     void note;
   }
@@ -2710,7 +2706,7 @@ class EntryModal extends Modal {
     ok.onclick = submit;
     cancel.onclick = () => this.close();
     input.addEventListener('keydown', (ev) => {
-      if (ev.key === 'Enter') { ev.preventDefault(); submit(); }
+      if (ev.key === 'Enter' && !ev.isComposing && ev.keyCode !== 229 && !ev.repeat) { ev.preventDefault(); submit(); }
     });
     input.focus();
     void base;
@@ -2748,7 +2744,7 @@ class QuickStartModal extends Modal {
     ok.onclick = submit;
     stopBtn.onclick = async () => { this.close(); await this.plugin.stopCurrent(); };
     input.addEventListener('keydown', (ev) => {
-      if (ev.key === 'Enter') { ev.preventDefault(); submit(); }
+      if (ev.key === 'Enter' && !ev.isComposing && ev.keyCode !== 229 && !ev.repeat) { ev.preventDefault(); submit(); }
     });
     input.focus();
   }
@@ -2842,7 +2838,7 @@ class PomoPresetModal extends Modal {
     ok.onclick = submit;
     cancel.onclick = () => this.close();
     input.addEventListener('keydown', (ev) => {
-      if (ev.key === 'Enter') { ev.preventDefault(); submit(); }
+      if (ev.key === 'Enter' && !ev.isComposing && ev.keyCode !== 229 && !ev.repeat) { ev.preventDefault(); submit(); }
     });
     input.focus();
     if (input.select) input.select();

@@ -5,6 +5,7 @@ const u = require('./helpers');
 
 function recordName(ctx, path) {
   if (!path) return '未关联文档';
+  if (path.startsWith('task:')) return path.slice(5);
   const rec = (ctx.records || []).find(r => r.path === path);
   return rec ? rec.name : String(path).split('/').pop().replace(/\.md$/, '');
 }
@@ -20,7 +21,7 @@ function summaryCells(items) {
 function render(ctx) {
   const allSessions = u.focusSessions(ctx, null);
   const win = u.rangeWindow(ctx, allSessions, s => s.start);
-  const sessions = allSessions.filter(s => s.date >= win.start && s.date <= win.end);
+  const sessions = allSessions.filter(s => u.inWindow(s.date, win));
   const completed = sessions.filter(s => s.status === 'completed');
   const started = sessions.length;
   const terminated = started - completed.length;
@@ -105,7 +106,7 @@ function render(ctx) {
 
   const byDest = new Map();
   for (const s of sessions) {
-    const key = s.path || '';
+    const key = s.path || (s.task ? 'task:'+s.task : '');
     const item = byDest.get(key) || { path: key, count: 0, seconds: 0 };
     item.count++;
     item.seconds += Number(s.seconds) || 0;

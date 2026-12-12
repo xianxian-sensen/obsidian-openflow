@@ -1337,7 +1337,7 @@ function createMockApp() {
     workspace: null,
     fileManager: null,
     commands: {
-      executeCommandById(id) { app.__executedCommands.push(id); return true; },
+      executeCommandById(id) { app.__executedCommands.push(id); if(id==='theme:toggle-light-dark') document.body.classList.toggle('theme-dark'); return true; },
       commands: {},
     },
     keymap: {},

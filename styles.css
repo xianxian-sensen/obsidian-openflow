@@ -5313,6 +5313,43 @@ textarea.flow-input { min-height:130px; resize:vertical; line-height:1.7; }
 .flow-quick-modal .flow-order-btn:hover:not(:disabled){ color: var(--flow-accent); border-color: var(--flow-accent); }
 .flow-quick-modal .flow-order-btn:disabled{ opacity: .25; }
 
+/* Check-in: quiet empty state and narrow-panel controls, isolated from host button pills. */
+.flow-checkin-panel .flow-checkin-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:32px 16px;border:1px dashed var(--background-modifier-border);border-radius:16px;background:var(--background-secondary)}
+.flow-checkin-empty .flow-checkin-empty-icon{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:var(--background-primary);color:var(--interactive-accent)}
+.flow-checkin-empty-icon svg{width:26px;height:26px}
+.flow-checkin-empty h3{font-size:17px;margin:4px 0 0}
+.flow-checkin-empty p{font-size:13px;line-height:1.7;color:var(--text-muted);margin:0;max-width:28em}
+.flow-checkin-empty button{min-height:44px;border-radius:10px;margin-top:6px;white-space:normal}
+.flow-checkin-panel .flow-checkin-week-nav .flow-word-nav{display:grid;place-items:center;width:40px;height:40px;min-height:40px;min-width:40px;padding:0;border:0;border-radius:10px;box-shadow:none;background:var(--background-secondary);font-size:22px}
+.flow-checkin-panel .flow-checkin-seg{gap:3px;padding:3px;border-radius:12px;background:var(--background-secondary)}
+.flow-checkin-panel .flow-checkin-seg-button{min-height:38px;padding:6px 12px;border-radius:9px;box-shadow:none}
+.flow-checkin-panel .flow-checkin-list{gap:8px}
+.flow-checkin-panel .flow-checkin-list-row{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:4px 12px;padding:12px;border-radius:12px;background:var(--background-secondary)}
+.flow-checkin-list-row .flow-checkin-grid-name{white-space:normal;overflow-wrap:anywhere;font-weight:500}
+.flow-checkin-list-row .flow-checkin-day-meta{grid-column:1;grid-row:2}
+.flow-checkin-panel .flow-checkin-list-row .flow-checkin-cell{grid-column:2;grid-row:1/3;width:40px;height:40px;min-height:40px;border-radius:12px}
+.flow-checkin-panel .flow-checkin-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.flow-checkin-panel .flow-checkin-stats .flow-stat-cell{padding:12px;border-radius:12px;min-width:0}
+.flow-checkin-panel .flow-checkin-stats .flow-stat-value{font-size:26px;line-height:1.3}
+.flow-checkin-panel .flow-checkin-manage-open{min-height:44px;border-radius:10px;padding:8px 12px;white-space:normal}
+.flow-checkin-panel .flow-checkin-cell:disabled{opacity:.4;cursor:default}
+.flow-checkin-panel .flow-checkin-manage-entry{padding-top:4px}
+
+/* FLOW reference: weekly grid, quiet dividers, vertically stacked metrics. */
+.flow-checkin-panel .flow-checkin-primary-col{gap:16px}
+.flow-checkin-panel .flow-checkin-seg{background:transparent;padding:0;gap:8px}
+.flow-checkin-panel .flow-checkin-seg-button{background:var(--flow-fill);min-height:40px;border-radius:var(--flow-radius-sm)}
+.flow-checkin-panel .flow-checkin-seg-button.is-active{background:var(--flow-accent-tint);color:var(--flow-accent)}
+.flow-checkin-panel .flow-checkin-grid-head,
+.flow-checkin-panel .flow-checkin-grid-row{grid-template-columns:minmax(64px,1fr) repeat(7,minmax(0,24px));gap:4px}
+.flow-checkin-panel .flow-checkin-grid-row{min-height:56px}
+.flow-checkin-panel .flow-checkin-grid-row .flow-checkin-cell{width:100%;height:24px;min-height:24px;padding:0;border-radius:var(--flow-radius-cell);box-shadow:none}
+.flow-checkin-panel .flow-checkin-grid-name{white-space:normal;overflow-wrap:anywhere}
+.flow-checkin-panel .flow-checkin-stats{grid-template-columns:minmax(0,1fr);gap:8px}
+.flow-checkin-panel .flow-checkin-stats .flow-stat-cell{padding:12px 14px;border-radius:var(--flow-radius-sm);background:var(--flow-fill)}
+.flow-checkin-panel .flow-checkin-hairline{margin:4px 0}
+@container flow-checkin (max-width:270px){.flow-checkin-panel .flow-checkin-grid-head,.flow-checkin-panel .flow-checkin-grid-row{grid-template-columns:repeat(7,minmax(0,1fr))}.flow-checkin-panel .flow-checkin-grid-head span:first-child{display:none}.flow-checkin-panel .flow-checkin-grid-name{grid-column:1/-1;padding-top:6px}}
+
 
 /* ===== panel-extra.css ===== */
 /* panel-extra — 复刻补齐样式（由构建按顺序拼接） */
@@ -6454,6 +6491,32 @@ body.is-mobile .river-view {
 /* ===== management.css ===== */
 .flow-management{max-width:760px;margin:auto;color:var(--text-normal)}.flow-management-toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.flow-management-toolbar input{min-width:120px;flex:1}.flow-management button[aria-pressed=true]{background:var(--flow-accent,var(--interactive-accent));color:var(--text-on-accent)}.flow-management-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid var(--background-modifier-border)}.flow-management-row small{width:100%;overflow-wrap:anywhere;color:var(--text-muted)}.flow-management-field{display:flex;flex-direction:column;gap:6px;margin:14px 0}.flow-management-field input,.flow-management-field textarea,.flow-management-field select{width:100%;box-sizing:border-box}.flow-management-field select[multiple]{min-height:100px}.flow-management button{min-height:36px}.flow-management-field textarea{resize:vertical}.flow-management fieldset{border:1px solid var(--background-modifier-border);border-radius:10px;margin:12px 0;max-height:220px;overflow:auto}.flow-management-choice{display:flex;align-items:center;gap:10px;min-height:44px;overflow-wrap:anywhere}.flow-management-choice input{flex-shrink:0}@media(max-width:480px){.flow-management-toolbar>*{flex:1 1 auto}.flow-management{width:100%}}
 
+.flow-management .flow-task-path{display:block;color:var(--text-muted);overflow-wrap:anywhere}
+.flow-management .flow-task-options{margin:12px 0;border-block:1px solid var(--background-modifier-border)}
+.flow-management details.flow-project-picker{display:block}
+.flow-management summary{cursor:pointer;padding:12px 0;overflow-wrap:anywhere}
+.flow-management .flow-management-toolbar{justify-content:flex-end;position:sticky;bottom:0;background:var(--background-primary);padding:8px 0;z-index:1}
+.flow-management .flow-management-toolbar button{min-height:44px}
+
+/* Keep controls consistent even when the host theme styles only typed inputs. */
+.flow-management .flow-management-field>input,
+.flow-management .flow-management-field>select,
+.flow-management .flow-management-field>textarea{
+ appearance:none;width:100%;max-width:100%;min-width:0;min-height:46px;height:auto;
+ padding:11px 14px;border:1px solid var(--background-modifier-border);border-radius:12px;
+ background:var(--background-secondary);color:var(--text-normal);font:inherit;line-height:1.5;box-shadow:none;
+}
+.flow-management .flow-management-field>input:focus,
+.flow-management .flow-management-field>select:focus,
+.flow-management .flow-management-field>textarea:focus{
+ border-color:var(--interactive-accent);outline:2px solid color-mix(in srgb,var(--interactive-accent) 18%,transparent);outline-offset:1px;
+}
+.flow-management .flow-management-field>input.flow-management-title-input{min-height:50px;font-size:16px}
+.flow-management .flow-management-field{gap:8px;margin:16px 0;font-size:14px;color:var(--text-muted)}
+.flow-management .flow-management-field>select{appearance:auto}
+.flow-management .flow-management-toolbar{gap:10px}
+.flow-management .flow-management-toolbar button{border-radius:12px;padding:10px 18px}
+
 
 /* ===== search.css ===== */
 /* 可搜索选择器（src/ui/search.js）——侧边栏呼出的选择任务/项目弹窗用 */
@@ -7270,3 +7333,32 @@ body.is-mobile .flow-quick-capture-view .flow-quick-capture-calendar-weekday{pad
 .is-mobile .flow-unified-panel-slot.flow-river-view {
   padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
 }
+
+/* Sidebar-only compact composition; native FLOW tokens, no independent palette. */
+.flow-unified-panel-slot.flow-river-view{container-type:inline-size}
+.flow-unified-panel-slot.flow-river-view .river-datebar{flex-wrap:wrap;gap:6px 12px;margin-block:8px}
+.flow-unified-panel-slot.flow-river-view .river-quote{display:none}
+.flow-unified-panel-slot.flow-river-view .river-cur.is-idle{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;min-height:0;border-left-width:1px}
+.flow-unified-panel-slot.flow-river-view .river-cur.is-idle .river-timer{display:none}
+.flow-unified-panel-slot.flow-river-view .river-cur.is-idle .river-cur-bot{font-size:var(--flow-font-micro)}
+.flow-unified-panel-slot.flow-river-view .river-entry{display:flex;align-items:stretch;gap:8px;min-width:0}
+.flow-unified-panel-slot.flow-river-view .river-input{flex:1;min-width:0;width:100%;box-sizing:border-box;min-height:44px;height:44px;border:1px solid var(--flow-border)}
+.flow-unified-panel-slot.flow-river-view button.river-go,
+.flow-unified-panel-slot.flow-river-view button.river-pomo-start{min-height:44px;height:44px;background:var(--flow-accent);color:var(--flow-on-accent,var(--text-on-accent));border-radius:var(--flow-radius-sm);box-shadow:none}
+.flow-unified-panel-slot.flow-river-view button.river-go{flex:0 0 auto;padding-inline:16px}
+.flow-unified-panel-slot.flow-river-view .river-backdate-toggle{min-height:40px;font-size:var(--flow-font-small);color:var(--flow-muted);box-shadow:none}
+.flow-unified-panel-slot.flow-river-view .river-pomo{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 12px;min-height:0;padding:14px;border-top:1px solid var(--flow-border)}
+.flow-unified-panel-slot.flow-river-view .river-pomo:not(.is-break){border-top:1px solid var(--flow-border)}
+.flow-unified-panel-slot.flow-river-view .river-pomo-top{min-width:0;flex-wrap:wrap;justify-content:flex-start;grid-column:1;grid-row:1;align-self:center}
+.flow-unified-panel-slot.flow-river-view .river-pomo-ring{grid-column:2;grid-row:1;width:132px;height:132px;margin:0;max-width:100%}
+.flow-unified-panel-slot.flow-river-view .river-pomo-clock{font-size:var(--flow-font-display-sm);font-variant-numeric:tabular-nums}
+.flow-unified-panel-slot.flow-river-view .river-pomo-cap{font-size:var(--flow-font-micro)}
+.flow-unified-panel-slot.flow-river-view .river-pomo-btns{grid-column:1/-1;margin:0;min-height:0;gap:8px;flex-wrap:wrap}
+.flow-unified-panel-slot.flow-river-view .river-pomo-btns.is-placeholder{display:none}
+.flow-unified-panel-slot.flow-river-view .river-pomo-presets{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.flow-unified-panel-slot.flow-river-view button.river-pomo-chip{flex:1 1 54px;min-width:0;min-height:44px;height:44px;padding:6px 8px;font-size:var(--flow-font-small);font-weight:500;background:var(--flow-fill);box-shadow:none}
+.flow-unified-panel-slot.flow-river-view button.river-pomo-chip.is-on{background:var(--flow-accent-tint);color:var(--flow-accent);border-color:var(--flow-accent)}
+.flow-unified-panel-slot.flow-river-view button.river-pomo-chip.is-add{flex:0 0 44px;font-size:var(--flow-icon-md)}
+.flow-unified-panel-slot.flow-river-view .river-pomo-note{margin:0 0 10px;font-size:var(--flow-font-micro)}
+.flow-unified-panel-slot.flow-river-view .river-pomo-start{width:100%;margin-top:2px}
+@container (max-width:260px){.flow-unified-panel-slot.flow-river-view .river-pomo-ring{width:112px;height:112px}.flow-unified-panel-slot.flow-river-view .river-cur.is-idle{align-items:flex-start;flex-direction:column}}

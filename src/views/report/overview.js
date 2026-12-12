@@ -142,7 +142,7 @@ function areasCard(ctx) {
   const since = new Date(ctx.now.getTime() - 30 * DAY);
   const lanes = areas.map(a => {
     const base = a.path.replace(/\.md$/, '');
-    const linked = ctx.records.filter(r => r.type !== 'Area' && vm.linkTargets(r).includes(base));
+    const linked = ctx.records.filter(r => r.type !== 'Area' && vm.linksTo(r,base,ctx.records));
     const recentLinks = linked.filter(r => new Date(r.created) >= since).length;
     const lastTouch = Math.max(a.modified || 0, ...linked.map(r => r.modified || 0));
     const dormantDays = Math.floor((ctx.now.getTime() - (lastTouch || 0)) / DAY);
@@ -150,7 +150,7 @@ function areasCard(ctx) {
   }).sort((x, y) => (y.active - x.active) || (y.recentLinks - x.recentLinks));
   const active = lanes.filter(l => l.active);
   const dormant = lanes.filter(l => !l.active);
-  const empty = areas.filter(a => !ctx.records.some(r => r.type !== 'Area' && vm.linkTargets(r).includes(a.path.replace(/\.md$/, '')))).length;
+  const empty = areas.filter(a => !ctx.records.some(r => r.type !== 'Area' && vm.linksTo(r,a.path,ctx.records))).length;
   const laneCell = (l, idx, lead) => h('span', { class: ['flow-dash-lane-cell', lead ? 'is-lead' : ''], title: l.name },
     h('span', { class: 'flow-dash-lane-name is-clickable', role: 'button', tabindex: '0', 'aria-label': `打开 ${l.name}`, text: shortName(l.name), onClick: e => { e.stopPropagation(); ctx.actions && ctx.actions.openPath && ctx.actions.openPath(l.area.path); } }),
     h('span', { class: 'flow-dash-lane-value', text: l.active ? `+${l.recentLinks}` : `${l.dormantDays} 天` }));
@@ -325,9 +325,10 @@ function checkinCard(ctx) {
   const missing = habits.filter(x => !doneToday.includes(x));
   // 本周完成率
   let total = 0, done = 0;
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i <= (ctx.now.getDay()+6)%7; i++) {
     const day = vm.dayKey(new Date(ctx.now.getTime() - i * DAY));
     for (const habit of habits) {
+      if (!require('./time/helpers').habitEligible(habit,new Date(day+'T12:00:00'))) continue;
       total++;
       if (checks[habit.id + '|' + day] && checks[habit.id + '|' + day].checked) done++;
     }
@@ -340,12 +341,12 @@ function checkinCard(ctx) {
     h('div', { class: 'flow-dash-goals' },
       h('div', { class: 'flow-dash-goals-grid', style: { '--flow-dash-goals-cols': String(habits.length) } },
         habits.map(x => h('i', { class: doneToday.includes(x) ? 'is-on' : '', title: `${x.name}（今日${doneToday.includes(x) ? '已' : '未'}打卡）` }))),
-      h('div', { class: 'flow-dash-goals-tail', title: missing.length ? `还差 ${missing.map(x => x.name).join('、')}` : '今天全部完成', text: missing.length ? `还差 ${missing.map(x => x.name).join('、')}` : '今天全部完成' })));
+      h('div', { class: 'flow-dash-goals-tail', title: !habits.length ? '还没有打卡目标' : missing.length ? `还差 ${missing.map(x => x.name).join('、')}` : '今天全部完成', text: !habits.length ? '还没有打卡目标' : missing.length ? `还差 ${missing.map(x => x.name).join('、')}` : '今天全部完成' })));
 }
 
 function exploreCard(ctx) {
   const notes = ctx.records.filter(vm.isNote);
-  const isolated = notes.filter(r => !(r.links || []).length);
+  const isolated = notes.filter(r => !vm.linkTargets(r).length && !ctx.records.some(other=>other!==r && vm.linksTo(other,r.path,ctx.records)));
   const openRandom = list => {
     if (!list.length) { ctx.actions && ctx.actions.notify && ctx.actions.notify('没有可打开的笔记'); return; }
     const pick = list[Math.floor(Math.random() * list.length)];
@@ -378,7 +379,7 @@ function render(root, ctx) {
     notesCard(ctx), ratioCard(ctx, 'tasks', '任务总数', ctx.records.filter(vm.isTask), '个'),
     ratioCard(ctx, 'projects', '项目总数', ctx.records.filter(vm.isProject), '个'),
     ratioCard(ctx, 'clippings', '剪藏总数', ctx.records.filter(vm.isInfo), '条'), areasCard(ctx)));
-  const diary = ctx.records.filter(r => vm.isNote(r) && (r.noteType === 'Log' || r.noteType === 'Diary'));
+  const diary = ctx.records.filter(r => vm.isNote(r) && (require('../../model').isDiary(r.fm) || r.noteType === 'Log' || r.noteType === 'Diary'));
   const captures = ctx.app.captures || [];
   const diaryDays = new Map();
   for (const r of diary) diaryDays.set(vm.dayKey(new Date(r.created)), (diaryDays.get(vm.dayKey(new Date(r.created))) || 0) + 1);
@@ -387,13 +388,13 @@ function render(root, ctx) {
   const seq = vm.daySeq(new Date(ctx.now.getTime() - 29 * DAY), ctx.now);
   const diaryValues = seq.map(d => ({ date: vm.dayKey(d), value: diaryDays.get(vm.dayKey(d)) || 0 }));
   const capValues = seq.map(d => ({ date: vm.dayKey(d), value: capDays.get(vm.dayKey(d)) || 0 }));
-  const diaryStreak = vm.streakOf(new Set(diaryValues.filter(v => v.value).map(v => v.date)), ctx.now);
-  const capStreak = vm.streakOf(new Set(capValues.filter(v => v.value).map(v => v.date)), ctx.now);
-  const maxRun = values => { let best = 0, run = 0; for (const v of values) { run = v.value ? run + 1 : 0; if (run > best) best = run; } return best; };
+  const diaryStreak = vm.streakOf(new Set(diaryDays.keys()), ctx.now);
+  const capStreak = vm.streakOf(new Set(capDays.keys()), ctx.now);
+  const maxRun = keys => {let best=0,run=0,prev=null;for(const key of [...keys].filter(k=>k<=vm.dayKey(ctx.now)).sort()){const d=vm.dateOf(key);if(!d)continue;run=prev && vm.daysBetween(prev,d)===1?run+1:1;best=Math.max(best,run);prev=d;}return best;};
   const sideSlot = h('div', { class: 'flow-dash-slot' },
     h('div', { class: 'flow-dash-metrics is-stack flow-overview-side' },
-      cellsOnlyCard(ctx, { key: 'diary', label: '日记统计', count: diary.length, maxStreak: maxRun(diaryValues), currentStreak: diaryStreak, values: diaryValues, onLabel: '已写日笔记', unit: '篇' }),
-      cellsOnlyCard(ctx, { key: 'capture', label: '速记统计', count: captures.length, maxStreak: maxRun(capValues), currentStreak: capStreak, values: capValues, onLabel: '有速记记录', unit: '条' })));
+      cellsOnlyCard(ctx, { key: 'diary', label: '日记统计', count: diary.length, maxStreak: maxRun(diaryDays.keys()), currentStreak: diaryStreak, values: diaryValues, onLabel: '已写日笔记', unit: '篇' }),
+      cellsOnlyCard(ctx, { key: 'capture', label: '速记统计', count: captures.length, maxStreak: maxRun(capDays.keys()), currentStreak: capStreak, values: capValues, onLabel: '有速记记录', unit: '条' })));
   const board = h('div', { class: 'flow-dash-row is-board flow-overview-board' },
     growthCard(ctx),
     peakCard(ctx, sideSlot));

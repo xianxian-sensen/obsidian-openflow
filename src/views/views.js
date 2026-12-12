@@ -62,8 +62,7 @@ async function buildCtx(plugin, view, tab) {
     settings: p.settings,
     mobile: !!Platform.isMobile,
     tablet: !!Platform.isTablet,
-    // 明暗跟随 Obsidian；插件自己切换（移动端没有换主题接口）时用 colorScheme 覆盖。
-    dark: p.settings.colorScheme === 'dark' ? true : p.settings.colorScheme === 'light' ? false : document.body.classList.contains('theme-dark'),
+    dark: document.body.classList.contains('theme-dark'),
     tab,
     actions: {
       openPath(path) {
@@ -79,6 +78,30 @@ async function buildCtx(plugin, view, tab) {
       notify(text) { p.notify(text); },
       patch(path, fields) { return p.core.patch(path, fields); },
       complete(path) { return p.core.complete(path); },
+      changeStatus(path) {
+        const rec = p.core.index.get(path);
+        if (!rec || !['Task', 'Project'].includes(rec.type)) return p.notify('请先打开任务或项目');
+        const TM = require('../task-model');
+        const canonical = !!TM.kind(rec.rawFm || {});
+        const states = TM.states(rec.type);
+        const selected = TM.normalizeStatus(rec.type, canonical ? rec.rawFm.status : rec.status) || TM.defaultStatus(rec.type);
+        const modal = new FieldsModal(p, {
+          title: '更改任务状态', desc: rec.name,
+          fields: [{key: 'status', label: '状态', type: 'select', value: selected,
+            options: states.map(s => [s, TM.STATUS_LABELS[s]])}],
+          onSubmit: async values => {
+            if (!states.includes(values.status)) throw Error('状态无效');
+            const current = p.core.index.get(rec.file.path);
+            if (!current) throw Error('任务已不存在，请重新打开');
+            if (canonical) await p.core.patch(current.path, {status: values.status});
+            else await p.core.patch(current.path, {Status: {inbox:'Todo',todo:'Todo',doing:'Doing',done:'Done',abandon:'Cancel'}[values.status],
+              完成时间: values.status === 'done' ? M.localStamp() : null});
+            p.notify('状态已更改：' + TM.STATUS_LABELS[values.status]);
+          },
+        });
+        modal.open();
+        return modal;
+      },
       schedule(path, start, end) { return p.core.schedule(path, start, end); },
       capture(text, date) { return p.core.capture(text, date); },
       convertCapture(c, type, title) { return p.core.convertCapture(c, type, title); },
@@ -113,14 +136,33 @@ async function buildCtx(plugin, view, tab) {
           else p.refreshViews();
         });
       },
-      create(type) { if(p.settings.vaultMode==='adapted'&&['Task','Project','Area'].includes(type)){const {ManagementModal}=require('../management');const modal=new ManagementModal(p,type);modal.open();modal.editor();return;}new QuickCreateModal(p, type).open(); },
-      createBase() { return p.guard(() => p.core.createBase()); },
-      createCanvas() { return p.guard(() => p.core.createCanvas()); },
+      create(type) {
+        if (p.settings.vaultMode === 'adapted') {
+          if (type === 'Task') return p.openQuickTask();
+          if (type === 'Project') {
+            const { ManagementModal } = require('../management');
+            const modal = new ManagementModal(p, type);
+            modal.quick = true;
+            return modal.open();
+          }
+        }
+        return new QuickCreateModal(p, type).open();
+      },
+      createBase() { return this.createAndOpen(() => p.core.createBase()); },
+      createCanvas() { return this.createAndOpen(() => p.core.createCanvas()); },
+      createAndOpen(create) {
+        return p.guard(async () => {
+          const file = await create();
+          await p.openFile(file);
+          if (Platform.isMobile || p.app.isMobile) p.app.workspace.rightSplit?.collapse?.();
+          return file;
+        });
+      },
       openToday() { return p.guard(async () => p.openFile(await p.core.periodic('day'))); },
       openDay(key) { return p.guard(async () => p.openFile(await p.core.periodic('day', new Date(String(key) + 'T12:00:00')))); },
       openPeriodic(kind, date) { const d = date instanceof Date ? date : new Date(); return p.guard(async () => p.openFile(await p.core.periodic(kind, d))); },
       openBase(type, status) {
-        if(p.settings.vaultMode==='adapted'&&['Task','Project','Area'].includes(type)){return p.openManagement(type,status);}
+        if(p.settings.vaultMode==='adapted'&&['Task','Project'].includes(type)){return p.openManagement(type,status);}
         const names = { Task: '任务', Project: '项目', Note: '笔记', Area: '领域', Info: '剪藏' };
         const label = names[type] || '任务';
         const path = `主页/${label}总览.base`;
@@ -167,6 +209,7 @@ async function buildCtx(plugin, view, tab) {
       },
       writeHabitsToDaily(date) {
         const key = /^\d{4}-\d{2}-\d{2}$/.test(String(date || '')) ? String(date) : (p.core && p.core.todayKey ? p.core.todayKey() : new Date().toISOString().slice(0, 10));
+        if (p.settings.vaultMode === 'adapted' || !p.settings.writeHabits) return p.notify('当前设置不写入日笔记');
         const checks = p.data.checks || {};
         const habits = (p.data.habits || []).filter(x => !x.archived);
         return p.guard(async () => {
@@ -174,7 +217,8 @@ async function buildCtx(plugin, view, tab) {
             const on = !!(checks[h.id + '|' + key] && checks[h.id + '|' + key].checked);
             await p.core.setHabit(h.id, key, on);
           }
-        }).then(() => { p.notify('已把今日打卡写入日笔记'); return rerenderView(view); });
+          if (habits.length) p.notify('已写入打卡：' + key);
+        }).then(() => rerenderView(view));
       },
       popout(kind) { return p.popout(kind); },
       addDraft(path, text) { return p.guard(() => p.core.addDraft(path, text)); },
@@ -206,11 +250,11 @@ async function buildCtx(plugin, view, tab) {
           return path;
         }).then(() => rerenderView(view));
       },
-      clearReminder(path) {
+      clearReminder(path, announce = false) {
         if (!path) return Promise.resolve();
         if (p.data.reminders) delete p.data.reminders[path];
         if (p.data.notified) delete p.data.notified[path];
-        return p.guard(() => p.saveData()).then(() => rerenderView(view));
+        return p.guard(async () => { await p.saveData(); if (announce) p.notify('已取消提醒'); return rerenderView(view); });
       },
       updateCountdown(id, patch) {
         const list = p.data.countdowns || [];
@@ -229,7 +273,7 @@ async function buildCtx(plugin, view, tab) {
         p.data.countdowns = p.data.countdowns || [];
         const when = /^\d{4}-\d{2}-\d{2}$/.test(String(date || '')) ? String(date) : new Date().toISOString().slice(0, 10);
         p.data.countdowns.push({ id: 'cd' + Date.now() + Math.random().toString(36).slice(2, 6), name: label, date: when, yearly: true, archived: false });
-        return p.guard(() => p.saveData()).then(() => { rerenderView(view); p.notify('已添加倒数：' + label + '（' + when + '）'); });
+        return p.guard(async () => { await p.saveData(); p.notify('已添加倒数：' + label + '（' + when + '）'); return rerenderView(view); });
       },
       help(title, body) { new HelpModal(p, title, body).open(); },
       editGoal(path, words) { new WritingGoalModal(p, path, words).open(); },
@@ -254,7 +298,7 @@ async function buildCtx(plugin, view, tab) {
       scheduleCurrent() { const path = this.requirePath(); new ScheduleModal(p, path).open(); },
       clearCurrentReminder() {
         const path = this.requirePath();
-        return this.clearReminder(path).then(() => p.notify('已取消提醒'));
+        return this.clearReminder(path, true);
       },
       setFieldToday(field) {
         const path = this.requirePath();
@@ -270,13 +314,13 @@ async function buildCtx(plugin, view, tab) {
         const path = this.requirePath();
         const rec = p.core.index.get(path) || {};
         const fields = {};
-        for (const [key, value] of Object.entries(rec.fm || {})) if (value === '' || value === null || (Array.isArray(value) && !value.length)) fields[key] = null;
+        for (const [key, value] of Object.entries(rec.rawFm || rec.fm || {})) if (value === '' || value === null || (Array.isArray(value) && !value.length)) fields[key] = null;
         if (!Object.keys(fields).length) { p.notify('没有空属性'); return Promise.resolve(); }
-        return p.guard(() => p.core.patch(path, fields)).then(() => p.notify('已清空空属性'));
+        return p.guard(async () => { await p.core.patch(path, fields); p.notify('已清空空属性'); });
       },
       addEmptyField(field) {
         const path = this.requirePath();
-        return p.guard(() => p.core.patch(path, { [field]: '' })).then(() => rerenderView(view));
+        return p.guard(() => p.core.patch(path, { [field]: '' }, { onlyMissing: true })).then(() => rerenderView(view));
       },
       customField() {
         const path = this.requirePath();
@@ -312,7 +356,7 @@ async function buildCtx(plugin, view, tab) {
       },
       insertRelatedBase(type) {
         const path = this.requirePath();
-        return p.guard(() => p.core.insertRelated(type, path)).then(() => p.notify('已插入 ' + (M.OBJECTS[type] || '') + ' Base'));
+        return p.guard(async () => { await p.core.insertRelated(type, path); p.notify('已插入 ' + (M.OBJECTS[type] || '') + ' Base'); });
       },
       foldLists(mode) {
         const id = mode === 'unfold' ? 'editor:unfold-all' : 'editor:fold-all';
@@ -437,10 +481,15 @@ class QuickCreateModal extends Modal {
     new Setting(this.contentEl).setName('标题').addText(t => { t.setPlaceholder('输入标题'); t.onChange(v => { value = v; }); t.inputEl.focus(); });
     new Setting(this.contentEl).addButton(b => b.setButtonText('创建').setCta().onClick(async () => {
       if (!value.trim()) { this.p.notify('请输入标题'); return; }
+      if (this.busy) return;
+      this.busy = true;
       const file = await this.p.guard(() => this.p.core.createObject(this.type, value.trim()));
-      this.p.notify('已新建' + this.title + '：' + (file && file.path ? file.path : ''));
+      if (!file) { this.busy = false; return; }
       this.close();
-      if (file && file.path) await this.p.guard(() => this.p.app.workspace.openLinkText(file.path, '', false));
+      await this.p.guard(async () => {
+        await this.p.openFile(file);
+        if (Platform.isMobile || this.p.app.isMobile) this.p.app.workspace.rightSplit?.collapse?.();
+      });
     })).addButton(b => b.setButtonText('取消').onClick(() => this.close()));
   }
   onClose() { this.contentEl.empty(); }
@@ -685,6 +734,8 @@ class FieldsModal extends Modal {
     cancel.type = 'button';
     cancel.onclick = () => this.close();
     ok.onclick = async () => {
+      if (ok.disabled) return;
+      ok.disabled = true;
       const values = {};
       for (const [key, el] of Object.entries(inputs)) values[key] = String(el.value || '').trim();
       try {
@@ -692,7 +743,7 @@ class FieldsModal extends Modal {
         this.close();
       } catch (e) {
         error.setText(e && e.message ? e.message : String(e));
-      }
+      } finally { ok.disabled = false; }
     };
   }
   onClose() { this.contentEl.empty(); }

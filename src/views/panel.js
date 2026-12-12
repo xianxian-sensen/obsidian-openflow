@@ -236,9 +236,9 @@ function actionHandler(ctx, id) {
     case 'set-reminder': return need(() => a.scheduleCurrent());
     case 'clear-current-page-reminder': return need(() => a.clearCurrentReminder());
     case 'complete-flow-object':
-      if (!current) return notify('请先打开任务、项目或信息笔记');
-      if (!['Task', 'Project', 'Info'].includes(current.type)) return notify('只有任务、项目、信息可以标记完成');
-      return run(() => a.complete && a.complete(current.path));
+      if (!current) return notify('请先打开任务或项目');
+      if (!['Task', 'Project'].includes(current.type)) return notify('只有任务和项目可以更改状态');
+      return run(() => a.changeStatus && a.changeStatus(current.path));
     case 'set-current-page-start-today': return need(() => a.setFieldToday('计划开始'));
     case 'set-current-page-today': return need(() => a.setFieldToday('计划结束'));
     case 'insert-related-projects-base': return need(() => a.insertRelatedBase('Project'));
@@ -940,8 +940,18 @@ function checkinPanel(ctx) {
   const state = ctx.state || (ctx.state = {});
   const habits = (ctx.app.habits || []).filter(x => !x.archived);
   const checks = ctx.app.checks || {};
+  if (!habits.length) {
+    const archived = (ctx.app.habits || []).filter(x => x.archived).length;
+    return h('div', { class: 'flow-checkin-panel is-empty' },
+      h('section', { class: 'flow-checkin-empty' },
+        h('span', { class: 'flow-checkin-empty-icon', html: ICON.calendar, 'aria-hidden': 'true' }),
+        h('h3', { text: archived ? '重新开始，也很好' : '从一件小事开始' }),
+        h('p', { text: archived ? `有 ${archived} 个已归档目标，可以恢复，也可以添加新的。` : '喝水、阅读、早点睡……选一件想坚持的小事。' }),
+        h('button', { class: 'flow-core-button-primary mod-cta', type: 'button', text: archived ? '管理打卡目标' : '添加第一个目标', onClick: () => archived ? openHabitDialog(ctx) : ctx.actions && ctx.actions.openSettings && ctx.actions.openSettings() })));
+  }
+
   const mode = state.checkinMode || 'grid'; // grid=周格, list=清单
-  const offset = state.checkinWeek || 0;
+  const offset = mode === 'list' ? 0 : state.checkinWeek || 0;
   const today = new Date(ctx.now);
   const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   monday.setDate(today.getDate() - ((today.getDay() + 6) % 7) + offset * 7);
@@ -950,9 +960,15 @@ function checkinPanel(ctx) {
   const weekNo = isoWeek(monday);
   const todayKey = dayKey(today);
   const doneToday = habits.filter(x => checks[x.id + '|' + todayKey] && checks[x.id + '|' + todayKey].checked).length;
-  const doneWeek = habits.reduce((a, h) => a + dayKeys.filter(k => checks[h.id + '|' + k] && checks[h.id + '|' + k].checked).length, 0);
-  const totalWeek = habits.length * 7;
-  const weekRate = totalWeek ? Math.round((doneWeek / totalWeek) * 100) : 0;
+  const metrics = require('./report/time/helpers');
+  const eligibleDays=days.filter(d=>dayKey(d)<=todayKey);
+  let totalWeek=0,doneWeek=0;
+  for(const d of eligibleDays)for(const habit of habits){
+    if(!metrics.habitEligible(habit,d))continue;
+    totalWeek++;
+    if(checks[habit.id+'|'+dayKey(d)]?.checked)doneWeek++;
+  }
+  const weekRate=totalWeek?Math.round(doneWeek/totalWeek*100):0;
   const streak = (habit) => {
     let n = 0;
     const d = new Date(today);
@@ -960,8 +976,8 @@ function checkinPanel(ctx) {
     while (checks[habit.id + '|' + dayKey(d)] && checks[habit.id + '|' + dayKey(d)].checked) { n++; d.setDate(d.getDate() - 1); }
     return n;
   };
-  const longest = habits.length ? Math.max(...habits.map(streak)) : 0;
-  const fullDays = dayKeys.filter(k => habits.length && habits.every(h => checks[h.id + '|' + k] && checks[h.id + '|' + k].checked)).length;
+  const longest = Math.max(0,...habits.map(h=>metrics.habitLongestStreak(metrics.habitChecks(ctx,h.id).filter(c=>c.date<=todayKey))));
+  const fullDays = eligibleDays.filter(d=>{const eligible=habits.filter(h=>metrics.habitEligible(h,d));return eligible.length && eligible.every(h=>checks[h.id+'|'+dayKey(d)]?.checked);}).length;
 
   const seg = h('div', { class: 'flow-checkin-seg flow-panel-tabs' },
     h('button', { class: ['flow-checkin-seg-button', 'flow-panel-tab', mode === 'list' ? 'is-active' : ''], type: 'button', text: '清单', onClick: () => { state.checkinMode = 'list'; if (ctx.rerender) ctx.rerender(); } }),
@@ -986,13 +1002,14 @@ function checkinPanel(ctx) {
       const on = checks[key] && checks[key].checked;
       const isToday = dayKey(d) === todayKey;
       const future = dayKey(d) > todayKey;
+      const tooOld = Math.round((new Date(todayKey + 'T12:00:00') - new Date(dayKey(d) + 'T12:00:00')) / 86400000) > 7;
       const cls = ['flow-checkin-cell'];
       if (on) cls.push('is-hit');
       if (isToday) cls.push('is-today');
       if (future) cls.push('is-future');
-      const cell = h('button', { class: cls.join(' '), type: 'button', 'aria-pressed': on ? 'true' : 'false', 'aria-label': `${habit.name} ${dayKey(d)}${on ? ' 已打卡' : ''}`, disabled: future ? '' : null });
+      const cell = h('button', { class: cls.join(' '), type: 'button', 'aria-pressed': on ? 'true' : 'false', 'aria-label': `${habit.name} ${dayKey(d)}${on ? ' 已打卡' : ''}`, disabled: future || tooOld ? '' : null });
       cell.addEventListener('click', () => {
-        if (future) return;
+        if (future || tooOld) return;
         // 先本地翻格，别等整页重绘（否则每点一下都像刷新一遍）
         const next = !cell.classList.contains('is-hit');
         cell.classList.toggle('is-hit', next);
@@ -1007,9 +1024,9 @@ function checkinPanel(ctx) {
       return cell;
     }))));
   const listView = mode === 'list'
-    ? h('div', { class: 'flow-checkin-grid' }, habits.map(habit => {
+    ? h('div', { class: 'flow-checkin-list' }, habits.map(habit => {
       const on = checks[habit.id + '|' + todayKey] && checks[habit.id + '|' + todayKey].checked;
-      return h('div', { class: 'flow-checkin-grid-row' },
+      return h('div', { class: 'flow-checkin-list-row' },
         h('span', { class: 'flow-checkin-grid-name', title: habit.name, text: habit.name }),
         h('button', { class: ['flow-checkin-cell', on ? 'is-hit' : '', 'is-today'].join(' '), type: 'button', 'aria-pressed': on ? 'true' : 'false', 'aria-label': habit.name + ' 今天', onClick: e => {
           const cell = e.currentTarget;
@@ -1035,12 +1052,12 @@ function checkinPanel(ctx) {
       'aria-label': '打开打卡统计报表', title: '打开打卡统计报表',
       onClick: () => ctx.actions && ctx.actions.openReportTime ? ctx.actions.openReportTime('打卡统计') : ctx.actions && ctx.actions.openView && ctx.actions.openView('report', 'time'),
     }),
-    h('span', { class: 'flow-checkin-stats-scope', text: '本周' }));
+    h('span', { class: 'flow-checkin-stats-scope', text: offset ? '所选周' : '本周' }));
   const stats = h('div', { class: 'flow-checkin-stats flow-stat-grid' },
     statCell('今日完成', String(doneToday), ` / ${habits.length}`),
-    statCell('本周完成率', String(weekRate), '%'),
+    statCell(offset ? '所选周完成率' : '本周完成率', String(weekRate), '%'),
     statCell('最长连续', String(longest), ' 天'),
-    statCell('本周全勤', String(fullDays), ' 天'));
+    statCell(offset ? '所选周全勤' : '本周全勤', String(fullDays), ' 天'));
   const archivedCount = (ctx.app.habits || []).filter(x => x.archived).length;
   const manageMeta = `${habits.length} 个使用中` + (archivedCount ? ` · ${archivedCount} 个已归档` : '');
   const manage = h('div', { class: 'flow-checkin-manage-entry' },
@@ -1052,7 +1069,7 @@ function checkinPanel(ctx) {
     const actions = ctx.actions || {};
     const notify = t => actions.notify && actions.notify(t);
     if (typeof actions.writeHabitsToDaily === 'function') {
-      Promise.resolve(actions.writeHabitsToDaily(todayKey)).then(() => notify('已将今日打卡写入日笔记')).catch(err => notify((err && err.message) || '写入失败'));
+      Promise.resolve(actions.writeHabitsToDaily(todayKey)).catch(err => notify((err && err.message) || '写入失败'));
       return;
     }
     // 没有专门 action 时：把今天的打卡状态重写一遍（core.setHabit 在开启 writeHabits 时会写日笔记），再打开日笔记
@@ -1065,7 +1082,7 @@ function checkinPanel(ctx) {
       if (actions.openToday) actions.openToday();
     }).catch(() => notify('写入日笔记失败'));
   };
-  const journal = h('div', { class: 'flow-checkin-journal-zone' },
+  const journal = ctx.settings && (ctx.settings.vaultMode === 'adapted' || !ctx.settings.writeHabits) ? null : h('div', { class: 'flow-checkin-journal-zone' },
     h('button', { class: 'flow-checkin-manage-open flow-checkin-journal-write flow-core-button-neutral', type: 'button', text: '将打卡动态写入日笔记', onClick: writeJournal }));
   return h('div', { class: 'flow-checkin-panel' },
     h('div', { class: 'flow-checkin-layout' },

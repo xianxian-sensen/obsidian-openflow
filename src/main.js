@@ -3,7 +3,7 @@ const {Plugin,Notice,Platform,MarkdownView,Menu,Modal,Setting,TFile}=require('ob
 const {ManagementModal}=require('./management');const {Core}=require('./core');const M=require('./model');const {QuickModal}=require('./ui/quick-modal');const {ReportView,ActionView,PanelView,rerenderView}=require('./views/views');const {FlowSettingTab,SettingsModal}=require('./settings');const RiverFeature=require('./river/river');
 class FlowReborn extends Plugin{
  async onload(){const saved=await this.loadData()||{};this.settings={...M.DEFAULT_SETTINGS,...saved.settings};for(const k of Object.keys(M.DEFAULT_SETTINGS))if(this.settings[k]===undefined)this.settings[k]=M.DEFAULT_SETTINGS[k];this.data={...structuredClone(M.DEFAULT_DATA),...saved.data};this.core=new Core(this);this.river=new RiverFeature(this);this.saving=Promise.resolve();this.ready=false;this.registerView('openflow-panel',leaf=>new PanelView(leaf,this));this.registerView('openflow-report',leaf=>new ReportView(leaf,this));this.registerView('openflow-action',leaf=>new ActionView(leaf,this));this.addSettingTab(new FlowSettingTab(this.app,this));this.addRibbonIcon('panels-top-left','OpenFlow 面板',()=>this.openPanel());this.addRibbonIcon('chart-no-axes-combined','OpenFlow 报表',()=>this.openReport());this.addRibbonIcon('list-checks','OpenFlow 行动',()=>this.openAction());
-  const commands=[['manage','管理任务、项目与领域',()=>this.openManagement()],['quick-task','快速新建任务',()=>this.openQuickTask()],['task-setup','建立任务仪表盘与模板',async()=>this.notify('已建立：'+(await this.core.ensureTaskSystem()).join('、'))],['dashboard-task','打开任务总览',()=>this.guard(()=>this.core.openDashboard('Task'))],['dashboard-project','打开项目总览',()=>this.guard(()=>this.core.openDashboard('Project'))],['dashboard-calendar','打开项目日历',()=>this.guard(()=>this.core.openDashboard('Calendar'))],['panel','打开面板',()=>this.openPanel()],['capture','快速捕捉',()=>new QuickModal(this,'capture').open()],['report','打开报表',()=>this.openReport()],['action','打开行动清单',()=>this.openAction()],['settings','打开设置',()=>this.openSettings()],['initialize','体检并补建缺失文件',async()=>this.notify((await this.core.diagnose(true)).join('\n'))],['today','打开今天日笔记',async()=>this.openFile(await this.core.periodic('day'))],['complete','完成当前任务或项目',()=>this.runAction('complete')],['migrate-diary','迁移旧日笔记到日记（原知识库格式）',async()=>{const r=await this.core.migrateDiaries();this.notify(`迁移完成：旧日笔记 ${r.dailyNotes} 篇、速记 ${r.entries} 条、补 日记: true ${r.property} 篇`);}],['import-tasks','把当前笔记的行内待办转成任务',async()=>{const f=this.app.workspace.getActiveFile();if(!f)throw Error('请先打开一篇笔记');const r=await this.core.importInlineTasks([f.path]);this.notify('已转成任务 '+r.tasks+' 条，改动 '+r.files+' 篇笔记');}],['import-tasks-all','把全库的行内待办转成任务',async()=>{const r=await this.core.importInlineTasks();this.notify('已转成任务 '+r.tasks+' 条，改动 '+r.files+' 篇笔记');}]];for(const [id,name,fn]of commands.filter(c=>this.settings.vaultMode!=='adapted'||!c[0].startsWith('import-tasks')))this.addCommand({id,name:'OpenFlow：'+name,callback:()=>this.guard(fn)});
+  const commands=[['manage','管理任务、项目与领域',()=>this.openManagement()],['quick-task','快速新建任务',()=>this.openQuickTask()],['task-setup','建立任务仪表盘与模板',async()=>this.notify('已建立：'+(await this.core.ensureTaskSystem()).join('、'))],['dashboard-task','打开任务总览',()=>this.guard(()=>this.core.openDashboard('Task'))],['dashboard-project','打开项目总览',()=>this.guard(()=>this.core.openDashboard('Project'))],['dashboard-calendar','打开项目日历',()=>this.guard(()=>this.core.openDashboard('Calendar'))],['panel','打开面板',()=>this.openPanel()],['capture','快速捕捉',()=>new QuickModal(this,'capture').open()],['report','打开报表',()=>this.openReport()],['action','打开行动清单',()=>this.openAction()],['settings','打开设置',()=>this.openSettings()],['initialize','体检并补建缺失文件',async()=>this.notify((await this.core.diagnose(true)).join('\n'))],['today','打开今天日笔记',async()=>this.openFile(await this.core.periodic('day'))],['complete','完成当前任务或项目',()=>this.runAction('complete')],['migrate-diary','迁移旧日笔记到日记（原知识库格式）',async()=>{const r=await this.core.migrateDiaries();this.notify(`迁移完成：旧日笔记 ${r.dailyNotes} 篇、速记 ${r.entries} 条、补 笔记类型: Diary ${r.property} 篇`);}],['import-tasks','把当前笔记的行内待办转成任务',async()=>{const f=this.app.workspace.getActiveFile();if(!f)throw Error('请先打开一篇笔记');const r=await this.core.importInlineTasks([f.path]);this.notify('已转成任务 '+r.tasks+' 条，改动 '+r.files+' 篇笔记');}],['import-tasks-all','把全库的行内待办转成任务',async()=>{const r=await this.core.importInlineTasks();this.notify('已转成任务 '+r.tasks+' 条，改动 '+r.files+' 篇笔记');}]];for(const [id,name,fn]of commands.filter(c=>this.settings.vaultMode!=='adapted'||!c[0].startsWith('import-tasks')))this.addCommand({id,name:'OpenFlow：'+name,callback:()=>this.guard(fn)});
  this.registerEvent(this.app.metadataCache.on('changed',file=>{if(!this.ready)return;this.guard(async()=>{await this.core.refreshFile(file);if(this.settings.autoRoute)await this.core.routeFile(file);this.refreshViews();});}));
  this.registerEvent(this.app.vault.on('create',file=>{if(!this.ready||!(file instanceof TFile)||file.extension!=='md')return;this.guard(async()=>{if(this.settings.autoRoute)await this.core.routeFile(file,'create');await this.core.refreshFile(file);});}));
  this.registerEvent(this.app.vault.on('rename',(file,old)=>{if(!this.ready||!(file instanceof TFile)||file.extension!=='md'||this.core.moving.has(old)||this.core.moving.has(file.path))return;this.core.index.delete(old);this.core.followPath(old,file.path);this.guard(async()=>{if(this.settings.autoRoute)await this.core.routeFile(file,'move');await this.core.refreshFile(file);await this.saveData();this.refreshViews();});}));
@@ -25,7 +25,7 @@ class FlowReborn extends Plugin{
  async openFile(f){if(f)await this.app.workspace.getLeaf(false).openFile(f);}
  async view(type,tab){const ws=this.app.workspace;const wantSidebar=type==='openflow-panel'&&(this.settings.panelMode||'sidebar')!=='tab';const inRight=leaf=>{try{return !!leaf&&((leaf.getRoot&&leaf.getRoot()===ws.rightSplit)||!!(ws.rightSplit&&ws.rightSplit.containerEl&&leaf.containerEl&&ws.rightSplit.containerEl.contains(leaf.containerEl)));}catch(e){return false;}};let leaf=ws.getLeavesOfType(type)[0];if(leaf&&wantSidebar&&!inRight(leaf)){try{await leaf.detach();}catch(e){}leaf=null;}if(leaf&&!wantSidebar&&type==='openflow-panel'&&inRight(leaf)){try{await leaf.detach();}catch(e){}leaf=null;}if(!leaf){leaf=wantSidebar?ws.getRightLeaf(false):ws.getLeaf('tab');if(!leaf)leaf=ws.getLeaf('tab');await leaf.setViewState({type,active:true});}if(wantSidebar){try{ws.rightSplit?.expand?.();}catch(e){}}if(tab){leaf.view.tab=tab;leaf.view.activeTab=tab;try{const st=leaf.view._uiState||(leaf.view._uiState={});if(type==='openflow-report')st.reportTab=tab;else if(type==='openflow-action')st.actionTab=({今日行动:'list',未来规划:'calendar',未读剪藏:'reading'})[tab]||tab;else if(type==='openflow-panel')st.tab=({动作:'dock',速记:'capture',收藏:'recent',创作:'creation',打卡:'checkin'})[tab]||tab;}catch(e){}}if(!this.core.files().length)await this.core.rebuildIndex();await ws.revealLeaf(leaf);if(leaf.view.render)await leaf.view.render();return leaf;}
  openManagement(type,status){const modal=new ManagementModal(this,type);modal.status=status||'';modal.open();return modal;}
- openQuickTask(){const modal=new ManagementModal(this,'Task');modal.open();modal.editor();return modal;}
+ openQuickTask(){const modal=new ManagementModal(this,'Task');modal.quick=true;modal.open();return modal;}
  openPanel(tab){return this.view('openflow-panel',tab);}openReport(tab){return this.view('openflow-report',tab);}openAction(){return this.view('openflow-action');}openSettings(){new SettingsModal(this).open();}
  async popout(kind){if(kind==='focus'){if(this.river&&this.river.openPomodoro)return this.river.openPomodoro();throw Error('河流模块未加载，无法打开番茄钟');}if(Platform.isMobile){new QuickModal(this,kind).open();return;}if(this.app.workspace.openPopoutLeaf){const leaf=this.app.workspace.openPopoutLeaf();await leaf.setViewState({type:'openflow-panel',active:true});leaf.view.tab='速记';leaf.view.render();}else new QuickModal(this,kind).open();}
  async tick(){if(!this.ready)return;if(this.data.sprint&&Date.now()>=this.data.sprint.end)await this.core.stopSprint();if(this.river&&this.river.tickEmbedded)this.river.tickEmbedded();if(Date.now()-this.lastReminder>30000){this.lastReminder=Date.now();await this.checkReminders();}if(Date.now()-this.lastActivity>60000){this.lastActivity=Date.now();if(document.visibilityState==='visible'&&this.app.workspace.getActiveViewOfType(MarkdownView)){const d=M.dayKey(),h=String(new Date().getHours());this.data.activity[d]??={};this.data.activity[d][h]=(this.data.activity[d][h]||0)+1;await this.saveData();}}}
@@ -37,30 +37,21 @@ class FlowReborn extends Plugin{
  /** 提醒去重 token 只写不清会一直涨（一年约 190KB），顺手清掉 30 天前的。 */
  async pruneNotified(){const cutoff=Date.now()-30*86400000;const map=this.data.notified||{};let removed=0;for(const [token,stamp] of Object.entries(map)){if(!(Number(stamp)>=cutoff)){delete map[token];removed++;}}this.data.notified=map;return removed;}
  async runAction(id){const r=this.core.current();switch(id){case 'complete':if(!r||!['Task','Project','Info'].includes(r.type))throw Error('请打开任务、项目或信息笔记');return this.core.complete(r.path);case 'theme':return this.toggleTheme();case 'copy-path':if(!r)return this.notify('请先打开一篇 Markdown 文档');try{await navigator.clipboard.writeText(r.path);this.notify('已复制路径');}catch(e){this.notify('当前环境不支持剪贴板：'+e.message);}break;case 'copy-link':if(!r)return this.notify('请先打开一篇 Markdown 文档');try{await navigator.clipboard.writeText('[['+r.path.replace(/\.md$/,'')+']]');this.notify('已复制内链');}catch(e){this.notify('当前环境不支持剪贴板：'+e.message);}break;case 'fold':case 'unfold':{const ok=this.app.commands.executeCommandById(id==='fold'?'editor:fold-all':'editor:unfold-all');if(!ok)this.notify('当前视图不支持'+(id==='fold'?'折叠':'展开')+'，请先打开一篇 Markdown 文档');return ok;}case 'clean-properties':if(r){const fields={};for(const [k,v]of Object.entries(r.fm))if(v===''||v===null||(Array.isArray(v)&&!v.length))fields[k]=null;return this.core.patch(r.path,fields);}break;case 'settings':return this.openSettings();case 'report':return this.openReport();case 'action':return this.openAction();case 'wide':this.settings.wideEditor=!this.settings.wideEditor;return this.saveSettings();default:this.notify('请从面板选择具体操作');}}
- /**
-  * 明暗切换：优先切 Obsidian 本体主题；部分移动端把 changeTheme/setTheme 拿掉了，
-  * 这时退回插件自己的明暗覆盖，至少 OpenFlow 的界面会真的变。
-  */
  async toggleTheme(){
-  const dark=document.body.classList.contains('theme-dark');
-  const next=dark?'obsidian':'moonstone';
-  let called=false;
-  try{if(typeof this.app.changeTheme==='function'){this.app.changeTheme(next);called=true;}}catch(_){called=false;}
-  if(!called){try{if(typeof this.app.setTheme==='function'){this.app.setTheme(next);called=true;}}catch(_){called=false;}}
-  // 内部换主题接口各版本行为不一致（有的移动端根本没有、有的调了不动），
-  // 等一拍看 body 上的主题类到底变没变，没变就自己接管。
-  for(let i=0;i<4&&called&&document.body.classList.contains('theme-dark')===dark;i++)await new Promise(r=>setTimeout(r,60));
-  if(called&&document.body.classList.contains('theme-dark')!==dark){
-   this.settings.colorScheme='auto';
-   await this.saveSettings();
-   this.refreshViews();
-   window.setTimeout(()=>{this.applyTheme();this.refreshViews();},120);
-   return;
-  }
-  this.settings.colorScheme=dark?'light':'dark';
-  await this.saveSettings();
-  this.refreshViews();
-  this.notify((this.settings.colorScheme==='dark'?'OpenFlow 已切到深色':'OpenFlow 已切到浅色')+'（Obsidian 本体主题请在「设置 → 外观」里换）');
+  if(this.switchingTheme)return;
+  this.switchingTheme=true;
+  try{
+   const isDark=()=>document.body.classList.contains('theme-dark');
+   const dark=isDark();
+   // Obsidian 1.10 合并了旧版的两个定向命令。只让宿主修改外观。
+   for(const id of ['theme:toggle-light-dark',dark?'theme:use-light':'theme:use-dark']){
+    let accepted=false;
+    try{accepted=await this.app.commands.executeCommandById(id);}catch(_){/* 旧版本可能没有此命令 */}
+    if(accepted!==false)for(let i=0;i<15&&isDark()===dark;i++)await new Promise(r=>setTimeout(r,60));
+    if(isDark()!==dark){this.applyTheme();this.refreshViews();return;}
+   }
+   this.notify('未切换，请在设置 → 外观中更改');
+  }finally{this.switchingTheme=false;}
  }
  onunload(){try{if(this.river)this.river.onunload();}catch(e){}if(this.refreshTimeout)clearTimeout(this.refreshTimeout);if(this.wordSaveTimer)clearTimeout(this.wordSaveTimer);document.body.style.removeProperty('--flow-accent');document.body.classList.remove('flow-wide-editor');}
 }
