@@ -140,9 +140,10 @@ const isArchivedArea = a => {
 function areasCard(ctx) {
   const areas = ctx.records.filter(vm.isArea).filter(a => !isArchivedArea(a));
   const since = new Date(ctx.now.getTime() - 30 * DAY);
+  const graph = vm.createLinkGraph(ctx.records);
   const lanes = areas.map(a => {
     const base = a.path.replace(/\.md$/, '');
-    const linked = ctx.records.filter(r => r.type !== 'Area' && vm.linksTo(r,base,ctx.records));
+    const linked = graph.incoming(base).filter(r => r.type !== 'Area');
     const recentLinks = linked.filter(r => new Date(r.created) >= since).length;
     const lastTouch = Math.max(a.modified || 0, ...linked.map(r => r.modified || 0));
     const dormantDays = Math.floor((ctx.now.getTime() - (lastTouch || 0)) / DAY);
@@ -150,7 +151,7 @@ function areasCard(ctx) {
   }).sort((x, y) => (y.active - x.active) || (y.recentLinks - x.recentLinks));
   const active = lanes.filter(l => l.active);
   const dormant = lanes.filter(l => !l.active);
-  const empty = areas.filter(a => !ctx.records.some(r => r.type !== 'Area' && vm.linksTo(r,a.path,ctx.records))).length;
+  const empty = areas.filter(a => !graph.incoming(a.path).some(r => r.type !== 'Area')).length;
   const laneCell = (l, idx, lead) => h('span', { class: ['flow-dash-lane-cell', lead ? 'is-lead' : ''], title: l.name },
     h('span', { class: 'flow-dash-lane-name is-clickable', role: 'button', tabindex: '0', 'aria-label': `打开 ${l.name}`, text: shortName(l.name), onClick: e => { e.stopPropagation(); ctx.actions && ctx.actions.openPath && ctx.actions.openPath(l.area.path); } }),
     h('span', { class: 'flow-dash-lane-value', text: l.active ? `+${l.recentLinks}` : `${l.dormantDays} 天` }));
@@ -346,7 +347,8 @@ function checkinCard(ctx) {
 
 function exploreCard(ctx) {
   const notes = ctx.records.filter(vm.isNote);
-  const isolated = notes.filter(r => !vm.linkTargets(r).length && !ctx.records.some(other=>other!==r && vm.linksTo(other,r.path,ctx.records)));
+  const graph = vm.createLinkGraph(ctx.records);
+  const isolated = notes.filter(r => !vm.linkTargets(r).length && !graph.hasIncoming(r));
   const openRandom = list => {
     if (!list.length) { ctx.actions && ctx.actions.notify && ctx.actions.notify('没有可打开的笔记'); return; }
     const pick = list[Math.floor(Math.random() * list.length)];

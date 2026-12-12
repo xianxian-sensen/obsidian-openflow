@@ -948,10 +948,12 @@ test('工作区事件：editor-change 计字、editor-menu 存草稿、file-menu
   plugin.data.wordDaily[today] = indexWords;
   mdView.editor.setValue('one two three');
   app.workspace.trigger('editor-change', mdView.editor, mdView);
+  plugin.flushWords();
   await env.flush();
   assert.equal(plugin.data.wordDaily[today], indexWords, '首次事件只建立基线');
   mdView.editor.setValue('one two three four five');
   app.workspace.trigger('editor-change', mdView.editor, mdView);
+  plugin.flushWords();
   await env.flush();
   assert.equal(plugin.data.wordDaily[today], indexWords + 2, '新增 2 个词应记入当日字数');
 

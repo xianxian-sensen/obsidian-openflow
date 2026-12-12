@@ -1,8 +1,9 @@
 'use strict';
 const {TFile,TFolder,normalizePath,stringifyYaml,parseYaml,Notice}=require('obsidian');
+const {RevisionMap}=require('./performance');
 const TM=require('./task-model');const TV=require('./task-views');const M=require('./model');const D=require('./diary');const AI=require('./ai-skills');const IT=require('./inline-tasks');
 class Core{
- constructor(p){this.p=p;this.app=p.app;this.index=new Map();this.queue=Promise.resolve();this.moving=new Set();}
+ constructor(p){this.p=p;this.app=p.app;this.index=new RevisionMap();this.indexReads=new Map();this.queue=Promise.resolve();this.moving=new Set();this.diaryEntryCache=new WeakMap();}
  serial(fn){const r=this.queue.then(fn);this.queue=r.catch(()=>{});return r;}
  async folder(path){path=normalizePath(path);let s='';for(const bit of path.split('/')){if(!bit)continue;s=s?s+'/'+bit:bit;if(!this.app.vault.getAbstractFileByPath(s)){try{await this.app.vault.createFolder(s);}catch(e){if(!this.app.vault.getAbstractFileByPath(s))throw e;}}}}
  async unique(path,content){await this.folder(path.slice(0,path.lastIndexOf('/')));const dot=path.lastIndexOf('.'),base=path.slice(0,dot),ext=path.slice(dot);for(let i=0;i<1000;i++){const dest=i?`${base} - ${i+1}${ext}`:path;if(this.app.vault.getAbstractFileByPath(dest))continue;try{return await this.app.vault.create(dest,content);}catch(e){if(!this.app.vault.getAbstractFileByPath(dest))throw e;}}throw Error('同名文件过多，已停止创建，未覆盖任何文件');}
@@ -26,8 +27,27 @@ class Core{
    throw Error('写入没有生效，可能有其他窗口正在编辑这个文件，请稍后重试');
  }
  split(text){const match=text.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);const raw=match?(parseYaml(match[1])||{}):{};const fix=v=>v instanceof Date?M.utcStamp(v):v;const fm={};for(const[k,v]of Object.entries(raw))fm[k]=Array.isArray(v)?v.map(fix):fix(v);return {fm,body:match?text.slice(match[0].length):text};}
- async refreshFile(file){if(!(file instanceof TFile)||file.extension!=='md')return;const text=await this.app.vault.cachedRead(file),{fm,body}=this.split(text);const type=this.inFolder(file.path,'templatesFolder')||this.inFolder(file.path,'dashboardsFolder')?null:(TM.kind(fm)||M.one(fm['FLO.W']));const display=TM.viewFields(fm);const links=[...text.matchAll(/\[\[([^\]|#]+)(?:[^\]]*)\]\]/g)].map(x=>x[1]);this.index.set(file.path,{file,path:file.path,name:file.basename,type,diary:M.isDiary(fm),status:M.one(display.Status)||'',canonicalStatus:(type==='Task'||type==='Project')?TM.normalizeStatus(type,fm.status):(M.one(fm.Status)||null),fm:display,rawFm:fm,created:M.parseStamp(fm.created||fm['创建时间'])||file.stat.ctime,modified:file.stat.mtime,words:M.countWords(text),links,body});}
- async rebuildIndex(){const keep=new Set();for(const f of this.app.vault.getMarkdownFiles()){keep.add(f.path);await this.refreshFile(f);}for(const key of this.index.keys())if(!keep.has(key))this.index.delete(key);}
+ async refreshFile(file){
+  if(!(file instanceof TFile)||file.extension!=='md')return;
+  const path=file.path,stamp=`${file.stat.mtime}:${file.stat.size}`;
+  const pending=this.indexReads.get(path);
+  if(pending){await pending.promise;if(file.path!==path||pending.stamp!==`${file.stat.mtime}:${file.stat.size}`)return this.refreshFile(file);return;}
+  const entry={stamp,promise:null};
+  entry.promise=this.readIndexFile(file,path).finally(()=>{if(this.indexReads.get(path)===entry)this.indexReads.delete(path);});
+  this.indexReads.set(path,entry);return entry.promise;
+ }
+ async readIndexFile(file,path){const text=await this.app.vault.cachedRead(file),{fm,body}=this.split(text);if(file.path!==path||this.app.vault.getAbstractFileByPath(path)!==file)return;const type=this.inFolder(file.path,'templatesFolder')||this.inFolder(file.path,'dashboardsFolder')?null:(TM.kind(fm)||M.one(fm['FLO.W']));const display=TM.viewFields(fm);const links=[...text.matchAll(/\[\[([^\]|#]+)(?:[^\]]*)\]\]/g)].map(x=>x[1]);this.index.set(file.path,{file,path:file.path,name:file.basename,type,diary:M.isDiary(fm),status:M.one(display.Status)||'',canonicalStatus:(type==='Task'||type==='Project')?TM.normalizeStatus(type,fm.status):(M.one(fm.Status)||null),fm:display,rawFm:fm,created:M.parseStamp(fm.created||fm['创建时间'])||file.stat.ctime,modified:file.stat.mtime,words:M.countWords(text),links,body});}
+ async rebuildIndex(){
+  // Four bounded readers overlap IO without flooding the phone. Yield between
+  // batches so a large cold index does not monopolize the UI thread.
+  const files=this.app.vault.getMarkdownFiles();
+  for(let i=0;i<files.length;i+=32){
+   const batch=files.slice(i,i+32);let cursor=0;
+   await Promise.all(Array.from({length:Math.min(4,batch.length)},async()=>{while(cursor<batch.length)await this.refreshFile(batch[cursor++]);}));
+   if(i+32<files.length)await new Promise(resolve=>setTimeout(resolve,0));
+  }
+  for(const key of this.index.keys())if(!(this.app.vault.getAbstractFileByPath(key) instanceof TFile))this.index.delete(key);
+ }
  inFolder(path,key){const dir=String(this.p.settings[key]||'').replace(/\/$/,'');return !!dir&&(path===dir||path.startsWith(dir+'/'));}
  files(type){return [...this.index.values()].filter(r=>!type||r.type===type);}
  current(){const T=this.app.vault;let f=this.app.workspace.getActiveFile();if(!f&&this.p.lastActivePath){const g=T.getAbstractFileByPath(this.p.lastActivePath);if(g instanceof TFile&&g.extension==='md')f=g;}if(!f&&Array.isArray(this.p.data&&this.p.data.recent))for(const r of this.p.data.recent){const g=T.getAbstractFileByPath(r&&r.path);if(g instanceof TFile&&g.extension==='md'){f=g;break;}}if(!f)return null;return this.index.get(f.path)||null;}
@@ -170,17 +190,19 @@ class Core{
   return { text: raw, date: key, path: file.path, time: M.localStamp().slice(11) };
  }
  /** 读最近 N 天的日记条目（📖 日记 段里的 - 行）。 */
- async diaryEntries(days = this.p.settings.captureDays) {
+ diaryEntries(days = this.p.settings.captureDays) {
   const folder = String(this.p.settings.diaryFolder || D.folderOf(this.p.settings)).replace(/^\/+|\/+$/g, '');
   const min = new Date(); min.setDate(min.getDate() - (Number(days) || 365));
   const floor = M.dayKey(min);
   const out = [];
-  for (const f of this.app.vault.getMarkdownFiles()) {
-   if (folder && f.path !== folder && !f.path.startsWith(folder + '/')) continue;
+  for (const r of this.index.values()) {
+   const f = r.file;
+   if (folder && r.path !== folder && !r.path.startsWith(folder + '/')) continue;
    const key = f.basename;
    if (!M.isDayKey(key) || key < floor) continue;
-   const text = await this.app.vault.cachedRead(f);
-   const entries = D.parseEntries(text);
+   // New index records invalidate cached parsing without retaining old bodies.
+   let entries = this.diaryEntryCache.get(r);
+   if (!entries) { entries = D.parseEntries(r.body); this.diaryEntryCache.set(r, entries); }
    entries.forEach((e, i) => out.push({ id: f.path + '#' + i, diary: true, date: key, text: e.text, path: f.path, time: '' }));
   }
   return out.sort((a, b) => b.date.localeCompare(a.date));
@@ -242,7 +264,13 @@ class Core{
  async daily(date){if(this.p.settings.vaultMode==='adapted')return (await this.ensureDiary(date)).file;const path=this.dailyPath(date);let f=this.app.vault.getAbstractFileByPath(path);if(!f)f=await this.unique(path,`---\nFLO.W:\n  - Note\n笔记类型: Log\n日期: ${date}\n---\n\n# ${date} 日笔记\n\n## 快速捕捉\n\n## 今日打卡\n`);return f;}
  async capture(text,date=M.dayKey()){if(!text.trim())return;if(!M.isDayKey(date))throw Error('日期无效');if(this.p.settings.vaultMode==='adapted')return this.appendDiaryEntry(text,date);const f=await this.daily(date),id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),time=M.localStamp().slice(11);await this.process(f,t=>this.appendSection(t,'快速捕捉',`<!-- flow-capture:${id} -->\n### ${time}\n${text.trim()}\n<!-- /flow-capture:${id} -->\n`));await this.refreshFile(f);this.p.refreshViews();return {id,text,date,time,path:f.path};}
  appendSection(t,title,block){const re=new RegExp('^## '+title+'\\s*$','m'),m=re.exec(t);if(!m)return t+'\n## '+title+'\n\n'+block;const start=m.index+m[0].length,next=t.slice(start).search(/^## /m),end=next<0?t.length:start+next;return t.slice(0,end).trimEnd()+'\n\n'+block+'\n'+t.slice(end);}
- async getCaptures(days=this.p.settings.captureDays){if(this.p.settings.vaultMode==='adapted')return this.diaryEntries(days);const out=[],min=new Date();min.setDate(min.getDate()-days);for(const r of this.files()){if(!r.path.startsWith(this.p.settings.dailyFolder+'/'))continue;const date=r.fm.日期?M.dayKey(r.fm.日期):r.name.match(/^(\d{4})(\d{2})(\d{2})/ )?.slice(1).join('-');if(!date||date<M.dayKey(min))continue;const text=await this.app.vault.cachedRead(r.file);for(const m of text.matchAll(/<!-- flow-capture:([^ ]+) -->\n### (\d{2}:\d{2})\n([\s\S]*?)\n<!-- \/flow-capture:\1 -->/g)){const converted=m[3].match(/\n→ \[\[([^\]]+)\]\]/)?.[1];out.push({id:m[1],time:m[2],text:m[3].replace(/\n→ \[\[[^\]]+\]\]/,''),date,path:r.path,converted});}}return out.sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));}
+ async getCaptures(days=this.p.settings.captureDays){return this.captureSnapshot(days);}
+ captureSnapshot(days=this.p.settings.captureDays){
+  const key=JSON.stringify([this.index.revision,M.dayKey(),days,this.p.settings.vaultMode,this.p.settings.diaryFolder,this.p.settings.dailyFolder]);
+  if(this.captureCache?.key===key)return this.captureCache.value;
+  const value=this.readCaptures(days);this.captureCache={key,value};return value;
+ }
+ readCaptures(days){if(this.p.settings.vaultMode==='adapted')return this.diaryEntries(days);const out=[],min=new Date();min.setDate(min.getDate()-days);for(const r of this.files()){if(!r.path.startsWith(this.p.settings.dailyFolder+'/'))continue;const date=r.fm.日期?M.dayKey(r.fm.日期):r.name.match(/^(\d{4})(\d{2})(\d{2})/ )?.slice(1).join('-');if(!date||date<M.dayKey(min))continue;const text=r.body;for(const m of text.matchAll(/<!-- flow-capture:([^ ]+) -->\n### (\d{2}:\d{2})\n([\s\S]*?)\n<!-- \/flow-capture:\1 -->/g)){const converted=m[3].match(/\n→ \[\[([^\]]+)\]\]/)?.[1];out.push({id:m[1],time:m[2],text:m[3].replace(/\n→ \[\[[^\]]+\]\]/,''),date,path:r.path,converted});}}return out.sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));}
  async convertCapture(c,type,title){if(c&&c.diary){const f=await this.createObject(type,title||String(c.text||'').split('\n')[0].slice(0,65),{},String(c.text||'')+`\n\n来源：[[${c.path.replace(/\.md$/,'')}]]\n`);this.p.refreshViews();return f;}if(c.converted){const f=this.app.metadataCache.getFirstLinkpathDest(c.converted,c.path);if(f)return f;throw Error('已转化的目标不存在，请检查链接');}const f=await this.createObject(type,title||c.text.split('\n')[0].slice(0,65),{},c.text+`\n\n来源：[[${c.path.replace(/\.md$/,'')}]]\n`);await this.process(c.path,t=>t.replace(`\n<!-- /flow-capture:${c.id} -->`,`\n→ [[${f.path.replace(/\.md$/,'')}]]\n<!-- /flow-capture:${c.id} -->`));await this.refreshFile(this.app.vault.getAbstractFileByPath(c.path));this.p.refreshViews();return f;}
  async deleteCapture(c){if(c&&c.diary){const file=this.app.vault.getAbstractFileByPath(c.path);if(!(file instanceof TFile))throw Error('日记不存在');await this.process(file,t=>{const next=D.removeEntry(t,c.text);if(next===null)throw Error('日记里找不到这条速记，未删除');return next;});await this.refreshFile(file);this.p.refreshViews();return;}await this.process(c.path,t=>{const start=t.indexOf(`<!-- flow-capture:${c.id} -->`),marker=`<!-- /flow-capture:${c.id} -->`,end=t.indexOf(marker,start);if(start<0||end<0)throw Error('速记已变化，未删除');return t.slice(0,start)+t.slice(end+marker.length);});await this.refreshFile(this.app.vault.getAbstractFileByPath(c.path));this.p.refreshViews();}
  relatedBase(type,target){const filter=type?`note["FLO.W"].contains("${type}")`:'true';const link=(target||'').replace(/\.md$/,'');const and=[`'${filter}'`];if(link)and.push(`'file.path != "${link}.md"'`,`or:\n        - 'file.hasLink("${link}")'\n        - 'note["关联领域"].contains(link("${link}"))'`);return `filters:\n  and:\n    - ${and.join('\n    - ')}\nproperties:\n  note.Status:\n    displayName: 状态\n  note.计划开始:\n    displayName: 计划开始\nviews:\n  - type: table\n    name: 关联${M.OBJECTS[type]||'内容'}\n    order:\n      - file.name\n      - note.Status\n      - note.关联领域\n      - note.计划开始\n      - note.计划结束\n`;}

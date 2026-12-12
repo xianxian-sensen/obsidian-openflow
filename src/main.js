@@ -1,5 +1,6 @@
 'use strict';
 const {Plugin,Notice,Platform,MarkdownView,Menu,Modal,Setting,TFile}=require('obsidian');
+const {SaveQueue}=require('./performance');
 const {ManagementModal}=require('./management');const {Core}=require('./core');const M=require('./model');const {QuickModal}=require('./ui/quick-modal');const {ReportView,ActionView,PanelView,rerenderView}=require('./views/views');const {FlowSettingTab,SettingsModal}=require('./settings');const RiverFeature=require('./river/river');
 class FlowReborn extends Plugin{
  async onload(){const saved=await this.loadData()||{};this.settings={...M.DEFAULT_SETTINGS,...saved.settings};for(const k of Object.keys(M.DEFAULT_SETTINGS))if(this.settings[k]===undefined)this.settings[k]=M.DEFAULT_SETTINGS[k];this.data={...structuredClone(M.DEFAULT_DATA),...saved.data};this.core=new Core(this);this.river=new RiverFeature(this);this.saving=Promise.resolve();this.ready=false;this.registerView('openflow-panel',leaf=>new PanelView(leaf,this));this.registerView('openflow-report',leaf=>new ReportView(leaf,this));this.registerView('openflow-action',leaf=>new ActionView(leaf,this));this.addSettingTab(new FlowSettingTab(this.app,this));this.addRibbonIcon('panels-top-left','OpenFlow 面板',()=>this.openPanel());this.addRibbonIcon('chart-no-axes-combined','OpenFlow 报表',()=>this.openReport());this.addRibbonIcon('list-checks','OpenFlow 行动',()=>this.openAction());
@@ -8,8 +9,11 @@ class FlowReborn extends Plugin{
  this.registerEvent(this.app.vault.on('create',file=>{if(!this.ready||!(file instanceof TFile)||file.extension!=='md')return;this.guard(async()=>{if(this.settings.autoRoute)await this.core.routeFile(file,'create');await this.core.refreshFile(file);});}));
  this.registerEvent(this.app.vault.on('rename',(file,old)=>{if(!this.ready||!(file instanceof TFile)||file.extension!=='md'||this.core.moving.has(old)||this.core.moving.has(file.path))return;this.core.index.delete(old);this.core.followPath(old,file.path);this.guard(async()=>{if(this.settings.autoRoute)await this.core.routeFile(file,'move');await this.core.refreshFile(file);await this.saveData();this.refreshViews();});}));
  this.registerEvent(this.app.vault.on('delete',file=>{this.core.index.delete(file.path);this.refreshViews();}));
- this.registerEvent(this.app.workspace.on('file-open',file=>{if(!file)return;this.lastActivePath=file.path;this.data.recent=[{path:file.path,time:Date.now()},...this.data.recent.filter(x=>x.path!==file.path)].slice(0,this.settings.recentLimit);this.guard(()=>this.saveData());this.refreshViews();}));
- this.registerEvent(this.app.workspace.on('editor-change',(editor,view)=>{if(!this.ready||!view.file)return;const key=view.file.path,words=M.countWords(editor.getValue());if(!this.wordBaseline)this.wordBaseline=new Map();const previous=this.wordBaseline.get(key)??this.core.index.get(key)?.words;this.wordBaseline.set(key,words);if(previous===undefined||this.settings.wordExclude.some(prefix=>key.startsWith(prefix)))return;const day=M.dayKey();this.data.wordDaily[day]=(this.data.wordDaily[day]||0)+words-previous;if(!this.wordSaveTimer)this.wordSaveTimer=window.setTimeout(()=>{this.wordSaveTimer=null;this.guard(()=>this.saveData());},1500);}));
+ this.registerEvent(this.app.workspace.on('file-open',file=>{if(!file)return;this.lastActivePath=file.path;this.data.recent=[{path:file.path,time:Date.now()},...this.data.recent.filter(x=>x.path!==file.path)].slice(0,this.settings.recentLimit);this.guard(()=>this.saveData());this.refreshViews(['openflow-panel']);}));
+ this.registerEvent(this.app.workspace.on('editor-change',(editor,view)=>this.queueWords(editor,view)));
+  this.registerEvent(this.app.workspace.on('active-leaf-change',()=>{this.flushWords();this.refreshViews();}));
+  this.registerEvent(this.app.workspace.on('layout-change',()=>this.refreshViews()));
+  this.registerDomEvent(document,'visibilitychange',()=>{this.flushWords();if(document.visibilityState==='visible')this.refreshViews();else this.guard(()=>this.saveData());});
  this.registerEvent(this.app.workspace.on('editor-menu',(menu,editor,view)=>{const text=editor.getSelection();if(!text)return;menu.addItem(i=>i.setTitle('OpenFlow：移入草稿').setIcon('archive').onClick(()=>this.guard(async()=>{await this.core.addDraft(view.file.path,text);if(editor.getSelection()===text)editor.replaceSelection('');})));}));
  this.registerEvent(this.app.workspace.on('file-menu',(menu,file)=>{if(!(file instanceof TFile))return;menu.addItem(i=>i.setTitle('OpenFlow：加入收藏').setIcon('bookmark').onClick(()=>this.guard(async()=>{if(!this.data.favorites.some(x=>x.path===file.path))this.data.favorites.push({path:file.path,group:'默认'});await this.saveData();this.refreshViews();})));}));
  this.registerEvent(this.app.workspace.on('css-change',()=>{if(!this.ready)return;this.applyTheme();this.refreshViews();}));
@@ -18,10 +22,45 @@ class FlowReborn extends Plugin{
  }
  guard(fn){return Promise.resolve().then(fn).catch(e=>{console.error('[OpenFlow]',e);this.notify(e.message||String(e));});}
  notify(t){new Notice(t,6500);}
- persist(){this.saving=this.saving.catch(()=>{}).then(()=>super.saveData({settings:this.settings,data:this.data}));return this.saving;}
+ queueWords(editor,view){
+  if(!this.ready||!view?.file)return;
+  const path=view.file.path;
+  if(this.pendingWords&&(this.pendingWords.file!==view.file||this.pendingWords.editor!==editor||this.pendingWords.day!==M.dayKey()))this.flushWords();
+  if(this.settings.wordExclude.some(prefix=>path.startsWith(prefix)))return;
+  if(!this.wordBaseline)this.wordBaseline=new Map();
+  if(!this.pendingWords)this.pendingWords={editor,file:view.file,path,day:M.dayKey(),previous:this.wordBaseline.get(path)??this.core.index.get(path)?.words};
+  // Snapshot before Obsidian can reuse this Editor for a different file.
+  this.pendingWords.text=editor.getValue();
+  if(!this.wordCountTimer)this.wordCountTimer=window.setTimeout(()=>this.flushWords(),250);
+ }
+ flushWords(){
+  if(this.wordCountTimer){clearTimeout(this.wordCountTimer);this.wordCountTimer=null;}
+  const pending=this.pendingWords;this.pendingWords=null;if(!pending)return;
+  const words=M.countWords(pending.text);this.wordBaseline.set(pending.path,words);
+  if(pending.previous===undefined)return;
+  this.data.wordDaily[pending.day]=(this.data.wordDaily[pending.day]||0)+words-pending.previous;
+  if(!this.wordSaveTimer)this.wordSaveTimer=window.setTimeout(()=>{this.wordSaveTimer=null;this.guard(()=>this.saveData());},1500);
+ }
+ persist(){
+  this.flushWords();
+  if(!this.saveQueue)this.saveQueue=new SaveQueue(()=>super.saveData({settings:this.settings,data:this.data}));
+  this.saving=this.saveQueue.request();return this.saving;
+ }
  saveData(){return this.persist();}saveSettings(){this.applyTheme();const done=this.persist();if(this.core&&this.core.syncAiContract)this.guard(()=>this.core.syncAiContract());return done;}
  applyTheme(){document.body.style.setProperty('--flow-accent',this.settings.accent);document.body.classList.toggle('flow-wide-editor',!!this.settings.wideEditor);}
- refreshViews(){if(this.refreshTimeout)return;this.refreshTimeout=window.setTimeout(()=>{this.refreshTimeout=null;for(const type of ['openflow-panel','openflow-report','openflow-action'])for(const leaf of this.app.workspace.getLeavesOfType(type))if(leaf.view.render)this.guard(()=>rerenderView(leaf.view));},150);}
+ refreshViews(types=['openflow-panel','openflow-report','openflow-action']){
+  if(!this.refreshTypes)this.refreshTypes=new Set();for(const type of types)this.refreshTypes.add(type);
+  if(this.refreshTimeout||this.unloading)return;
+  this.refreshTimeout=window.setTimeout(()=>{
+   this.refreshTimeout=null;const types=[...this.refreshTypes];this.refreshTypes.clear();
+   if(document.visibilityState==='hidden')return;
+   for(const type of types)for(const leaf of this.app.workspace.getLeavesOfType(type)){
+    const el=leaf.containerEl||leaf.view.containerEl;
+    if(el&&typeof el.isShown==='function'&&!el.isShown())continue;
+    if(leaf.view.render)this.guard(()=>rerenderView(leaf.view));
+   }
+  },150);
+ }
  async openFile(f){if(f)await this.app.workspace.getLeaf(false).openFile(f);}
  async view(type,tab){const ws=this.app.workspace;const wantSidebar=type==='openflow-panel'&&(this.settings.panelMode||'sidebar')!=='tab';const inRight=leaf=>{try{return !!leaf&&((leaf.getRoot&&leaf.getRoot()===ws.rightSplit)||!!(ws.rightSplit&&ws.rightSplit.containerEl&&leaf.containerEl&&ws.rightSplit.containerEl.contains(leaf.containerEl)));}catch(e){return false;}};let leaf=ws.getLeavesOfType(type)[0];if(leaf&&wantSidebar&&!inRight(leaf)){try{await leaf.detach();}catch(e){}leaf=null;}if(leaf&&!wantSidebar&&type==='openflow-panel'&&inRight(leaf)){try{await leaf.detach();}catch(e){}leaf=null;}if(!leaf){leaf=wantSidebar?ws.getRightLeaf(false):ws.getLeaf('tab');if(!leaf)leaf=ws.getLeaf('tab');await leaf.setViewState({type,active:true});}if(wantSidebar){try{ws.rightSplit?.expand?.();}catch(e){}}if(tab){leaf.view.tab=tab;leaf.view.activeTab=tab;try{const st=leaf.view._uiState||(leaf.view._uiState={});if(type==='openflow-report')st.reportTab=tab;else if(type==='openflow-action')st.actionTab=({今日行动:'list',未来规划:'calendar',未读剪藏:'reading'})[tab]||tab;else if(type==='openflow-panel')st.tab=({动作:'dock',速记:'capture',收藏:'recent',创作:'creation',打卡:'checkin'})[tab]||tab;}catch(e){}}if(!this.core.files().length)await this.core.rebuildIndex();await ws.revealLeaf(leaf);if(leaf.view.render)await leaf.view.render();return leaf;}
  openManagement(type,status){const modal=new ManagementModal(this,type);modal.status=status||'';modal.open();return modal;}
@@ -53,7 +92,7 @@ class FlowReborn extends Plugin{
    this.notify('未切换，请在设置 → 外观中更改');
   }finally{this.switchingTheme=false;}
  }
- onunload(){try{if(this.river)this.river.onunload();}catch(e){}if(this.refreshTimeout)clearTimeout(this.refreshTimeout);if(this.wordSaveTimer)clearTimeout(this.wordSaveTimer);document.body.style.removeProperty('--flow-accent');document.body.classList.remove('flow-wide-editor');}
+ onunload(){this.unloading=true;this.flushWords();this.guard(()=>this.saveData());try{if(this.river)this.river.onunload();}catch(e){}if(this.refreshTimeout)clearTimeout(this.refreshTimeout);if(this.wordSaveTimer)clearTimeout(this.wordSaveTimer);document.body.style.removeProperty('--flow-accent');document.body.classList.remove('flow-wide-editor');}
 }
 class ReminderModal extends Modal{constructor(p,r){super(p.app);this.p=p;this.r=r;}onOpen(){this.contentEl.createEl('h3',{text:'排期提醒'});this.contentEl.createEl('p',{text:this.r.name});for(const [name,ms]of [['10 分钟',600000],['1 小时',3600000],['次日 09:00',0]])new Setting(this.contentEl).setName('推迟 '+name).addButton(b=>b.setButtonText('推迟').onClick(()=>this.p.guard(async()=>{let d=new Date(Date.now()+ms);if(!ms){d.setDate(d.getDate()+1);d.setHours(9,0,0,0);}const cfg=this.p.data.reminders[this.r.path]||{basis:this.r.fm['计划开始']?'计划开始':'计划结束',advanceDays:0};cfg.snoozeUntil=M.localStamp(d);this.p.data.reminders[this.r.path]=cfg;await this.p.core.patch(this.r.path,{[cfg.basis]:cfg.snoozeUntil});await this.p.saveData();this.close();})));}onClose(){this.contentEl.empty();}}
 module.exports=FlowReborn;

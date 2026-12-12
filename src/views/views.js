@@ -15,7 +15,8 @@ const panel = require('./panel');
 const { searchSelect } = require('../ui/search');
 
 function buildRecords(core) {
-  return core.files().map(r => ({
+  if (core._viewRecords?.revision === core.index?.revision && core.index?.revision !== undefined) return core._viewRecords.value;
+  const value = core.files().map(r => ({
     path: r.path,
     name: r.name,
     type: r.type,
@@ -30,6 +31,8 @@ function buildRecords(core) {
     body: r.body || '',
     file: r.file,
   }));
+  core._viewRecords = { revision: core.index?.revision, value };
+  return value;
 }
 
 /** 视图内部自己的 .view-content 是滚动容器；重绘时把滚动位置带过去，避免整页跳回顶部。 */
@@ -50,14 +53,18 @@ async function rerenderView(view) {
 async function buildCtx(plugin, view, tab) {
   const p = plugin;
   const records = buildRecords(p.core);
-  let captures = [];
-  try { captures = p.core.getCaptures ? await p.core.getCaptures() : []; } catch (_) { captures = []; }
+  // Renderers switch tabs using the same ctx. A lazy getter supports that
+  // without loading captures for task/action pages which never use them.
+  const appData = Object.assign({}, p.data);
+  Object.defineProperty(appData, 'captures', { enumerable: true, get() {
+    try { return p.core.captureSnapshot ? p.core.captureSnapshot() : (p.data.captures || []); } catch (_) { return []; }
+  } });
   const ctx = {
     now: new Date(),
     state: view ? (view._uiState || (view._uiState = {})) : {},
     records,
     current: (() => { try { const r = p.core.current(); return r ? { path: r.path, name: r.name, type: r.type, words: r.words || 0 } : null; } catch (_) { return null; } })(),
-    app: Object.assign({}, p.data, { captures }),
+    app: appData,
     plugin: p,
     settings: p.settings,
     mobile: !!Platform.isMobile,
@@ -841,13 +848,22 @@ class RelationModal extends Modal {
   onClose() { this.contentEl.empty(); }
 }
 
+/** A newer async render must win; don't clear the live DOM before ctx is ready. */
+async function renderLatest(view, renderer) {
+  const seq = (view._renderSeq || 0) + 1; view._renderSeq = seq;
+  const ctx = await buildCtx(view.p, view, view.tab);
+  if (seq !== view._renderSeq) return;
+  const host = resetHost(view); fitInsets(host);
+  return renderer.render(host, ctx, { tab: view.tab });
+}
+
 class ReportView extends ItemView {
   constructor(leaf, plugin) { super(leaf); this.p = plugin; this.tab = 'overview'; }
   getViewType() { return 'openflow-report'; }
   getDisplayText() { return 'FLO.W 报表'; }
   getIcon() { return 'chart-no-axes-combined'; }
   async onOpen() { await this.render(); }
-  async render() { const host = resetHost(this); fitInsets(host); return report.render(host, await buildCtx(this.p, this, this.tab), { tab: this.tab }); }
+  async render() { return renderLatest(this, report); }
 }
 
 class ActionView extends ItemView {
@@ -856,7 +872,7 @@ class ActionView extends ItemView {
   getDisplayText() { return 'FLO.W 行动'; }
   getIcon() { return 'list-checks'; }
   async onOpen() { await this.render(); }
-  async render() { const host = resetHost(this); fitInsets(host); return action.render(host, await buildCtx(this.p, this, this.tab), { tab: this.tab }); }
+  async render() { return renderLatest(this, action); }
 }
 
 class PanelView extends ItemView {
@@ -865,7 +881,7 @@ class PanelView extends ItemView {
   getDisplayText() { return 'FLO.W 面板'; }
   getIcon() { return 'panels-top-left'; }
   async onOpen() { await this.render(); }
-  async render() { const host = resetHost(this); fitInsets(host); return panel.render(host, await buildCtx(this.p, this, this.tab), { tab: this.tab }); }
+  async render() { return renderLatest(this, panel); }
 }
 
 module.exports = { ReportView, ActionView, PanelView, QuickCreateModal, ThemeColorModal, HelpModal, WritingGoalModal, SprintModal, CustomRangeModal, RelationModal, buildCtx, buildRecords, rerenderView, fitInsets };

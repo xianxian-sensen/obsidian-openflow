@@ -147,6 +147,38 @@ const linksTo = (r, target, records = []) => {
   });
 };
 
+/** Build one reverse-link index per report render, not one vault scan per pair.
+ * Preserve linksTo's exact/relative/unique-basename semantics (including ambiguity).
+ * The snapshot is intentionally local: no stale cache after edits or renames.
+ */
+const createLinkGraph = records => {
+  const strip = s => String(s || '').replace(/\.md$/, '');
+  const paths = new Map(), names = new Map(), incoming = new Map();
+  for (const r of records) {
+    const path = strip(r.path); paths.set(path, r);
+    const name = path.split('/').pop();
+    names.set(name, names.has(name) ? null : path);
+  }
+  for (const r of records) {
+    const parent = String(r.path || '').split('/').slice(0, -1).join('/');
+    const targets = new Set();
+    for (const link of linkTargets(r)) {
+      targets.add(link);
+      targets.add((parent ? parent + '/' : '') + link);
+      if (!link.includes('/') && names.get(link)) targets.add(names.get(link));
+    }
+    for (const target of targets) {
+      if (!paths.has(target)) continue;
+      if (!incoming.has(target)) incoming.set(target, []);
+      incoming.get(target).push(r);
+    }
+  }
+  return {
+    incoming: target => incoming.get(strip(target)) || [],
+    hasIncoming: r => (incoming.get(strip(r.path)) || []).some(other => other !== r),
+  };
+};
+
 const areaOf = r => {
   const raw = r.fm && r.fm['关联领域'];
   if (!raw) return null;
@@ -171,6 +203,6 @@ module.exports = {
   recordStatus, one, dateOf, startOfDay, daysBetween, DAY, daySeq, dayKey, pad2,
   isDone, isTask, isProject, isNote, isInfo, isArea, isOverdue, overdueDays,
   planStart, planEnd, dueDate, doneDate, progress, fmtRelative,
-  createdByDay, hourBuckets, topHours, wordTotal, streakOf, doneInRange, linksTo,
+  createdByDay, hourBuckets, topHours, wordTotal, streakOf, doneInRange, linksTo, createLinkGraph,
   areaOf, projectOf, statusLabel, linkTargets, fmLinkTargets, TASK_DONE_STATUSES,
 };
