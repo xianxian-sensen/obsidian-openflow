@@ -12,6 +12,7 @@ const M = require('../model');
 const report = require('./report');
 const action = require('./action');
 const panel = require('./panel');
+const { searchSelect } = require('../ui/search');
 
 function buildRecords(core) {
   return core.files().map(r => ({
@@ -763,23 +764,26 @@ class RelationModal extends Modal {
     }
     list = list.filter(r => r.path !== cur.path);
     if (!list.length) { contentEl.createEl('p', { text: '还没有可关联的对象。' }); return; }
-    const select = contentEl.createEl('select', { cls: 'dropdown' });
-    for (const r of list) select.createEl('option', { value: r.path, text: (r.name || r.path) + ' · ' + r.kind });
+    contentEl.createEl('p', { cls: 'openflow-field-hint', text: '输入名字筛选，点一项即关联（也支持键盘 ↑↓ 和回车）。' });
+    const picker = searchSelect(contentEl, {
+      options: list.map(r => ({ value: r.path, label: r.name || r.path, hint: FIELD_LABELS[r.kind] || r.kind || '' })),
+      placeholder: this.opts.type === 'Task' ? '搜索任务…' : (this.opts.recents ? '搜索最近打开…' : '搜索任务 / 项目 / 笔记…'),
+      emptyText: '没有匹配的对象',
+      onPick: async (o) => {
+        const target = list.find(r => r.path === o.value);
+        if (!target) return;
+        try {
+          await p.core.addLink(cur.path, target.path, target.kind);
+          p.notify('已关联' + (FIELD_LABELS[target.kind] || '文档') + '：' + target.name);
+          this.close();
+        } catch (e) { p.notify(e.message || String(e)); }
+      },
+    });
     const actions = contentEl.createDiv({ cls: 'openflow-field-actions' });
-    const ok = actions.createEl('button', { text: '确定', cls: 'mod-cta' });
-    ok.type = 'button';
     const cancel = actions.createEl('button', { text: '取消' });
     cancel.type = 'button';
     cancel.onclick = () => this.close();
-    ok.onclick = async () => {
-      const target = list.find(r => r.path === select.value);
-      if (!target) return;
-      try {
-        await p.core.addLink(cur.path, target.path, target.kind);
-        p.notify('已关联' + (FIELD_LABELS[target.kind] || '文档') + '：' + target.name);
-        this.close();
-      } catch (e) { p.notify(e.message || String(e)); }
-    };
+    picker.focus();
   }
   onClose() { this.contentEl.empty(); }
 }
@@ -811,4 +815,4 @@ class PanelView extends ItemView {
   async render() { const host = resetHost(this); fitInsets(host); return panel.render(host, await buildCtx(this.p, this, this.tab), { tab: this.tab }); }
 }
 
-module.exports = { ReportView, ActionView, PanelView, QuickCreateModal, ThemeColorModal, HelpModal, WritingGoalModal, SprintModal, CustomRangeModal, buildCtx, buildRecords, rerenderView };
+module.exports = { ReportView, ActionView, PanelView, QuickCreateModal, ThemeColorModal, HelpModal, WritingGoalModal, SprintModal, CustomRangeModal, RelationModal, buildCtx, buildRecords, rerenderView };
