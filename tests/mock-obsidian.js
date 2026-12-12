@@ -1,4 +1,5 @@
 'use strict';
+const moment = require('./mock-moment');
 /*
  * tests/mock-obsidian.js
  *
@@ -755,6 +756,8 @@ class Workspace {
 
   getLeafById(id) { return this._leaves.find((leaf) => leaf.id === id) || null; }
 
+  registerView(type, factory) { this._viewFactories.set(type, factory); }
+
   getActiveFile() {
     if (this.activeFile) return this.activeFile;
     const leaf = this.activeLeaf;
@@ -912,6 +915,13 @@ class Component {
   onunload() {}
   load() { this.onload(); }
   unload() { this.onunload(); }
+}
+
+class MarkdownRenderChild extends Component {
+  constructor(containerEl) {
+    super();
+    this.containerEl = containerEl || document.createElement('div');
+  }
 }
 
 class ItemView extends Component {
@@ -1211,7 +1221,7 @@ class Plugin extends Component {
   constructor(app, manifest) {
     super();
     this.app = app;
-    this.manifest = manifest || { id: 'openflow', name: 'OpenFlow', version: '1.0.2', minAppVersion: '1.5.0' };
+    this.manifest = manifest || { id: 'openflow', name: 'OpenFlow', version: require('../package.json').version, minAppVersion: '1.9.0' };
     this._views = new Map();
     this._commands = [];
     this._ribbon = [];
@@ -1250,6 +1260,7 @@ class Plugin extends Component {
     return el;
   }
   addCommand(command) { this._commands.push(command); return command; }
+  registerMarkdownCodeBlockProcessor(lang, fn) { this._codeBlocks = this._codeBlocks || new Map(); this._codeBlocks.set(lang, fn); return { unload() {} }; }
   registerMarkdownPostProcessor(fn) { this._postProcessors.push(fn); return { unload() {} }; }
   registerObsidianProtocolHandler(action, handler) { this._protocolHandlers.push({ action, handler }); }
   registerHoverLinkSource() {}
@@ -1365,6 +1376,7 @@ module.exports = {
   Plugin,
   ItemView,
   MarkdownView,
+  MarkdownRenderChild,
   Modal,
   Setting,
   PluginSettingTab,
@@ -1394,6 +1406,7 @@ module.exports = {
   setIcon,
   prepareSimpleSearch,
   parseLinktext,
+  moment,
   // Non-Obsidian test-bench extras
   __mock,
 };

@@ -1,0 +1,45 @@
+'use strict';
+// Task Management 2.0: disk schema is canonical; legacy fields are view-only.
+const M=require('./model');
+const TASK_STATUSES=['inbox','todo','doing','done','abandon'];
+const PROJECT_STATUSES=['todo','doing','done','abandon'];
+const PRIORITIES=['Urgent','High','Normal','Low'];
+const STATUS_LABELS={inbox:'收集箱',todo:'待办',doing:'进行中',done:'已完成',abandon:'已放弃'};
+const LEGACY_TO_NEW={Status:'status',创建时间:'created',计划开始:'start_date',计划结束:'due_date',完成时间:'completed_date',优先级:'priority',关联项目:'project'};
+// 旧写法（含 1.0 的 Doing/Todo/Waiting/Cancel 与上一版的 Inbox/Deferred/Active）统一收口到新状态。
+const STATUS_ALIASES={
+ inbox:'inbox',todo:'todo',doing:'doing',done:'done',abandon:'abandon',
+ Inbox:'inbox',Todo:'todo',Doing:'doing',Done:'done',Abandon:'abandon',Abandoned:'abandon',
+ Deferred:'todo',Waiting:'todo',Active:'doing','On Hold':'todo',Completed:'done',
+ Cancelled:'abandon',Cancel:'abandon',Archived:'done',Paused:'todo',
+};
+function kind(fm){return fm&&fm.type==='task'?'Task':fm&&fm.type==='project'?'Project':null;}
+function states(type){return type==='Project'?PROJECT_STATUSES:TASK_STATUSES;}
+function defaultStatus(type){return type==='Project'?'todo':'inbox';}
+/** 把任意历史写法收成小写规范状态；空值返回 ''。 */
+function normalizeStatus(type,value){
+ if(value===undefined||value===null||value==='')return '';
+ const raw=String(value).trim();
+ const hit=STATUS_ALIASES[raw]||STATUS_ALIASES[raw.toLowerCase()];
+ if(hit)return hit;
+ if(states(type).includes(raw))return raw;
+ return raw;
+}
+function statusFor(type,status){return normalizeStatus(type,status);}
+function date(value){if(!value)return '';const s=String(value);if(!M.isDayKey(s.slice(0,10))||!(s.length===10||/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/.test(s)))throw Error('日期无效');return s;}
+function canonicalFields(type,fields){const out={};for(const [key,value]of Object.entries(fields)){let k=LEGACY_TO_NEW[key]||key;if(type==='Project'&&k==='due_date')k='target_date';let v=value;if(k==='status')v=normalizeStatus(type,v);if(k==='project'){if(Array.isArray(v)){if(v.length>1)throw Error('一个任务只能有一个所属项目');v=v[0]||null;}}if(k==='FLO.W'||k==='关联领域'||k==='area')continue;out[k]=v;}return out;}
+function validate(type,fields){if(fields.status&&!states(type).includes(fields.status))throw Error('状态不适用于此对象');if(fields.priority&&!PRIORITIES.includes(fields.priority))throw Error('优先级无效');for(const k of ['created','start_date','due_date','target_date','completed_date'])if(fields[k])date(fields[k]);const end=fields.due_date||fields.target_date;if(fields.start_date&&end&&new Date(fields.start_date)>new Date(end))throw Error('结束日期不能早于开始日期');if(fields.project&&typeof fields.project!=='string')throw Error('所属项目必须是单个内链');}
+function create(type,title,fields={},body=''){
+ const fm={type:type.toLowerCase(),status:defaultStatus(type),created:M.dayKey(),start_date:null,...(type==='Task'?{due_date:null,project:null}:{target_date:null,related_projects:[]}),completed_date:null,priority:'Normal',area:null,...canonicalFields(type,fields)};
+ validate(type,fm);if(fm.status==='done'&&!fm.completed_date)fm.completed_date=M.dayKey();
+ const content=body|| (type==='Task'?`# ${title}\n\n## 完成标准\n\n## 执行记录\n`:`# ${title}\n\n## 1. 目标\n\n## 2. 预期成果\n\n## 3. 项目任务\n\n\`\`\`base\nfilters:\n  and:\n    - 'note.type == "task"'\n    - 'note.project == this.file.asLink()'\nviews:\n  - type: table\n    name: 关联任务\n    order:\n      - file.name\n      - status\n      - priority\n      - start_date\n      - due_date\n\`\`\`\n\n## 4. 下一步行动\n\n## 5. 项目资料\n\n## 6. 项目复盘\n\n### 成果\n\n### 问题\n\n### 经验\n`);
+ return {fm,body:content};
+}
+/** 旧报表只看懂 1.0 的 Status 文案，这里按映射给出显示值，不改盘上数据。 */
+function viewFields(fm){const type=kind(fm);if(!type)return fm;
+ const status=normalizeStatus(type,fm.status);
+ const map=type==='Project'?{todo:'Todo',doing:'Doing',done:'Done',abandon:'Cancel'}:{inbox:'Todo',todo:'Todo',doing:'Doing',done:'Done',abandon:'Cancel'};
+ return {...fm,'FLO.W':[type],Status:map[status]||status,'创建时间':fm.created,'计划开始':fm.start_date,'计划结束':fm.due_date||fm.target_date,'完成时间':fm.completed_date,'优先级':fm.priority,'关联项目':fm.project?[fm.project]:[]};}
+/** 迁移：把盘上旧状态写法换成新状态，返回需要写入的值（没变化时返回 null）。 */
+function migrateStatus(type,value){const next=normalizeStatus(type,value);if(!next||next===value)return null;return states(type).includes(next)?next:defaultStatus(type);}
+module.exports={TASK_STATUSES,PROJECT_STATUSES,PRIORITIES,STATUS_LABELS,kind,states,defaultStatus,normalizeStatus,statusFor,canonicalFields,validate,create,viewFields,date,migrateStatus};

@@ -12,6 +12,7 @@ const M = require('../model');
 const report = require('./report');
 const action = require('./action');
 const panel = require('./panel');
+const { searchSelect } = require('../ui/search');
 
 function buildRecords(core) {
   return core.files().map(r => ({
@@ -19,6 +20,7 @@ function buildRecords(core) {
     name: r.name,
     type: r.type,
     status: r.status || '',
+    canonicalStatus: r.canonicalStatus || '',
     noteType: M.one(r.fm && r.fm['笔记类型']) || '',
     created: r.created,
     modified: r.modified,
@@ -56,6 +58,7 @@ async function buildCtx(plugin, view, tab) {
     records,
     current: (() => { try { const r = p.core.current(); return r ? { path: r.path, name: r.name, type: r.type, words: r.words || 0 } : null; } catch (_) { return null; } })(),
     app: Object.assign({}, p.data, { captures }),
+    plugin: p,
     settings: p.settings,
     mobile: !!Platform.isMobile,
     dark: document.body.classList.contains('theme-dark'),
@@ -75,7 +78,7 @@ async function buildCtx(plugin, view, tab) {
       patch(path, fields) { return p.core.patch(path, fields); },
       complete(path) { return p.core.complete(path); },
       schedule(path, start, end) { return p.core.schedule(path, start, end); },
-      capture(text) { return p.core.capture(text); },
+      capture(text, date) { return p.core.capture(text, date); },
       convertCapture(c, type, title) { return p.core.convertCapture(c, type, title); },
       deleteCapture(c) { return p.core.deleteCapture(c); },
       refresh() { if (view) view.render(); else p.refreshViews(); },
@@ -108,13 +111,14 @@ async function buildCtx(plugin, view, tab) {
           else p.refreshViews();
         });
       },
-      create(type) { new QuickCreateModal(p, type).open(); },
+      create(type) { if(p.settings.vaultMode==='adapted'&&['Task','Project','Area'].includes(type)){const {ManagementModal}=require('../management');const modal=new ManagementModal(p,type);modal.open();modal.editor();return;}new QuickCreateModal(p, type).open(); },
       createBase() { return p.guard(() => p.core.createBase()); },
       createCanvas() { return p.guard(() => p.core.createCanvas()); },
       openToday() { return p.guard(async () => p.openFile(await p.core.periodic('day'))); },
       openDay(key) { return p.guard(async () => p.openFile(await p.core.periodic('day', new Date(String(key) + 'T12:00:00')))); },
       openPeriodic(kind, date) { const d = date instanceof Date ? date : new Date(); return p.guard(async () => p.openFile(await p.core.periodic(kind, d))); },
       openBase(type, status) {
+        if(p.settings.vaultMode==='adapted'&&['Task','Project','Area'].includes(type)){return p.openManagement(type,status);}
         const names = { Task: '任务', Project: '项目', Note: '笔记', Area: '领域', Info: '剪藏' };
         const label = names[type] || '任务';
         const path = `主页/${label}总览.base`;
@@ -231,6 +235,152 @@ async function buildCtx(plugin, view, tab) {
       deleteDraft(id) { p.data.drafts = (p.data.drafts || []).filter(d => d.id !== id); return p.guard(() => p.saveData()).then(() => ctx.rerender && ctx.rerender()); },
       close() { try { if (view && view.leaf) view.leaf.detach(); } catch (_) { /* ignore */ } },
       openSettings() { p.openSettings(); },
+
+      // ---- 面板「动作」页的真实实现（1.1.1 起，不再只是提示） ----
+      currentPath() { const r = p.core.current(); return r ? r.path : ''; },
+      requirePath() { const path = this.currentPath(); if (!path) throw new Error('请先打开一篇 Markdown 笔记'); return path; },
+      copyText(text, message) {
+        return Promise.resolve()
+          .then(() => navigator.clipboard.writeText(String(text)))
+          .then(() => { p.notify(message || '已复制'); })
+          .catch(() => p.notify('当前环境不支持剪贴板'));
+      },
+      copyCurrentPath() { const path = this.requirePath(); return this.copyText(path, '已复制路径'); },
+      copyCurrentLink() { const path = this.requirePath(); return this.copyText('[[' + path.replace(/\.md$/, '') + ']]', '已复制内链'); },
+      pickRelation(type) { this.requirePath(); new RelationModal(p, { type }).open(); },
+      pickRecentRelation() { this.requirePath(); new RelationModal(p, { recents: true, title: '关联最近打开' }).open(); },
+      scheduleCurrent() { const path = this.requirePath(); new ScheduleModal(p, path).open(); },
+      clearCurrentReminder() {
+        const path = this.requirePath();
+        return this.clearReminder(path).then(() => p.notify('已取消提醒'));
+      },
+      setFieldToday(field) {
+        const path = this.requirePath();
+        return p.guard(() => p.core.patch(path, { [field]: M.dayKey() })).then(() => rerenderView(view));
+      },
+      refreshCurrent() {
+        const path = this.requirePath();
+        const file = p.app.vault.getAbstractFileByPath(path);
+        if (!(file instanceof TFile)) throw new Error('当前文件不存在');
+        return p.guard(async () => { await p.core.refreshFile(file); p.refreshViews(); p.notify('已刷新识别'); });
+      },
+      cleanEmptyFields() {
+        const path = this.requirePath();
+        const rec = p.core.index.get(path) || {};
+        const fields = {};
+        for (const [key, value] of Object.entries(rec.fm || {})) if (value === '' || value === null || (Array.isArray(value) && !value.length)) fields[key] = null;
+        if (!Object.keys(fields).length) { p.notify('没有空属性'); return Promise.resolve(); }
+        return p.guard(() => p.core.patch(path, fields)).then(() => p.notify('已清空空属性'));
+      },
+      addEmptyField(field) {
+        const path = this.requirePath();
+        return p.guard(() => p.core.patch(path, { [field]: '' })).then(() => rerenderView(view));
+      },
+      customField() {
+        const path = this.requirePath();
+        new FieldsModal(p, {
+          title: '添加自定义属性',
+          fields: [{ key: 'name', label: '属性名', value: '' }, { key: 'value', label: '属性值', value: '' }],
+          onSubmit: async (v) => {
+            if (!v.name) throw new Error('属性名不能为空');
+            await p.core.patch(path, { [v.name]: v.value });
+            p.notify('已写入属性：' + v.name);
+            await rerenderView(view);
+          },
+        }).open();
+      },
+      createCustomTemplate(type) {
+        new FieldsModal(p, {
+          title: '新建' + (M.OBJECTS[type] || '') + '模板',
+          fields: [{ key: 'name', label: '模板名', value: '' }],
+          onSubmit: async (v) => {
+            if (!v.name) throw new Error('模板名不能为空');
+            const file = await p.core.createTemplate(type, v.name);
+            if (file && file.path) await p.app.workspace.getLeaf(false).openFile(file);
+            p.notify('已新建模板：' + v.name);
+          },
+        }).open();
+      },
+      openTemplate(type) {
+        return p.guard(async () => {
+          const file = await p.core.editDefaultTemplate(type);
+          if (!(file instanceof TFile)) throw new Error('默认模板不存在，可在设置里补建');
+          await p.app.workspace.getLeaf(false).openFile(file);
+        });
+      },
+      insertRelatedBase(type) {
+        const path = this.requirePath();
+        return p.guard(() => p.core.insertRelated(type, path)).then(() => p.notify('已插入 ' + (M.OBJECTS[type] || '') + ' Base'));
+      },
+      foldLists(mode) {
+        const id = mode === 'unfold' ? 'editor:unfold-all' : 'editor:fold-all';
+        const ok = p.app.commands.executeCommandById(id);
+        if (!ok) p.notify('当前视图不支持' + (mode === 'unfold' ? '展开' : '折叠') + '，请先打开 Markdown 笔记');
+        return Promise.resolve(ok);
+      },
+      foldCurrentFileLists() { this.requirePath(); return this.foldLists('fold'); },
+      unfoldCurrentFileLists() { this.requirePath(); return this.foldLists('unfold'); },
+      addCover() {
+        const path = this.requirePath();
+        new FieldsModal(p, {
+          title: '添加封面',
+          desc: '填图片链接、库内路径（工具/附件/…）或 https 地址。',
+          fields: [{ key: 'cover', label: '封面', value: '' }],
+          onSubmit: async (v) => {
+            if (!v.cover) throw new Error('请填写封面地址');
+            await p.core.patch(path, { '封面': v.cover });
+            p.notify('已写入封面属性');
+            await rerenderView(view);
+          },
+        }).open();
+      },
+      addTimePrefix() {
+        const path = this.requirePath();
+        return p.guard(async () => {
+          const file = p.app.vault.getAbstractFileByPath(path);
+          if (!(file instanceof TFile)) throw new Error('当前文件不存在');
+          const prefix = M.dayKey().replace(/-/g, '') + ' - ';
+          if (file.basename.startsWith(prefix)) { p.notify('标题已经有时间前缀'); return; }
+          const dest = (file.parent ? file.parent.path + '/' : '') + prefix + file.basename + '.md';
+          if (p.app.vault.getAbstractFileByPath(dest)) throw new Error('同名文件已存在');
+          await p.app.fileManager.renameFile(file, dest);
+          p.notify('已加时间前缀');
+        });
+      },
+      revealFile() {
+        const path = this.requirePath();
+        try {
+          if (p.app.commands.executeCommandById('file-explorer:reveal-active-file')) return Promise.resolve(true);
+        } catch (_) { /* ignore */ }
+        if (typeof p.app.showInFolder === 'function') { p.app.showInFolder(path); return Promise.resolve(true); }
+        p.notify('当前环境不支持定位文件');
+        return Promise.resolve(false);
+      },
+      toggleFileList() {
+        const ok = p.app.commands.executeCommandById(Platform.isMobile ? 'app:show-left-sidebar' : 'app:toggle-left-sidebar');
+        if (!ok) p.notify('当前环境不支持切换文件列表');
+        return Promise.resolve(ok);
+      },
+      toggleReadableLineLength() {
+        return p.guard(async () => {
+          const vault = p.app.vault;
+          const current = typeof vault.getConfig === 'function' ? vault.getConfig('readableLineLength') : true;
+          if (typeof vault.setConfig === 'function') await vault.setConfig('readableLineLength', !current);
+          p.notify(!current ? '已关闭全局行宽限制' : '已开启全局行宽限制');
+        });
+      },
+      toggleStackedTabs() {
+        const ok = p.app.commands.executeCommandById('workspace:toggle-stacked-tabs');
+        if (!ok) p.notify('当前 Obsidian 版本不支持堆叠标签页');
+        return Promise.resolve(ok);
+      },
+      toggleWide() {
+        p.settings.wideEditor = !p.settings.wideEditor;
+        return p.guard(() => p.saveSettings()).then(() => {
+          if (p.applyTheme) p.applyTheme();
+          p.notify(p.settings.wideEditor ? '已展开行宽' : '已恢复默认行宽');
+        });
+      },
       setTab(t) { if (view) { view.tab = t; return rerenderView(view); } },
     },
   };
@@ -286,8 +436,10 @@ class QuickCreateModal extends Modal {
     new Setting(this.contentEl).setName('标题').addText(t => { t.setPlaceholder('输入标题'); t.onChange(v => { value = v; }); t.inputEl.focus(); });
     new Setting(this.contentEl).addButton(b => b.setButtonText('创建').setCta().onClick(async () => {
       if (!value.trim()) { this.p.notify('请输入标题'); return; }
-      await this.p.guard(() => this.p.core.createObject(this.type, value.trim()));
+      const file = await this.p.guard(() => this.p.core.createObject(this.type, value.trim()));
+      this.p.notify('已新建' + this.title + '：' + (file && file.path ? file.path : ''));
       this.close();
+      if (file && file.path) await this.p.guard(() => this.p.app.workspace.openLinkText(file.path, '', false));
     })).addButton(b => b.setButtonText('取消').onClick(() => this.close()));
   }
   onClose() { this.contentEl.empty(); }
@@ -494,6 +646,149 @@ class ThemeColorModal extends Modal {
   onClose() { this.contentEl.empty(); }
 }
 
+
+const FIELD_LABELS = { Note: '关联笔记', Task: '关联任务', Project: '关联项目', Area: '关联领域', Info: '关联' };
+
+/** 通用表单弹窗：fields = [{key,label,type?,value?,options?}]，onSubmit(values) 抛错会显示在弹窗里。 */
+class FieldsModal extends Modal {
+  constructor(plugin, opts) {
+    super(plugin.app);
+    this.p = plugin;
+    this.opts = opts || {};
+  }
+  onOpen() {
+    const { contentEl } = this;
+    contentEl.addClass('openflow-field-modal');
+    contentEl.createEl('h3', { text: this.opts.title || '' });
+    if (this.opts.desc) contentEl.createEl('p', { text: this.opts.desc, cls: 'openflow-field-hint' });
+    const inputs = {};
+    for (const f of this.opts.fields || []) {
+      const row = contentEl.createDiv({ cls: 'openflow-field-row' });
+      row.createEl('label', { text: f.label || f.key, cls: 'openflow-field-label' });
+      let input;
+      if (f.type === 'select') {
+        input = row.createEl('select', { cls: 'dropdown' });
+        for (const opt of f.options || []) input.createEl('option', { value: opt[0], text: opt[1] });
+      } else {
+        input = row.createEl('input', { cls: 'openflow-field-input' });
+        input.type = f.type === 'number' ? 'number' : 'text';
+      }
+      if (f.value != null) input.value = String(f.value);
+      inputs[f.key] = input;
+    }
+    const error = contentEl.createEl('div', { cls: 'openflow-field-error' });
+    const actionsRow = contentEl.createDiv({ cls: 'openflow-field-actions' });
+    const ok = actionsRow.createEl('button', { text: '确定', cls: 'mod-cta' });
+    ok.type = 'button';
+    const cancel = actionsRow.createEl('button', { text: '取消' });
+    cancel.type = 'button';
+    cancel.onclick = () => this.close();
+    ok.onclick = async () => {
+      const values = {};
+      for (const [key, el] of Object.entries(inputs)) values[key] = String(el.value || '').trim();
+      try {
+        await this.opts.onSubmit(values);
+        this.close();
+      } catch (e) {
+        error.setText(e && e.message ? e.message : String(e));
+      }
+    };
+  }
+  onClose() { this.contentEl.empty(); }
+}
+
+/** 排期：写计划开始/结束 + 提醒提前天数。 */
+class ScheduleModal extends Modal {
+  constructor(plugin, path) {
+    super(plugin.app);
+    this.p = plugin;
+    this.path = path;
+  }
+  onOpen() {
+    const p = this.p;
+    const { contentEl } = this;
+    contentEl.addClass('openflow-schedule-modal');
+    contentEl.createEl('h3', { text: '排期' });
+    const rec = p.core.index.get(this.path);
+    const fm = (rec && rec.fm) || {};
+    const toDate = (v) => (typeof v === 'string' ? (v.match(/^\d{4}-\d{2}-\d{2}/) || [''])[0] : '');
+    const row = (labelText, value) => {
+      const wrap = contentEl.createDiv({ cls: 'openflow-field-row' });
+      wrap.createEl('label', { text: labelText, cls: 'openflow-field-label' });
+      const input = wrap.createEl('input', { cls: 'openflow-field-input' });
+      input.type = 'date';
+      input.value = value;
+      return input;
+    };
+    const start = row('计划开始', toDate(fm['计划开始']));
+    const end = row('计划结束', toDate(fm['计划结束']));
+    const remind = row('提前提醒（天）', String((p.data.reminders && p.data.reminders[this.path] && p.data.reminders[this.path].advanceDays) || 0));
+    remind.type = 'number';
+    const error = contentEl.createEl('div', { cls: 'openflow-field-error' });
+    const actions = contentEl.createDiv({ cls: 'openflow-field-actions' });
+    const ok = actions.createEl('button', { text: '保存', cls: 'mod-cta' });
+    ok.type = 'button';
+    const cancel = actions.createEl('button', { text: '取消' });
+    cancel.type = 'button';
+    cancel.onclick = () => this.close();
+    ok.onclick = async () => {
+      try {
+        await p.core.schedule(this.path, start.value || null, end.value || null, Number(remind.value) || 0);
+        p.notify('已排期');
+        this.close();
+      } catch (e) { error.setText(e.message || String(e)); }
+    };
+  }
+  onClose() { this.contentEl.empty(); }
+}
+
+/** 添加关联：选一个对象，写进当前文档的关联属性。 */
+class RelationModal extends Modal {
+  constructor(plugin, opts) {
+    super(plugin.app);
+    this.p = plugin;
+    this.opts = opts || {};
+  }
+  onOpen() {
+    const p = this.p;
+    const { contentEl } = this;
+    const cur = p.core.current();
+    contentEl.addClass('openflow-relation-modal');
+    if (!cur) { contentEl.createEl('p', { text: '请先打开一篇 Markdown 笔记，再添加关联。' }); return; }
+    contentEl.createEl('h3', { text: (this.opts.title || '添加关联') });
+    const types = this.opts.type ? [this.opts.type] : ['Note', 'Task', 'Project', 'Area', 'Info'];
+    let list = [];
+    if (this.opts.recents) {
+      list = (p.data.recent || []).map(r => p.core.index.get(r.path)).filter(r => r && r.type).map(r => ({ ...r, kind: r.type }));
+    } else {
+      for (const type of types) for (const r of p.core.files(type) || []) list.push({ ...r, kind: type });
+    }
+    list = list.filter(r => r.path !== cur.path);
+    if (!list.length) { contentEl.createEl('p', { text: '还没有可关联的对象。' }); return; }
+    contentEl.createEl('p', { cls: 'openflow-field-hint', text: '输入名字筛选，点一项即关联（也支持键盘 ↑↓ 和回车）。' });
+    const picker = searchSelect(contentEl, {
+      options: list.map(r => ({ value: r.path, label: r.name || r.path, hint: FIELD_LABELS[r.kind] || r.kind || '' })),
+      placeholder: this.opts.type === 'Task' ? '搜索任务…' : (this.opts.recents ? '搜索最近打开…' : '搜索任务 / 项目 / 笔记…'),
+      emptyText: '没有匹配的对象',
+      onPick: async (o) => {
+        const target = list.find(r => r.path === o.value);
+        if (!target) return;
+        try {
+          await p.core.addLink(cur.path, target.path, target.kind);
+          p.notify('已关联' + (FIELD_LABELS[target.kind] || '文档') + '：' + target.name);
+          this.close();
+        } catch (e) { p.notify(e.message || String(e)); }
+      },
+    });
+    const actions = contentEl.createDiv({ cls: 'openflow-field-actions' });
+    const cancel = actions.createEl('button', { text: '取消' });
+    cancel.type = 'button';
+    cancel.onclick = () => this.close();
+    picker.focus();
+  }
+  onClose() { this.contentEl.empty(); }
+}
+
 class ReportView extends ItemView {
   constructor(leaf, plugin) { super(leaf); this.p = plugin; this.tab = 'overview'; }
   getViewType() { return 'openflow-report'; }
@@ -521,4 +816,4 @@ class PanelView extends ItemView {
   async render() { const host = resetHost(this); fitInsets(host); return panel.render(host, await buildCtx(this.p, this, this.tab), { tab: this.tab }); }
 }
 
-module.exports = { ReportView, ActionView, PanelView, QuickCreateModal, ThemeColorModal, HelpModal, WritingGoalModal, SprintModal, CustomRangeModal, buildCtx, buildRecords, rerenderView };
+module.exports = { ReportView, ActionView, PanelView, QuickCreateModal, ThemeColorModal, HelpModal, WritingGoalModal, SprintModal, CustomRangeModal, RelationModal, buildCtx, buildRecords, rerenderView };

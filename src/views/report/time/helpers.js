@@ -11,7 +11,7 @@ const { barsChart, curveChart, niceAxisTop } = require('../charts');
 
 const DAY = 86400000;
 const WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日'];
-const SUBVIEWS = ['打卡统计', '番茄时钟', '倒数纪念', '人生余额', '人生曲线', '字数统计', '活跃时段'];
+const SUBVIEWS = ['打卡统计', '河流', '倒数纪念', '人生余额', '人生曲线', '字数统计', '活跃时段'];
 
 const SVG_HEAD = '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">';
 const HELP = `${SVG_HEAD}<circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><path d="M12 17h.01"></path></svg>`;

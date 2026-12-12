@@ -17,7 +17,8 @@ const assert = require('node:assert');
 const env = require('./register.js');
 const M = require('../src/model.js');
 const FlowReborn = require('../main.js');
-const { PanelView, QuickModal } = require('../src/panel.js');
+const { PanelView } = require('../src/panel.js');
+const { QuickModal } = require('../src/ui/quick-modal');
 const { ReportView, ActionView } = require('../src/reports.js');
 const { SettingsModal } = require('../src/settings.js');
 
@@ -87,7 +88,7 @@ async function setup(options = {}) {
   consoleErrors.length = 0;
   const app = env.createApp();
   app.__pluginData = {
-    settings: { startupPanel: false, remindersEnabled: false, ...(options.settings || {}) },
+    settings: { vaultMode:'full', autoRoute:true, startupPanel: false, remindersEnabled: false, ...(options.settings || {}) },
     data: options.data ? options.data : emptyData(),
   };
   if (options.seed !== false) await seedLibrary(app);
@@ -146,16 +147,19 @@ afterEach(() => assertNoInternalErrors('afterEach'));
 // ---------------------------------------------------------------------------
 // 1. Plugin lifecycle
 // ---------------------------------------------------------------------------
-test('onload 注册 3 个视图、9 条命令、3 个侧栏图标与设置页，且不抛错', async () => {
+test('onload 注册视图、命令、侧栏图标与设置页，且不抛错', async () => {
   const { app, plugin } = await setup();
-  assert.deepEqual([...app.workspace._viewFactories.keys()].sort(), ['openflow-action', 'openflow-panel', 'openflow-report']);
-  assert.equal(plugin._commands.length, 9);
-  assert.deepEqual(plugin._commands.map((c) => c.id).sort(), ['action', 'capture', 'complete', 'focus', 'initialize', 'panel', 'report', 'settings', 'today']);
-  for (const command of plugin._commands) assert.match(command.name, /^OpenFlow：/, '命令名称前缀: ' + command.id);
-  assert.equal(plugin._ribbon.length, 3);
+  assert.deepEqual([...app.workspace._viewFactories.keys()].sort(), ['openflow-action', 'openflow-panel', 'openflow-report', 'openflow-river-panel']);
+  const ids = plugin._commands.map((c) => c.id);
+  const base = ids.filter((id) => !id.startsWith('river-'));
+  assert.equal(base.length, 17);
+  assert.deepEqual(base.sort(), ['action', 'capture', 'complete', 'dashboard-calendar', 'dashboard-project', 'dashboard-task', 'import-tasks', 'import-tasks-all', 'initialize', 'manage', 'migrate-diary', 'panel', 'quick-task', 'report', 'settings', 'task-setup', 'today']);
+  assert.deepEqual(ids.filter((id) => id.startsWith('river-')).sort(), ['river-add-entry', 'river-history', 'river-open-panel', 'river-pomodoro', 'river-quick-switch', 'river-stop-current', 'river-test-write', 'river-undo']);
+  for (const command of plugin._commands) assert.match(command.name, /^(OpenFlow|河流)：/, '命令名称前缀: ' + command.id);
+  assert.equal(plugin._ribbon.length, 4);
   assert.equal(plugin._settingTabs.length, 1);
   assert.equal(plugin._intervals.length, 1, '插件应注册 1 秒主循环');
-  assert.equal(plugin.manifest.version, '1.0.2');
+  assert.equal(plugin.manifest.version, require('../package.json').version, '视图里显示的版本号应与 package.json 一致');
   // 主循环 tick 在无计时器时不抛错
   await plugin.tick();
   await settled();
@@ -240,20 +244,20 @@ test('core.rebuildIndex / files 识别 FLO.W、状态、字数和链接', async 
 test('core.createObject 使用默认模板、按路由落盘并更新索引', async () => {
   const { app, plugin } = await setup();
   const file = await plugin.core.createObject('Task', '买咖啡');
-  assert.match(file.path, new RegExp('^任务/' + compact(today) + ' - 买咖啡\\.md$'));
+  assert.match(file.path, new RegExp('^任务/待处理/' + compact(today) + ' - 买咖啡\\.md$'));
   const content = await app.vault.read(file);
   assert.match(content, /^---\n/, '应写入 frontmatter');
   assert.match(content, /FLO\.W:\n  - Task/);
-  assert.match(content, /Status: Doing/);
+  assert.match(content, /Status: Todo/);
   assert.ok(content.includes('# 买咖啡'), '默认模板 {{title}} 应被替换');
   assert.ok(content.includes('## 下一步'), '应套用 Task 默认模板');
   assert.equal(plugin.core.index.get(file.path).type, 'Task');
-  assert.equal(plugin.core.index.get(file.path).status, 'Doing');
+  assert.equal(plugin.core.index.get(file.path).status, 'Todo');
 
   // 重复标题不覆盖
   const second = await plugin.core.createObject('Task', '买咖啡');
   assert.notEqual(second.path, file.path);
-  assert.match(second.path, /买咖啡 - 2\.md$/);
+  assert.match(second.path, /^任务\/待处理\/.*买咖啡 - 2\.md$/);
 
   // 其他对象类型的默认路由
   const note = await plugin.core.createObject('Note', '一条笔记');
@@ -513,9 +517,9 @@ test('core.diagnose / exportPoster / periodic / 模板与 Base 可离线运行',
   const week = await core.periodic('week');
   assert.ok(await app.vault.read(week));
   const base = await core.createBase();
-  assert.equal(base.path, 'Inbox/新建数据库.base');
+  assert.equal(base.path, '仪表盘/新建数据库.base', '新建 Base 落在仪表盘，不再建 Inbox');
   const canvas = await core.createCanvas();
-  assert.equal(canvas.path, 'Inbox/新建白板.canvas');
+  assert.equal(canvas.path, '工具/附件/新建白板.canvas', '新建白板落在工具/附件，不再建 Inbox');
 });
 
 // ---------------------------------------------------------------------------
@@ -528,14 +532,14 @@ async function openTaskForViews(app) {
   return file;
 }
 
-test('PanelView：六个页签渲染均无「暂时无法显示/读取失败」占位', async () => {
+test('PanelView：五个页签渲染均无「暂时无法显示/读取失败」占位', async () => {
   const { app, plugin } = await setup();
   await openTaskForViews(app);
   const leaf = env.createLeaf(app);
   const view = new PanelView(leaf, plugin);
   await view.onOpen();
   assert.ok(view.contentEl.querySelectorAll('button').length > 0, '面板应有页签按钮');
-  for (const tab of ['动作', '速记', '收藏', '创作', '专注', '打卡']) {
+  for (const tab of ['动作', '速记', '收藏', '创作', '打卡']) {
     view.tab = tab;
     view.render();
     await env.flush();
@@ -695,40 +699,20 @@ test('PanelView 打卡页签可新增习惯、勾选今天、切换周格', asyn
   assert.equal(panelTextError(view.contentEl.textContent), false);
 });
 
-test('PanelView 专注页签：开始专注后 tick() 更新倒计时与圆环进度', async () => {
+test('番茄统一由河流接管：旧专注页签移除，popout(focus) 打开河流番茄', async () => {
   const { app, plugin } = await setup();
-  await plugin.core.startFocus('任务/写测试.md');
-  const view = new PanelView(env.createLeaf(app), plugin);
-  await view.onOpen();
-  view.tab = '专注';
-  view.render();
+  const { QuickModal } = require('../src/ui/quick-modal');
+  const modal = new QuickModal(plugin, 'focus');
+  modal.open();
   await env.flush();
-  assert.equal(panelTextError(view.contentEl.textContent), false);
-  const initial = view.contentEl.querySelector('.flow-timer-value');
-  assert.ok(initial, '应渲染倒计时数值');
-  assert.match(initial.textContent, /^\d{2}:\d{2}$/);
-  view.tick(); // 第一次 tick 因计时器签名变化会重渲染
-  await env.flush();
-  view.tick(); // 第二次只更新文本与圆环
-  const value = view.contentEl.querySelector('.flow-timer-value');
-  assert.ok(value && /^\d{2}:\d{2}$/.test(value.textContent), 'tick 后应仍有倒计时');
-  const ring = view.contentEl.querySelector('.flow-timer');
-  assert.ok(ring, '应有专注圆环');
-  assert.match(ring.style.getPropertyValue('--flow-progress'), /%$/, '圆环进度应为百分比');
-  // 暂停 / 继续 / 结束
-  await plugin.core.pauseFocus();
-  view.render();
-  view.tick();
-  await plugin.core.resumeFocus();
-  view.render();
-  view.tick();
-  await plugin.core.finishFocus('terminated');
-  view.render();
-  await env.flush();
-  assert.equal(panelTextError(view.contentEl.textContent), false);
-  assert.ok(view.contentEl.textContent.includes('专注'));
-  assert.equal(plugin.data.focusSessions.length, 1);
-  assert.equal(plugin.data.focusSessions[0].status, 'terminated');
+  assert.equal(modal.host._uiState.tab, 'capture', 'QuickModal 不再有独立专注页，focus 与 capture 都落在速记页');
+  modal.close();
+  let called = 0;
+  const original = plugin.river.openPomodoro;
+  plugin.river.openPomodoro = async () => { called++; };
+  await plugin.popout('focus');
+  assert.equal(called, 1, 'popout(focus) 应交给河流番茄');
+  plugin.river.openPomodoro = original;
 });
 
 test('PanelView 创作/收藏页签在打开文档后可渲染草稿与最近记录', async () => {
@@ -893,30 +877,34 @@ test('设置页 Tab 与 SettingsModal 可渲染，诊断按钮可运行', async 
   assertNoInternalErrors('settings');
 });
 
+test('速记小窗用新版渲染器：输入框在、样式类已进产物', async () => {
+  const { plugin } = await setup();
+  const { QuickModal } = require('../src/ui/quick-modal');
+  const modal = new QuickModal(plugin, 'capture');
+  modal.open();
+  await env.flush();
+  const input = modal.contentEl.querySelector('.flow-quick-capture-input');
+  assert.ok(input, '速记小窗应有新版输入框 .flow-quick-capture-input');
+  assert.ok(modal.contentEl.querySelector('.flow-unified-panel'), '速记小窗应复用新版面板外壳');
+  const css = require('fs').readFileSync(require('path').join(__dirname, '..', 'styles.css'), 'utf8');
+  for (const cls of ['flow-quick-capture-input', 'flow-quick-capture-card', 'flow-quick-capture-calendar-grid']) {
+    assert.ok(css.includes('.' + cls), cls + ' 必须出现在构建产物 styles.css 里');
+  }
+  modal.close();
+});
+
 test('QuickModal 打开速记/专注小窗并关闭不抛错', async () => {
   const { plugin } = await setup();
   for (const kind of ['capture', 'focus']) {
     const modal = new QuickModal(plugin, kind);
     modal.open();
+    await env.flush();
     assert.ok(modal.contentEl.textContent.length > 10, kind + ' 小窗应有内容');
     assert.equal(panelTextError(modal.contentEl.textContent), false, kind + ' 小窗渲染出错');
     modal.close();
   }
   assert.equal(env.obsidian.__mock.openModals.length, 0);
   assertNoInternalErrors('QuickModal');
-});
-
-test('主循环 tick：到点的专注自动完成并通知', async () => {
-  const { plugin } = await setup();
-  await plugin.core.startFocus('任务/写测试.md');
-  // 把开始时间推到计时结束之后
-  plugin.data.timer.startedAt = Date.now() - plugin.data.timer.durationMs - 1000;
-  await plugin.tick();
-  await env.flush();
-  assert.equal(plugin.data.timer, null);
-  assert.equal(plugin.data.focusSessions.length, 1);
-  assert.equal(plugin.data.focusSessions[0].status, 'completed');
-  assert.ok(env.notices.some((n) => n.message.includes('专注完成')));
 });
 
 test('main.tick 打开排期提醒弹窗（启用提醒时）', async () => {
@@ -1247,6 +1235,41 @@ test('新版行动视图：清单分三段（已逾期 / 有计划结束 / 有�
   assert.ok(text.includes('有计划开始'), '应有计划开始分组');
 });
 
+test('新版行动视图：任务清单能按状态筛选（2.0 小写状态也认）', async () => {
+  const { app, plugin } = await setup();
+  const mk = async (name, status) => {
+    const file = await app.vault.create('任务/' + name + '.md', '---\ntype: task\nstatus: ' + status + '\ncreated: 2026-12-12\n---\n\n# ' + name + '\n');
+    await plugin.core.refreshFile(file);
+  };
+  await mk('收集的事', 'inbox');
+  await mk('要办的事', 'todo');
+  await mk('在办的事', 'doing');
+  await mk('办完的事', 'done');
+  await mk('放弃的事', 'abandon');
+  const leaf = await plugin.openAction();
+  await env.flush();
+  const host = leaf.view.contentEl;
+  const chips = [...host.querySelectorAll('.flow-action-status-chip')].map(b => b.textContent.trim());
+  assert.ok(chips.some(t => t.startsWith('收集箱')), '应有收集箱筛选：' + chips.join(' / '));
+  assert.ok(chips.some(t => t.startsWith('进行中')), '应有进行中筛选');
+  assert.ok(chips.some(t => t.startsWith('已完成')), '应有已完成筛选');
+  assert.ok(chips.some(t => t.startsWith('已放弃')), '应有已放弃筛选');
+  // 默认「全部」不显示已完成/已放弃
+  assert.ok(!host.textContent.includes('办完的事'), '默认不该显示已完成任务');
+  // 点「已完成」只看完成项
+  const doneChip = [...host.querySelectorAll('.flow-action-status-chip')].find(b => b.textContent.trim().startsWith('已完成'));
+  doneChip.dispatchEvent(new env.window.MouseEvent('click', { bubbles: true }));
+  await env.flush();
+  assert.ok(host.textContent.includes('办完的事'), '筛选已完成后应显示完成任务');
+  assert.ok(!host.textContent.includes('要办的事'), '筛选后不该混入待办任务');
+  // 切到项目清单时筛选重置
+  const projectTab = [...host.querySelectorAll('.flow-action-seg-button')].find(b => b.textContent.trim() === '项目清单');
+  projectTab.dispatchEvent(new env.window.MouseEvent('click', { bubbles: true }));
+  await env.flush();
+  const active = host.querySelector('.flow-action-status-chip.is-active');
+  assert.equal(active && active.textContent.trim().split(' ')[0], '全部', '切清单后筛选应回到全部');
+});
+
 test('回归：总览渲染不再覆盖 ctx.rerender，时间子页签点击可切换', async () => {
   const { plugin } = await setup();
   const leaf = await plugin.openReport();
@@ -1283,7 +1306,7 @@ test('新版面板视图：6 个页签且可切换', async () => {
   const leaf = await plugin.openPanel();
   const host = leaf.view.contentEl;
   const tabs = [...host.querySelectorAll('[data-flow-unified-tab]')].map(b => b.getAttribute('data-flow-unified-tab'));
-  assert.deepEqual(tabs, ['dock', 'capture', 'recent', 'creation', 'focus', 'checkin']);
+  assert.deepEqual(tabs, ['dock', 'capture', 'recent', 'creation', 'river', 'checkin']);
   leaf.view._uiState.tab = 'checkin';
   await leaf.view.render();
   await env.flush();
@@ -1323,4 +1346,324 @@ test('新版行动视图：有逾期提醒时渲染「错过的提醒」区块',
   await env.flush();
   assert.ok(leaf.view.contentEl.textContent.includes('错过的提醒'), '应渲染错过的提醒');
   assert.ok(leaf.view.contentEl.textContent.includes('提醒测试'), '应列出提醒对象');
+});
+
+test('行内待办转任务：六种状态各自建任务文件，日记行改写成纯链接', async () => {
+  const { app, plugin } = await setup();
+  const dir = '日记/2026/11';
+  for (const d of ['日记', '日记/2026', dir]) if (!app.vault.getAbstractFileByPath(d)) await app.vault.createFolder(d);
+  const path = dir + '/2026-11-13.md';
+  const diary = await app.vault.create(path, [
+    '---',
+    'FLO.W:',
+    '  - Note',
+    '笔记类型: Diary',
+    '创建时间: 2026-11-13T21:00',
+    '---',
+    '',
+    '#### ✅ 待办',
+    '',
+    '- [ ] 周末作业 🛫 2026-11-15 📅 2026-11-16 ⏫ #重要',
+    '- [x] 十月记账:淘宝 ⏫',
+    ' - [>] 专注记录放进obsidian知识库 🔼',
+    '- [?] 佩诗塔用了多少抽 ⏫',
+    '- [-] 不做了',
+    '- 普通列表项不动',
+    '',
+    '#### 🌊 河流',
+    '',
+    '- @19:22-19:54  topbook：GTD 32m',
+    '',
+  ].join('\n'));
+  const res = await plugin.core.importInlineTasks([path]);
+  assert.equal(res.tasks, 5);
+  assert.equal(res.files, 1);
+
+  const tasks = plugin.core.files('Task').filter((r) => String(r.fm['关联笔记'] || '').includes('2026-11-13'));
+  assert.equal(tasks.length, 5, '五条待办应各建一个任务文件');
+  const byName = new Map(tasks.map((r) => [r.name, r]));
+  assert.ok(byName.has('20261113 - 周末作业'), '文件名应为 日期 - 标题');
+  const todo = byName.get('20261113 - 周末作业');
+  assert.equal(todo.fm.Status, 'Todo');
+  assert.equal(todo.fm['计划开始'], '2026-11-15');
+  assert.equal(todo.fm['计划结束'], '2026-11-16');
+  assert.equal(todo.fm['优先级'], '高');
+  assert.deepEqual(todo.fm.tags, ['重要']);
+  const done = byName.get('20261113 - 十月记账-淘宝');
+  assert.equal(done.fm.Status, 'Done');
+  assert.equal(done.fm['完成时间'], '2026-11-13');
+  assert.equal(byName.get('20261113 - 佩诗塔用了多少抽').fm['原状态'], 'On Hold');
+  assert.equal(byName.get('20261113 - 不做了').fm.Status, 'Cancel');
+  assert.equal(byName.get('20261113 - 专注记录放进obsidian知识库').fm['原状态'], 'Deferred');
+
+  const text = await app.vault.read(diary);
+  assert.ok(text.includes('- [[20261113 - 周末作业]]'), '日记里的待办应改成纯链接');
+  assert.ok(text.includes(' - [[20261113 - 专注记录放进obsidian知识库]]'), '缩进应保留');
+  assert.ok(!text.includes('[x] 十月记账'), '原来的勾选框应消失');
+  assert.ok(text.includes('- 普通列表项不动'), '普通列表不动');
+  assert.ok(text.includes('- @19:22-19:54'), '河流段不受影响');
+
+  const again = await plugin.core.importInlineTasks([path]);
+  assert.equal(again.tasks, 0, '再跑一次不应重复建任务');
+});
+
+// ---------------------------------------------------------------------------
+// 面板「动作」页：每个按钮都要真干活，不能只弹提示（1.0.2 修复）
+// ---------------------------------------------------------------------------
+async function openPanelWithTask() {
+  const { app, plugin } = await setup();
+  const task = app.vault.getAbstractFileByPath('任务/写测试.md');
+  await app.workspace.getLeaf(false).openFile(task);
+  await env.flush();
+  const leaf = await plugin.openPanel();
+  await env.flush();
+  return { app, plugin, leaf, task };
+}
+function clickAction(view, id) {
+  const btn = view.contentEl.querySelector('.flow-core-action-dock-command[data-action-id="' + id + '"]');
+  assert.ok(btn, '按钮不存在：' + id);
+  btn.dispatchEvent(new env.window.MouseEvent('click', { bubbles: true }));
+}
+async function closeModals() {
+  const modals = env.obsidian.__mock.openModals;
+  while (modals.length) {
+    const m = modals.pop();
+    try { m.close(); } catch (_) { /* ignore */ }
+  }
+  await env.flush();
+}
+
+test('面板动作页：50 个按钮都接到真实动作，不再只弹提示', async () => {
+  const { app, plugin, leaf } = await openPanelWithTask();
+  const view = leaf.view;
+  const placeholder = [];
+  const tabs = ['常用', '新建', '当前页', '通用'];
+  for (const name of tabs) {
+    const tab = [...view.contentEl.querySelectorAll('.flow-core-action-dock-tab')].find(b => b.textContent.trim() === name);
+    assert.ok(tab, '缺少页签：' + name);
+    tab.dispatchEvent(new env.window.MouseEvent('click', { bubbles: true }));
+    await env.flush();
+    const ids = [...view.contentEl.querySelectorAll('.flow-core-action-dock-command')].map(b => b.getAttribute('data-action-id'));
+    assert.ok(ids.length, '页签没有按钮：' + name);
+    for (const id of ids) {
+      const before = env.notices.length;
+      clickAction(view, id);
+      await env.flush();
+      const fresh = env.notices.slice(before).map(n => n.message);
+      for (const message of fresh) if (/还没有实现|^动作：/.test(message)) placeholder.push(name + '/' + id + ' → ' + message);
+      await closeModals();
+      await env.flush();
+    }
+  }
+  assert.deepEqual(placeholder, [], '仍然只有提示的按钮：' + placeholder.join('; '));
+  assertNoInternalErrors('panel-actions-all');
+});
+
+test('面板动作页：复制路径、设今天、插入 Base、清空空属性、加时间前缀都有真实效果', async () => {
+  const { app, plugin, leaf } = await openPanelWithTask();
+  const view = leaf.view;
+  const gotoGeneral = async () => {
+    const tab = [...view.contentEl.querySelectorAll('.flow-core-action-dock-tab')].find(b => b.textContent.trim() === '通用');
+    tab.dispatchEvent(new env.window.MouseEvent('click', { bubbles: true }));
+    await env.flush();
+  };
+  const gotoPage = async () => {
+    const tab = [...view.contentEl.querySelectorAll('.flow-core-action-dock-tab')].find(b => b.textContent.trim() === '当前页');
+    tab.dispatchEvent(new env.window.MouseEvent('click', { bubbles: true }));
+    await env.flush();
+  };
+
+  await gotoGeneral();
+  env.clipboard.text = null;
+  clickAction(view, 'copy-current-page-path');
+  await env.flush();
+  assert.equal(env.clipboard.text, '任务/写测试.md', '复制路径应写入剪贴板');
+  env.clipboard.text = null;
+  clickAction(view, 'copy-current-page-link');
+  await env.flush();
+  assert.equal(env.clipboard.text, '[[任务/写测试]]', '复制内链应写入剪贴板');
+
+  await gotoPage();
+  clickAction(view, 'set-current-page-start-today');
+  await env.flush();
+  assert.equal(plugin.core.index.get('任务/写测试.md').fm['计划开始'], M.dayKey(), '计划开始应设为今天');
+
+  clickAction(view, 'insert-field-area');
+  await env.flush();
+  assert.equal(plugin.core.index.get('任务/写测试.md').fm['关联领域'], '', '应插入空的关联领域属性');
+  clickAction(view, 'clear-current-page-empty-fields');
+  await env.flush();
+  assert.ok(!('关联领域' in plugin.core.index.get('任务/写测试.md').fm), '清空空属性应删掉空字段');
+
+  clickAction(view, 'insert-related-tasks-base');
+  await env.flush();
+  const taskFile = app.vault.getAbstractFileByPath('任务/写测试.md');
+  const text = await app.vault.read(taskFile);
+  assert.ok(text.includes('```base'), '应把关联 Base 代码块插进正文');
+
+  await gotoGeneral();
+  clickAction(view, 'add-current-file-time-prefix');
+  await env.flush();
+  assert.ok(app.vault.getAbstractFileByPath('任务/' + M.dayKey().replace(/-/g, '') + ' - 写测试.md'), '文件名应加上日期前缀');
+  assertNoInternalErrors('panel-actions-effects');
+});
+
+// ---------------------------------------------------------------------------
+// 河流（Time River 并入后取代「专注」番茄）
+// ---------------------------------------------------------------------------
+test('河流页签挂在面板里，能开始一段并写进日记的 🌊 河流', async () => {
+  const { app, plugin } = await setup();
+  const leaf = await plugin.openPanel('河流');
+  const host = leaf.view.contentEl;
+  await env.flush();
+  await env.waitFor(() => host.querySelector('.river-view'), '河流页签挂载');
+  assert.ok(host.textContent.includes('河流') || host.textContent.includes('今天的河流'), '应渲染河流界面');
+  assertNoInternalErrors('river-panel-mount');
+
+  const river = plugin.river;
+  await river.startWith('写测试');
+  assert.ok(river.settings.running && river.settings.running.name === '写测试', '开始后应有 running 状态');
+  river.settings.running.start = Date.now() - 8 * 60000; // 假装已经做了 8 分钟
+  await river.stopCurrent();
+  await env.flush();
+
+  const path = river.datePath(M.dayKey());
+  const file = app.vault.getAbstractFileByPath(path);
+  assert.ok(file, '结束一段后应创建/找到当天日记：' + path);
+  const text = await app.vault.read(file);
+  assert.match(text, /^#### 🌊 河流$/m, '日记里应有河流标题');
+  assert.match(text, /- @\d{1,2}:\d{2}-\d{1,2}:\d{2}\s+写测试\s+\d+m/, '应写入 @起-止 名称 时长 的行：' + text);
+  assertNoInternalErrors('river-write');
+});
+
+test('报表时间页的「河流」子视图读到日记河流段', async () => {
+  const { ReportView } = require('../src/views/views.js');
+  const { app, plugin } = await setup();
+  const river = plugin.river;
+  await river.startWith('写报表');
+  river.settings.running.start = Date.now() - 30 * 60000;
+  await river.stopCurrent();
+  await env.flush();
+  const view = new ReportView(env.createLeaf(app), plugin);
+  await view.onOpen();
+  view.tab = 'time';
+  view._uiState = { reportTab: 'time', timeView: '河流' };
+  await view.render();
+  await env.flush();
+  await env.waitFor(() => view.contentEl.textContent.includes('河流时长'), '河流报表填充');
+  const text = view.contentEl.textContent;
+  assert.ok(text.includes('时间去向') && text.includes('活动分布'), '应渲染河流统计区块');
+  assert.ok(text.includes('写报表'), '应聚合到活动名');
+  assert.ok(!text.includes('番茄时钟'), '旧番茄时钟页签应被河流取代');
+  await view.onClose();
+  assertNoInternalErrors('report-river');
+});
+
+test('河流页签：报表 日/月 切换生效，页签槽自己滚动', async () => {
+  const { app, plugin } = await setup();
+  const leaf = await plugin.openPanel('河流');
+  const host = leaf.view.contentEl;
+  await env.flush();
+  await env.waitFor(() => host.querySelector('.river-view'), '河流页签挂载');
+
+  const segBtn = [...host.querySelectorAll('.river-seg button')].find(b => b.textContent === '报表');
+  assert.ok(segBtn, '应有「报表」分段按钮');
+  segBtn.click();
+  await env.waitFor(() => host.querySelector('.river-viewtoggle'), '报表页');
+
+  const monthBtn = [...host.querySelectorAll('.river-viewtoggle button')].find(b => b.textContent === '月');
+  assert.ok(monthBtn, '应有「月」按钮');
+  monthBtn.click();
+  await env.waitFor(() => host.querySelector('.river-month-grid'), '月视图');
+  assert.ok(host.querySelector('.river-month-grid').children.length > 0, '月视图应有格子');
+
+  const dayBtn = [...host.querySelectorAll('.river-viewtoggle button')].find(b => b.textContent === '日');
+  assert.ok(dayBtn, '应有「日」按钮');
+  dayBtn.click();
+  await env.waitFor(() => host.querySelector('.river-hist-bar'), '日视图');
+
+  const slot = host.querySelector('.flow-unified-panel-slot.flow-river-view');
+  assert.ok(slot, '河流页签槽应带 flow-river-view');
+  assert.equal(slot.classList.contains('flow-unified-panel-surface-shell'), false, '槽不要带 surface-shell（会被 overflow:hidden 裁掉）');
+  assertNoInternalErrors('river-panel-report');
+});
+
+test('河流报表「全部」按库里最早的日记算，能看到旧日记的河流', async () => {
+  const { ReportView } = require('../src/views/views.js');
+  const { app, plugin } = await setup();
+  for (const dir of ['日记', '日记/2025', '日记/2025/07']) {
+    if (!app.vault.getAbstractFileByPath(dir)) await app.vault.createFolder(dir);
+  }
+  await app.vault.create('日记/2025/07/2025-07-05.md', [
+    '---',
+    'FLO.W:',
+    '  - Note',
+    '笔记类型: Diary',
+    '---',
+    '',
+    '#### 🌊 河流',
+    '- @9:00-10:30  旧日记里的河流 1h30m',
+    '',
+  ].join('\n'));
+  const view = new ReportView(env.createLeaf(app), plugin);
+  await view.onOpen();
+  view.tab = 'time';
+  view._uiState = { reportTab: 'time', timeView: '河流', reportRange: 0 };
+  await view.render();
+  await env.flush();
+  await env.waitFor(() => view.contentEl.textContent.includes('河流时长'), '河流报表填充');
+  const text = view.contentEl.textContent;
+  assert.ok(text.includes('旧日记里的河流'), '「全部」应把 2025-07 的旧日记也算进来：' + text.slice(0, 200));
+  await view.onClose();
+  assertNoInternalErrors('report-river-all');
+});
+
+test('自动路由：随手建在库根的笔记按 FLO.W 归类，日记子目录不动', async () => {
+  const { app, plugin } = await setup();
+  const root = await app.vault.create('库根任务.md', ['---', 'FLO.W:', '  - Task', 'Status: Done', '---', '', '# 库根任务', ''].join('\n'));
+  await plugin.core.refreshFile(root);
+  await plugin.core.routeFile(root);
+  await env.flush();
+  assert.ok(app.vault.getAbstractFileByPath('任务/已完成/库根任务.md'), '库根的任务应按状态归到 任务/已完成');
+  assert.equal(app.vault.getAbstractFileByPath('库根任务.md'), null, '原位置的临时文件应已移走');
+
+  for (const dir of ['日记', '日记/2025', '日记/2025/07']) {
+    if (!app.vault.getAbstractFileByPath(dir)) await app.vault.createFolder(dir);
+  }
+  const diary = await app.vault.create('日记/2025/07/2025-07-05.md', ['---', 'FLO.W:', '  - Note', '笔记类型: Diary', '---', '', '# 旧日记', ''].join('\n'));
+  await plugin.core.refreshFile(diary);
+  await plugin.core.routeFile(diary);
+  await env.flush();
+  assert.ok(app.vault.getAbstractFileByPath('日记/2025/07/2025-07-05.md'), '日记子目录是自由区，不能被压平到 日记/ 根');
+  assertNoInternalErrors('auto-route');
+});
+
+test('提醒去重记录会清理：30 天前的 token 被删掉，新的保留', async () => {
+  const old = Date.now() - 40 * 86400000;
+  const recent = Date.now() - 1000;
+  const { plugin } = await setup({
+    settings: { remindersEnabled: false },
+    data: Object.assign(emptyData(), { notified: { 'a|计划开始|1': old, 'b|计划结束|2': recent } }),
+  });
+  const removed = await plugin.pruneNotified();
+  assert.equal(removed, 1, '只应清掉 1 条过期记录');
+  assert.equal(plugin.data.notified['a|计划开始|1'], undefined);
+  assert.equal(plugin.data.notified['b|计划结束|2'], recent);
+});
+
+test('适配模式启动与新建 Base/白板都不再创建 Inbox 目录', async () => {
+  env.reset();
+  const app = env.createApp();
+  app.__pluginData = { settings: { vaultMode: 'adapted', startupPanel: false, remindersEnabled: false }, data: emptyData() };
+  const created = [];
+  const orig = app.vault.createFolder.bind(app.vault);
+  app.vault.createFolder = async (p) => { created.push(p); return orig(p); };
+  const Flow = require('../main');
+  const plugin = new Flow(app);
+  await plugin.onload();
+  await env.flush();
+  assert.deepEqual(created.filter(p => /(^|\/)Inbox($|\/)/.test(p)), [], '启动不应创建 Inbox');
+  await plugin.core.createBase();
+  await plugin.core.createCanvas();
+  assert.deepEqual(created.filter(p => /(^|\/)Inbox($|\/)/.test(p)), [], '新建 Base/白板不应创建 Inbox');
 });

@@ -24,7 +24,8 @@ test('常量：对象类型、笔记类型与默认设置', () => {
   assert.equal(M.DEFAULT_SETTINGS.dailyFolder, '笔记/Log');
   assert.equal(M.DEFAULT_SETTINGS.focusMinutes, 25);
   assert.equal(M.DEFAULT_SETTINGS.captureDays, 365);
-  assert.equal(M.DEFAULT_SETTINGS.autoRoute, true);
+  assert.equal(M.DEFAULT_SETTINGS.autoRoute, false);
+  assert.equal(M.DEFAULT_SETTINGS.vaultMode, 'adapted');
   assert.equal(M.DEFAULT_SETTINGS.titlePrefix, true);
   assert.equal(M.DEFAULT_SETTINGS.accent, '#86c5a8');
   for (const key of ['captures', 'habits', 'checks', 'focusSessions', 'favorites', 'recent', 'drafts', 'goals', 'wordDaily', 'countdowns', 'activity', 'reminders', 'notified']) {

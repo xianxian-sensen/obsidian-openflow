@@ -1,0 +1,12 @@
+/* 可搜索选择器（src/ui/search.js）——侧边栏呼出的选择任务/项目弹窗用 */
+.flow-search-select{display:flex;flex-direction:column;gap:6px;width:100%}
+.flow-search-select-input{width:100%;box-sizing:border-box}
+.flow-search-select-count{font-size:12px;color:var(--text-muted)}
+.flow-search-select-list{max-height:240px;overflow-y:auto;border:1px solid var(--background-modifier-border);border-radius:10px;background:var(--background-primary)}
+.flow-search-select-item{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:8px 12px;border:0;border-radius:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.flow-search-select-item+.flow-search-select-item{border-top:1px solid var(--background-modifier-border)}
+.flow-search-select-item.is-active{background:var(--background-modifier-hover)}
+.flow-search-select-item.is-selected{outline:1px solid var(--flow-accent,var(--interactive-accent));outline-offset:-1px}
+.flow-search-select-label{flex:1;overflow-wrap:anywhere}
+.flow-search-select-hint{flex-shrink:0;font-size:12px;color:var(--text-muted)}
+.flow-search-select-empty{padding:12px;color:var(--text-muted)}

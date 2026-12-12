@@ -158,4 +158,16 @@ function emptyState(text) {
   return h('div', { class: 'flow-empty', text });
 }
 
-module.exports = { h, svg, strokeIcon, surface, emptyState, fmtNum, countUp, dayKey, dateCN, shortDateCN, shortMD, mmdd, pct, pad2, weekdayCN, applyStyle };
+/**
+ * ISO-8601 周次：周一为一周第一天，跨年按「这一周属于哪一年的第几周」算。
+ * 速记卡以前用的是「年内第几天 ÷ 7」的近似公式，12 月会整体多算一周
+ * （12-12 是第 50 周，会被显示成第 51 周），标签和网格的周边界对不上。
+ */
+function isoWeek(date) {
+  const t = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  t.setDate(t.getDate() + 3 - ((t.getDay() + 6) % 7)); // 挪到该周的周四
+  const firstThu = new Date(t.getFullYear(), 0, 4);
+  return Math.round(((t - firstThu) / 86400000 - 3 + ((firstThu.getDay() + 6) % 7)) / 7) + 1;
+}
+
+module.exports = { h, svg, strokeIcon, surface, emptyState, fmtNum, countUp, dayKey, dateCN, shortDateCN, shortMD, mmdd, pct, pad2, weekdayCN, isoWeek, applyStyle };
