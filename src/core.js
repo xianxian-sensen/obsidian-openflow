@@ -211,8 +211,8 @@ class Core{
  async stopSprint(){const s=this.p.data.sprint;if(s)this.p.notify('冲刺结束，净增 '+((this.index.get(s.path)?.words||0)-s.initialWords)+' 字');this.p.data.sprint=null;await this.p.saveData();this.p.refreshViews();}
  async createTemplate(type,name){return this.unique(`工具/插件/OpenFlow/模板/自定义/${type}/${M.safeTitle(name)}.md`,`---\nFLO.W: [${type}]\n---\n\n# {{title}}\n\n`);}
  async editDefaultTemplate(type){return this.app.vault.getAbstractFileByPath(`工具/插件/OpenFlow/模板/默认/${type}.md`);}
- async createBase(){return this.unique('Inbox/新建数据库.base',`filters:\n  and:\n    - 'note["FLO.W"] != null'\nviews:\n  - type: table\n    name: 表格\n    order:\n      - file.name\n      - note.Status\n`);}
- async createCanvas(){return this.unique('Inbox/新建白板.canvas','{"nodes":[],"edges":[]}');}
+ async createBase(){const dir=String(this.p.settings.dashboardsFolder||'仪表盘').replace(/\/$/,'');return this.unique(dir+'/新建数据库.base',`filters:\n  and:\n    - 'note["FLO.W"] != null'\nviews:\n  - type: table\n    name: 表格\n    order:\n      - file.name\n      - note.Status\n`);}
+ async createCanvas(){return this.unique('工具/附件/新建白板.canvas','{"nodes":[],"edges":[]}');}
  async ensureAiSkills(){await this.folder(AI.SKILLS_DIR);if(!this.app.vault.getAbstractFileByPath(AI.AGENTS_PATH))await this.unique(AI.AGENTS_PATH,AI.agentsMd());for(const s of AI.SKILLS){const path=AI.skillPath(s.name);if(!this.app.vault.getAbstractFileByPath(path))await this.unique(path,AI.skillMd(s));}await this.syncAiContract();}
  async syncAiContract(){if(this.p.settings.vaultMode==='adapted')return;const content=AI.contractJson(this.p.settings);const f=this.app.vault.getAbstractFileByPath(AI.CONTRACT_PATH);if(!f){await this.unique(AI.CONTRACT_PATH,content);return;}if((await this.app.vault.read(f))!==content)await this.app.vault.modify(f,content);}
  async initializeVault(){

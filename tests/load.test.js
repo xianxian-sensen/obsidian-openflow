@@ -517,9 +517,9 @@ test('core.diagnose / exportPoster / periodic / 模板与 Base 可离线运行',
   const week = await core.periodic('week');
   assert.ok(await app.vault.read(week));
   const base = await core.createBase();
-  assert.equal(base.path, 'Inbox/新建数据库.base');
+  assert.equal(base.path, '仪表盘/新建数据库.base', '新建 Base 落在仪表盘，不再建 Inbox');
   const canvas = await core.createCanvas();
-  assert.equal(canvas.path, 'Inbox/新建白板.canvas');
+  assert.equal(canvas.path, '工具/附件/新建白板.canvas', '新建白板落在工具/附件，不再建 Inbox');
 });
 
 // ---------------------------------------------------------------------------
@@ -1649,4 +1649,21 @@ test('提醒去重记录会清理：30 天前的 token 被删掉，新的保留'
   assert.equal(removed, 1, '只应清掉 1 条过期记录');
   assert.equal(plugin.data.notified['a|计划开始|1'], undefined);
   assert.equal(plugin.data.notified['b|计划结束|2'], recent);
+});
+
+test('适配模式启动与新建 Base/白板都不再创建 Inbox 目录', async () => {
+  env.reset();
+  const app = env.createApp();
+  app.__pluginData = { settings: { vaultMode: 'adapted', startupPanel: false, remindersEnabled: false }, data: emptyData() };
+  const created = [];
+  const orig = app.vault.createFolder.bind(app.vault);
+  app.vault.createFolder = async (p) => { created.push(p); return orig(p); };
+  const Flow = require('../main');
+  const plugin = new Flow(app);
+  await plugin.onload();
+  await env.flush();
+  assert.deepEqual(created.filter(p => /(^|\/)Inbox($|\/)/.test(p)), [], '启动不应创建 Inbox');
+  await plugin.core.createBase();
+  await plugin.core.createCanvas();
+  assert.deepEqual(created.filter(p => /(^|\/)Inbox($|\/)/.test(p)), [], '新建 Base/白板不应创建 Inbox');
 });
