@@ -9,7 +9,7 @@ class FlowReborn extends Plugin{
  this.registerEvent(this.app.vault.on('create',file=>{if(!this.ready||!(file instanceof TFile)||file.extension!=='md')return;this.guard(async()=>{if(this.settings.autoRoute)await this.core.routeFile(file,'create');await this.core.refreshFile(file);});}));
  this.registerEvent(this.app.vault.on('rename',(file,old)=>{if(!this.ready||!(file instanceof TFile)||file.extension!=='md'||this.core.moving.has(old)||this.core.moving.has(file.path))return;this.core.index.delete(old);this.core.followPath(old,file.path);this.guard(async()=>{if(this.settings.autoRoute)await this.core.routeFile(file,'move');await this.core.refreshFile(file);await this.saveData();this.refreshViews();});}));
  this.registerEvent(this.app.vault.on('delete',file=>{this.core.index.delete(file.path);this.refreshViews();}));
- this.registerEvent(this.app.workspace.on('file-open',file=>{if(!file)return;this.lastActivePath=file.path;this.data.recent=[{path:file.path,time:Date.now()},...this.data.recent.filter(x=>x.path!==file.path)].slice(0,this.settings.recentLimit);this.guard(()=>this.saveData());this.refreshViews(['openflow-panel']);}));
+ this.registerEvent(this.app.workspace.on('file-open',file=>{if(!file||this.core.excluded(file.path))return;this.lastActivePath=file.path;this.data.recent=[{path:file.path,time:Date.now()},...this.data.recent.filter(x=>x.path!==file.path)].slice(0,this.settings.recentLimit);this.guard(()=>this.saveData());this.refreshViews(['openflow-panel']);}));
  this.registerEvent(this.app.workspace.on('editor-change',(editor,view)=>this.queueWords(editor,view)));
   this.registerEvent(this.app.workspace.on('active-leaf-change',()=>{this.flushWords();this.refreshViews();}));
   this.registerEvent(this.app.workspace.on('layout-change',()=>this.refreshViews()));
@@ -23,7 +23,7 @@ class FlowReborn extends Plugin{
  guard(fn){return Promise.resolve().then(fn).catch(e=>{console.error('[OpenFlow]',e);this.notify(e.message||String(e));});}
  notify(t){new Notice(t,6500);}
  queueWords(editor,view){
-  if(!this.ready||!view?.file)return;
+  if(!this.ready||!view?.file||this.core.excluded(view.file.path))return;
   const path=view.file.path;
   if(this.pendingWords&&(this.pendingWords.file!==view.file||this.pendingWords.editor!==editor||this.pendingWords.day!==M.dayKey()))this.flushWords();
   if(this.settings.wordExclude.some(prefix=>path.startsWith(prefix)))return;

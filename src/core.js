@@ -4,6 +4,7 @@ const {RevisionMap}=require('./performance');
 const TM=require('./task-model');const TV=require('./task-views');const M=require('./model');const D=require('./diary');const AI=require('./ai-skills');const IT=require('./inline-tasks');
 class Core{
  constructor(p){this.p=p;this.app=p.app;this.index=new RevisionMap();this.indexReads=new Map();this.queue=Promise.resolve();this.moving=new Set();this.diaryEntryCache=new WeakMap();}
+ excluded(path){const p=String(path||'').replace(/\\/g,'/').replace(/^\.\//,'');return p==='记录'||p.startsWith('记录/');}
  serial(fn){const r=this.queue.then(fn);this.queue=r.catch(()=>{});return r;}
  async folder(path){path=normalizePath(path);let s='';for(const bit of path.split('/')){if(!bit)continue;s=s?s+'/'+bit:bit;if(!this.app.vault.getAbstractFileByPath(s)){try{await this.app.vault.createFolder(s);}catch(e){if(!this.app.vault.getAbstractFileByPath(s))throw e;}}}}
  async unique(path,content){await this.folder(path.slice(0,path.lastIndexOf('/')));const dot=path.lastIndexOf('.'),base=path.slice(0,dot),ext=path.slice(dot);for(let i=0;i<1000;i++){const dest=i?`${base} - ${i+1}${ext}`:path;if(this.app.vault.getAbstractFileByPath(dest))continue;try{return await this.app.vault.create(dest,content);}catch(e){if(!this.app.vault.getAbstractFileByPath(dest))throw e;}}throw Error('同名文件过多，已停止创建，未覆盖任何文件');}
@@ -12,6 +13,7 @@ class Core{
  async process(path,fn,{retries=3}={}){
    const f=typeof path==='string'?this.app.vault.getAbstractFileByPath(path):path;
    if(!(f instanceof TFile))throw Error('文件不存在');
+   if(this.excluded(f.path))throw Error('记录文件夹由独立插件管理，OpenFlow 不修改');
    let expected=null;
    for(let i=0;i<retries;i++){
      const before=await this.app.vault.read(f);
@@ -29,6 +31,7 @@ class Core{
  split(text){const match=text.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);const raw=match?(parseYaml(match[1])||{}):{};const fix=v=>v instanceof Date?M.utcStamp(v):v;const fm={};for(const[k,v]of Object.entries(raw))fm[k]=Array.isArray(v)?v.map(fix):fix(v);return {fm,body:match?text.slice(match[0].length):text};}
  async refreshFile(file){
   if(!(file instanceof TFile)||file.extension!=='md')return;
+  if(this.excluded(file.path)){this.index.delete(file.path);return;}
   const path=file.path,stamp=`${file.stat.mtime}:${file.stat.size}`;
   const pending=this.indexReads.get(path);
   if(pending){await pending.promise;if(file.path!==path||pending.stamp!==`${file.stat.mtime}:${file.stat.size}`)return this.refreshFile(file);return;}
@@ -36,7 +39,7 @@ class Core{
   entry.promise=this.readIndexFile(file,path).finally(()=>{if(this.indexReads.get(path)===entry)this.indexReads.delete(path);});
   this.indexReads.set(path,entry);return entry.promise;
  }
- async readIndexFile(file,path){const text=await this.app.vault.cachedRead(file),{fm,body}=this.split(text);if(file.path!==path||this.app.vault.getAbstractFileByPath(path)!==file)return;const type=this.inFolder(file.path,'templatesFolder')||this.inFolder(file.path,'dashboardsFolder')?null:(TM.kind(fm)||M.one(fm['FLO.W']));const display=TM.viewFields(fm);const links=[...text.matchAll(/\[\[([^\]|#]+)(?:[^\]]*)\]\]/g)].map(x=>x[1]);this.index.set(file.path,{file,path:file.path,name:file.basename,type,diary:M.isDiary(fm),status:M.one(display.Status)||'',canonicalStatus:(type==='Task'||type==='Project')?TM.normalizeStatus(type,fm.status):(M.one(fm.Status)||null),fm:display,rawFm:fm,created:M.parseStamp(fm.created||fm['创建时间'])||file.stat.ctime,modified:file.stat.mtime,words:M.countWords(text),links,body});}
+ async readIndexFile(file,path){const text=await this.app.vault.cachedRead(file),{fm,body}=this.split(text);if(this.excluded(file.path)||file.path!==path||this.app.vault.getAbstractFileByPath(path)!==file)return;const type=this.inFolder(file.path,'templatesFolder')||this.inFolder(file.path,'dashboardsFolder')?null:(TM.kind(fm)||M.one(fm['FLO.W']));const display=TM.viewFields(fm);const links=[...text.matchAll(/\[\[([^\]|#]+)(?:[^\]]*)\]\]/g)].map(x=>x[1]);this.index.set(file.path,{file,path:file.path,name:file.basename,type,diary:M.isDiary(fm),status:M.one(display.Status)||'',canonicalStatus:(type==='Task'||type==='Project')?TM.normalizeStatus(type,fm.status):(M.one(fm.Status)||null),fm:display,rawFm:fm,created:M.parseStamp(fm.created||fm['创建时间'])||file.stat.ctime,modified:file.stat.mtime,words:M.countWords(text),links,body});}
  async rebuildIndex(){
   // Four bounded readers overlap IO without flooding the phone. Yield between
   // batches so a large cold index does not monopolize the UI thread.
@@ -46,13 +49,13 @@ class Core{
    await Promise.all(Array.from({length:Math.min(4,batch.length)},async()=>{while(cursor<batch.length)await this.refreshFile(batch[cursor++]);}));
    if(i+32<files.length)await new Promise(resolve=>setTimeout(resolve,0));
   }
-  for(const key of this.index.keys())if(!(this.app.vault.getAbstractFileByPath(key) instanceof TFile))this.index.delete(key);
+  for(const key of this.index.keys())if(this.excluded(key)||!(this.app.vault.getAbstractFileByPath(key) instanceof TFile))this.index.delete(key);
  }
  inFolder(path,key){const dir=String(this.p.settings[key]||'').replace(/\/$/,'');return !!dir&&(path===dir||path.startsWith(dir+'/'));}
- files(type){return [...this.index.values()].filter(r=>!type||r.type===type);}
+ files(type){return [...this.index.values()].filter(r=>!this.excluded(r.path)&&(!type||r.type===type));}
  current(){const T=this.app.vault;let f=this.app.workspace.getActiveFile();if(!f&&this.p.lastActivePath){const g=T.getAbstractFileByPath(this.p.lastActivePath);if(g instanceof TFile&&g.extension==='md')f=g;}if(!f&&Array.isArray(this.p.data&&this.p.data.recent))for(const r of this.p.data.recent){const g=T.getAbstractFileByPath(r&&r.path);if(g instanceof TFile&&g.extension==='md'){f=g;break;}}if(!f)return null;return this.index.get(f.path)||null;}
- async patch(path,fields,{onlyMissing=false}={}){const f=typeof path==='string'?this.app.vault.getAbstractFileByPath(path):path;if(!(f instanceof TFile))throw Error('笔记不存在');const before=await this.app.vault.read(f);const current=this.split(before).fm;const currentType=TM.kind(current);const prepared=currentType?TM.canonicalFields(currentType,fields):fields;if(currentType)TM.validate(currentType,{...current,...prepared});await this.app.fileManager.processFrontMatter(f,fm=>{const type=currentType;const updates=prepared;if(type){if(updates.status)updates.completed_date=updates.status==='done'?(updates.completed_date||fm.completed_date||M.dayKey()):null;}for(const [k,v]of Object.entries(updates)){if(onlyMissing&&Object.hasOwn(fm,k))continue;if(v===undefined||v===null)delete fm[k];else fm[k]=v;}});await this.refreshFile(f);if(this.p.settings.autoRoute)await this.routeFile(f);this.p.refreshViews();return f;}
- async routeFile(file,source='metadata'){if(!(file instanceof TFile)||file.extension!=='md'||this.moving.has(file.path))return;if(this.p.settings.vaultMode==='adapted')return this.routeAdapted(file,source);return this.serial(async()=>{const text=await this.app.vault.read(file),{fm}=this.split(text);const inferred=M.inferRoute(file.path,this.p.settings);if(source==='move'||source==='create'){if(inferred){await this.app.fileManager.processFrontMatter(file,v=>Object.assign(v,inferred));await this.refreshFile(file);}return;}
+ async patch(path,fields,{onlyMissing=false}={}){const f=typeof path==='string'?this.app.vault.getAbstractFileByPath(path):path;if(!(f instanceof TFile))throw Error('笔记不存在');if(this.excluded(f.path))throw Error('记录文件夹由独立插件管理，OpenFlow 不修改');const before=await this.app.vault.read(f);const current=this.split(before).fm;const currentType=TM.kind(current);const prepared=currentType?TM.canonicalFields(currentType,fields):fields;if(currentType)TM.validate(currentType,{...current,...prepared});await this.app.fileManager.processFrontMatter(f,fm=>{const type=currentType;const updates=prepared;if(type){if(updates.status)updates.completed_date=updates.status==='done'?(updates.completed_date||fm.completed_date||M.dayKey()):null;}for(const [k,v]of Object.entries(updates)){if(onlyMissing&&Object.hasOwn(fm,k))continue;if(v===undefined||v===null)delete fm[k];else fm[k]=v;}});await this.refreshFile(f);if(this.p.settings.autoRoute)await this.routeFile(f);this.p.refreshViews();return f;}
+ async routeFile(file,source='metadata'){if(!(file instanceof TFile)||file.extension!=='md'||this.excluded(file.path)||this.moving.has(file.path))return;if(this.p.settings.vaultMode==='adapted')return this.routeAdapted(file,source);return this.serial(async()=>{const text=await this.app.vault.read(file),{fm}=this.split(text);const inferred=M.inferRoute(file.path,this.p.settings);if(source==='move'||source==='create'){if(inferred){await this.app.fileManager.processFrontMatter(file,v=>Object.assign(v,inferred));await this.refreshFile(file);}return;}
  // 自建子文件夹是自由区：不自动拉回，启动只读。
  const parent=file.parent?.path||file.path.slice(0,file.path.lastIndexOf('/'));const PROTECTED=['工具/','模板/','主页/','.obsidian/','dsh/','nutstore-sync/'];if(PROTECTED.some(prefix=>file.path.startsWith(prefix)))return;const type=M.one(fm['FLO.W']);const registeredFolders=new Set([...M.routes(this.p.settings).map(r=>r.folder),...M.defaultRoutes().map(r=>r.folder)]);const registered=registeredFolders.has(parent);const diaryFolder=String(this.p.settings.diaryFolder||'日记').replace(/\/$/,'');const diaryFree=type==='Note'&&M.isDiary(fm)&&(file.path===diaryFolder||file.path.startsWith(diaryFolder+'/'));const movable=type==='Task'||type==='Project'||type==='Info'||(type==='Note'&&!diaryFree);if(diaryFree)return;if(!registered&&!movable)return;const target=M.routeFor(fm,this.p.settings);if(!target||target===parent)return;await this.folder(target);let dest=target+'/'+file.name;if(this.app.vault.getAbstractFileByPath(dest)){const name=file.basename+' - 冲突 - '+M.localStamp().replace(/[-:T]/g,'');dest=target+'/'+name+'.md';let i=2;while(this.app.vault.getAbstractFileByPath(dest))dest=target+'/'+name+' - '+i+++'.md';}
  const old=file.path;this.moving.add(old);this.moving.add(dest);try{await this.app.fileManager.renameFile(file,dest);this.index.delete(old);this.followPath(old,dest);await this.refreshFile(file);}finally{this.moving.delete(old);this.moving.delete(dest);}await this.p.saveData();});}
@@ -61,7 +64,7 @@ class Core{
   * 收集箱留在对象根目录；手动拖动（move）不拉回，位置由用户决定。
   */
  async routeAdapted(file,source='metadata'){
-  if(source==='move')return;
+  if(this.excluded(file.path)||source==='move')return;
   return this.serial(async()=>{
    const parent=file.parent?.path||'';
    const text=await this.app.vault.read(file),{fm}=this.split(text);
