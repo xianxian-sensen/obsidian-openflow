@@ -475,7 +475,7 @@ function actionDock(ctx) {
 function monthGrid(date, opts = {}) {
   // 整月 6 行 × 7 天（周一开始）。以前只渲染「选中周 + 上一周」，其余挂 is-off-window 让 CSS
   // 隐藏，手机上等于日历只剩两行、一眼看不全整月；现在整月铺开，只把邻月的日子淡化。
-  const { hasNote = () => false, onOpenWeek = null, onOpenDay = null } = opts;
+  const { hasNote = () => false, onOpenWeek = null, onOpenDay = null, selectedKey = dayKey(new Date()) } = opts;
   const first = new Date(date.getFullYear(), date.getMonth(), 1);
   const start = new Date(first);
   start.setDate(first.getDate() - ((first.getDay() + 6) % 7));
@@ -497,7 +497,7 @@ function monthGrid(date, opts = {}) {
       const cls = ['flow-quick-capture-calendar-day'];
       const key = dayKey(day);
       if (outside) cls.push('is-outside-month');
-      if (key === todayKey) cls.push('is-today');
+      if (key === selectedKey) cls.push('is-today','is-selected');
       if (hasNote(key)) cls.push('has-note');
       cells.push(h('button', {
         class: cls.join(' '), type: 'button', 'aria-label': `打开 ${key} 日笔记`,
@@ -512,8 +512,10 @@ function monthGrid(date, opts = {}) {
 
 function capturePanel(ctx) {
   const state = ctx.state || (ctx.state = {});
-  const monthOffset = state.captureMonthOffset || 0;
   const todayDate = new Date(ctx.now);
+  const current=ctx.current;const diaryFolder=String(ctx.settings?.diaryFolder||'日记').replace(/\/$/,'');const currentPath=current?.path||'';
+  if(currentPath!==state.captureActivePath){state.captureActivePath=currentPath;const name=currentPath.split('/').pop()||'';const match=/^(\d{4})-?(\d{2})-?(\d{2})(?:\D|$)/.exec(name);if(match&&(currentPath.startsWith(diaryFolder+'/')||current?.diary)){const key=match.slice(1,4).join('-');const d=new Date(key+'T12:00:00');if(dayKey(d)===key){state.captureDate=key;state.captureMonthOffset=(d.getFullYear()-todayDate.getFullYear())*12+d.getMonth()-todayDate.getMonth();}}}
+  const monthOffset = state.captureMonthOffset || 0;
   const displayMonth = new Date(todayDate.getFullYear(), todayDate.getMonth() + monthOffset, 1);
   const selected = state.captureDate ? new Date(state.captureDate + 'T12:00:00') : todayDate;
   const selectedKey = dayKey(selected);
@@ -557,7 +559,7 @@ function capturePanel(ctx) {
     h('div', { class: 'flow-quick-capture-calendar-corner', text: '周' }),
     weekdays.map(w => h('div', { class: 'flow-quick-capture-calendar-weekday', text: w })),
     monthGrid(anchor, {
-      hasNote,
+      hasNote, selectedKey,
       onOpenWeek: d => openPeriodic('week', d),
       onOpenDay: key => ctx.actions && ctx.actions.openDay && ctx.actions.openDay(key),
     }));

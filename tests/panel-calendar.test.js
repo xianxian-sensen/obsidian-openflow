@@ -17,20 +17,21 @@ const assert = require('node:assert/strict');
 const { isoWeek } = require('../src/ui/dom');
 const { render } = require('../src/views/panel');
 
-function draw(now, state = {}) {
+function draw(now, state = {}, current = null) {
   const root = document.createElement('div');
   const ctx = {
     now: new Date(now),
     state: Object.assign({ tab: 'capture' }, state),
     app: { captures: [] },
     settings: { dailyFolder: '日记' },
-    records: [],
+    records: [], current,
     mobile: true,
     actions: {},
   };
   render(root, ctx, { tab: 'capture' });
   const text = sel => [...root.querySelectorAll(sel)].map(el => el.textContent.trim());
   return {
+    selected: [...root.querySelectorAll('.flow-quick-capture-calendar-day.is-selected')].map(n=>n.getAttribute('aria-label')),
     heading: text('.flow-quick-capture-calendar-heading'),
     chips: text('.flow-quick-capture-calendar-entry-label'),
     days: [...root.querySelectorAll('.flow-quick-capture-calendar-day:not(.is-off-window)')].map(el => Number(el.textContent.trim())),
@@ -38,6 +39,7 @@ function draw(now, state = {}) {
   };
 }
 
+test('速记日历跟随当前日记而不是今天，跨月也选中正确日期',()=>{for(const path of ['日记/2026/12/2026-12-08.md','日记/2026/11/20261109 - 日记.md']){const v=draw('2026-12-13T12:00:00',{}, {path,diary:true});assert.deepEqual(v.selected,[path.includes('1208')||path.includes('12-08')?'打开 2026-12-08 日笔记':'打开 2026-11-09 日笔记']);}});
 test('isoWeek：跨年按 ISO-8601 算，不再用「年内天数 ÷ 7」的近似', () => {
   const w = s => isoWeek(new Date(s + 'T12:00:00'));
   assert.equal(w('2026-01-01'), 1);   // 周四，属于 2026 第 1 周
