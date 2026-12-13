@@ -124,6 +124,27 @@ test('更改任务状态：点击不直接完成，确认后归位，重开清�
   assert.match(f.path,new RegExp({doing:'进行中',done:'已完成',todo:'待处理'}[status]));
  }
 });
+test('行动清单状态方标预选当前状态，取消不写入，已放弃也能重新打开',async()=>{
+ const {p}=await setup();const f=await p.core.createObject('Task','行动状态方标',{status:'abandon'});
+ const leaf=await p.openAction();leaf.view._uiState.actionStatus='all';leaf.view.render();await env.flush();
+ const mark=leaf.view.contentEl.querySelector('[data-task-status="abandon"]');assert(mark);
+ mark.click();await env.flush();let root=env.document.querySelector('.openflow-field-modal');assert(root);
+ assert.equal(root.querySelector('select').value,'abandon');await click(root,'取消');assert.equal(p.core.index.get(f.path).rawFm.status,'abandon');
+ mark.click();await env.flush();root=env.document.querySelector('.openflow-field-modal');root.querySelector('select').value='doing';await click(root,'确定');
+ assert.equal(p.core.index.get(f.path).rawFm.status,'doing');await leaf.view.render();assert(leaf.view.contentEl.querySelector('[data-task-status="doing"]'));
+});
+test('行动任务标题打开笔记，左箭头回到原清单及滚动位置',async()=>{
+ const {app,p}=await setup();const f=await p.core.createObject('Task','返回行动测试',{status:'doing'});
+ const source=await p.openAction();source.view._uiState.actionStatus='doing';await source.view.render();
+ const scroll=()=>source.view.contentEl.querySelector('.workspace-leaf-content > .view-content')||source.view.contentEl;
+ scroll().scrollTop=123;scroll().scrollLeft=4;
+ source.view.contentEl.querySelector('.flow-action-row-title').click();await env.flush();
+ const note=app.workspace.activeLeaf;assert.notEqual(note,source);assert.equal(note.view.file,f);
+ const ball=note.containerEl.querySelector('.flow-action-return-ball');assert(ball);assert(ball.querySelector('svg path'));
+ const unrelated=await app.vault.create('无关.md','');const other=app.workspace.getLeaf('tab');await other.openFile(unrelated);assert(!note.containerEl.querySelector('.flow-action-return-ball'));
+ await app.workspace.revealLeaf(note);assert.equal(note.containerEl.querySelector('.flow-action-return-ball'),ball);
+ await ball.onclick();assert.equal(app.workspace.activeLeaf,source);assert.equal(source.view._uiState.actionStatus,'doing');assert.equal(scroll().scrollTop,123);assert.equal(scroll().scrollLeft,4);assert(!ball.parentNode);
+});
 test('项目状态选择器不提供收集箱',async()=>{
  const {p}=await setup();const f=await p.core.createObject('Project','项目状态');
  const modal=(await panelActions(p)).changeStatus(f.path);

@@ -16,7 +16,6 @@ const ACTION_ICONS = {
   refresh: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"></path><path d="M21 4v6h-6"></path></svg>',
   close: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"></path></svg>',
   help: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><path d="M12 17h.01"></path></svg>',
-  check: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></svg>',
   chevLeft: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"></path></svg>',
   chevRight: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"></path></svg>',
 };
@@ -28,6 +27,16 @@ const STATUS_LABEL = { Doing: 'Doing', Todo: 'Todo', Waiting: 'Waiting', Done: '
 
 /* 任务/项目状态归一：2.0 小写状态优先，1.0 的显示状态兜底。 */
 const recordStatus = vm.recordStatus;
+const TASK_MARKS = {
+  todo: ['待办', ''],
+  inbox: ['收集箱', '<path d="m5.5 11 13-5-4.5 13-2.5-5.5-6-2.5Zm6 2.5 7-7.5"/>'],
+  doing: ['进行中', '<path d="M12 2.5H7a4.5 4.5 0 0 0-4.5 4.5v10A4.5 4.5 0 0 0 7 21.5h5Z" fill="currentColor" stroke="none"/>'],
+  abandon: ['已放弃', '<path d="m8.5 8.5 7 7m0-7-7 7"/>'],
+  done: ['已完成', '<path class="flow-action-status-tick" d="m7 12 3.2 3.2L17 8.5"/>'],
+};
+function taskMark(status) {
+  return `<svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2.5" width="19" height="19" rx="4.5"${status === 'done' ? ' fill="currentColor"' : ''}/>${TASK_MARKS[status][1]}</svg>`;
+}
 const TASK_FILTERS = [['all', '全部'], ['inbox', '收集箱'], ['todo', '待办'], ['doing', '进行中'], ['done', '已完成'], ['abandon', '已放弃']];
 const PROJECT_FILTERS = [['all', '全部'], ['todo', '待开始'], ['doing', '进行中'], ['done', '已完成'], ['abandon', '已放弃']];
 
@@ -81,34 +90,28 @@ function dueEl(r) {
 const planText = d => d ? `${d.getMonth() + 1} 月 ${d.getDate()} 日` : '';
 
 function miniButtons(ctx, r, isProject) {
+  const status = recordStatus(r);
   const done = vm.isDone(r);
-  const complete = h('button', {
-    class: ['flow-core-button-neutral', 'flow-core-button-compact', 'flow-action-mini', done ? 'is-done' : ''],
+  const mark = Object.hasOwn(TASK_MARKS, status) ? status : 'todo';
+  const label = isProject && mark === 'todo' ? '待开始' : TASK_MARKS[mark][0];
+  const statusButton = h('button', {
+    class: 'flow-core-button-neutral flow-core-button-compact flow-action-mini flow-action-status-control',
     type: 'button',
-    title: done ? '已完成' : '状态改为 Done，完成时间记为今天，并从今日行动移除',
-    disabled: done ? true : undefined,
-    onClick: async () => {
-      if (done || complete.disabled) return;
-      complete.disabled = true;
-      try {
-        if (!ctx.actions?.complete) throw Error('当前无法完成任务');
-        await ctx.actions.complete(r.path);
-        ctx.rerender?.();
-      } catch (err) {
-        ctx.actions?.notify?.(err?.message || '完成失败');
-      } finally { complete.disabled = false; }
-
-    },
+    'data-task-status': mark,
+    'aria-label': `${label} · 更改状态`,
+    'aria-haspopup': 'dialog',
+    title: `${label} · 更改状态`,
+    onClick: () => ctx.actions?.changeStatus?.(r.path),
   },
-  h('span', { class: 'flow-action-mini-full', text: done ? '已完成' : '完成' }),
-  h('span', { class: 'flow-action-mini-short', html: ACTION_ICONS.check }));
+  h('span', { class: 'flow-action-status-mark', html: taskMark(mark) }),
+  h('span', { class: 'flow-action-mini-full', text: label }));
   const today = h('button', { class: 'flow-core-button-neutral flow-core-button-compact flow-action-mini flow-action-mini-secondary', type: 'button', title: '把计划结束设成今天', onClick: () => {
     const today0 = new Date();
     const planned = vm.planStart(r);
     const start = planned && vm.daysBetween(today0, planned) <= 0 ? planned : today0;
     if (ctx.actions && ctx.actions.schedule) ctx.actions.schedule(r.path, vm.dayKey(start), vm.dayKey(today0));
   } }, h('span', { class: 'flow-action-mini-full', text: '今天' }), h('span', { class: 'flow-action-mini-short', text: '今' }));
-  return h('div', { class: 'flow-action-trow-acts' }, complete, done ? null : today);
+  return h('div', { class: 'flow-action-trow-acts' }, statusButton, done ? null : today);
 }
 
 function row(ctx, r, { isProject } = {}) {

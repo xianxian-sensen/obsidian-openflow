@@ -26,4 +26,14 @@ test('每项只归一组：无排期、未来开始、已开始、逾期、进�
 test('逾期不截死六项，超过默认条数提供展开按钮',()=>{const root=draw(Array.from({length:9},(_,i)=>rec('逾期'+i,'todo',{due_date:'2026-12-01'})));assert.equal(root.querySelectorAll('.flow-action-trow').length,5);assert.match(root.querySelector('.flow-action-checklist-more').textContent,/4/);});
 test('未来开始项设今天时同时纠正开始日期，避免开始晚于结束',()=>{let args;const root=draw([rec('未来','todo',{start_date:'2099-01-01'})],{}, {schedule(...a){args=a;}});root.querySelector('.flow-action-mini-secondary').click();assert(args);assert.equal(args[1],args[2]);});
 test('已完成或放弃项不提供重新排今天按钮，不显示逾期文案',()=>{const root=draw([rec('已完成','done',{due_date:'2020-01-01'}),rec('已取消','abandon')],{actionStatus:'all'});assert.equal(root.querySelectorAll('.flow-action-mini-secondary').length,0);assert.equal(root.querySelectorAll('.flow-action-due').length,0);});
-test('完成写入失败不伪装成功，恢复按钮并提示',async()=>{const notices=[];const root=draw([rec('失败')],{}, {complete:async()=>{throw Error('写入失败');},notify:m=>notices.push(m)});const b=root.querySelector('.flow-action-mini');b.click();await new Promise(r=>setImmediate(r));assert.equal(b.disabled,false);assert.deepEqual(notices,['写入失败']);assert(!root.querySelector('.flow-action-trow').classList.contains('is-done'));});
+test('五种任务方标都打开状态选择器，不直接完成',()=>{
+ const calls=[];const entries=[['待办','Todo','todo'],['收集箱','inbox','inbox'],['进行中','Active','doing'],['已放弃','Cancelled','abandon'],['已完成','Completed','done']];
+ const root=draw(entries.map(([name,status])=>rec(name,status)),{actionStatus:'all'},{changeStatus:path=>calls.push(path),complete:()=>calls.push('意外完成')});
+ const icons=new Set();
+ for(const [label,,status]of entries){const b=root.querySelector(`[data-task-status="${status}"]`);assert(b,label);assert.equal(b.getAttribute('aria-label'),label+' · 更改状态');assert.equal(b.getAttribute('aria-haspopup'),'dialog');icons.add(b.querySelector('.flow-action-status-mark').innerHTML);assert.equal(b.disabled,false);b.click();}
+ assert.equal(icons.size,5);assert.deepEqual(calls,entries.map(([name])=>name+'.md'));
+});
+test('项目清单方标也打开状态选择器，包括已完成项目',()=>{
+ const calls=[];const root=draw([{...rec('已完成项目','done'),type:'Project'}],{actionList:'project',actionStatus:'all'},{changeStatus:path=>calls.push(path),complete:()=>calls.push('意外完成')});
+ const b=root.querySelector('.flow-action-status-control');assert(b);b.click();assert.deepEqual(calls,['已完成项目.md']);
+});

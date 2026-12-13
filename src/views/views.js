@@ -74,7 +74,11 @@ async function buildCtx(plugin, view, tab) {
     actions: {
       openPath(path) {
         const file = p.app.vault.getAbstractFileByPath(path);
-        if (file instanceof TFile) p.app.workspace.getLeaf(false).openFile(file);
+        if (!(file instanceof TFile)) return;
+        if (view instanceof ActionView && records.some(r => r.path === path && ['Task', 'Project'].includes(r.type))) {
+          return p.guard(() => view.openActionNote(file));
+        }
+        return p.app.workspace.getLeaf(false).openFile(file);
       },
       openTab(t) { if (view) { view.tab = t; view.render(); } },
       openView(name, t) {
@@ -93,7 +97,7 @@ async function buildCtx(plugin, view, tab) {
         const states = TM.states(rec.type);
         const selected = TM.normalizeStatus(rec.type, canonical ? rec.rawFm.status : rec.status) || TM.defaultStatus(rec.type);
         const modal = new FieldsModal(p, {
-          title: '更改任务状态', desc: rec.name,
+          title: rec.type === 'Project' ? '更改项目状态' : '更改任务状态', desc: rec.name,
           fields: [{key: 'status', label: '状态', type: 'select', value: selected,
             options: states.map(s => [s, TM.STATUS_LABELS[s]])}],
           onSubmit: async values => {
@@ -101,8 +105,8 @@ async function buildCtx(plugin, view, tab) {
             const current = p.core.index.get(rec.file.path);
             if (!current) throw Error('任务已不存在，请重新打开');
             if (canonical) await p.core.patch(current.path, {status: values.status});
-            else await p.core.patch(current.path, {Status: {inbox:'Todo',todo:'Todo',doing:'Doing',done:'Done',abandon:'Cancel'}[values.status],
-              完成时间: values.status === 'done' ? M.localStamp() : null});
+            else await p.core.patch(current.path, {Status: {inbox:'Inbox',todo:'Todo',doing:'Doing',done:'Done',abandon:'Cancel'}[values.status],
+              完成时间: values.status === 'done' ? (current.rawFm?.['完成时间'] || current.fm?.['完成时间'] || M.localStamp()) : null});
             p.notify('状态已更改：' + TM.STATUS_LABELS[values.status]);
           },
         });
@@ -875,13 +879,65 @@ class ReportView extends ItemView {
   async render() { return renderLatest(this, report); }
 }
 
+function clearActionReturn(p) {
+  p.actionReturn?.button?.remove();
+  p.actionReturn = null;
+}
+function updateActionReturn(p) {
+  const target = p.actionReturn;
+  if (!target) return;
+  const { source, leaf, file } = target, ws = p.app.workspace;
+  const active = ws.getMostRecentLeaf();
+  if (active === source.leaf || !ws.getLeavesOfType('openflow-action').includes(source.leaf) ||
+      !ws.getLeavesOfType('markdown').includes(leaf) || (leaf.view.file && leaf.view.file !== file)) {
+    clearActionReturn(p);
+    return;
+  }
+  if (active !== leaf || leaf.view.file !== file) { target.button?.remove(); return; }
+  if (!target.button) {
+    const button = leaf.containerEl.ownerDocument.createElement('button');
+    button.type = 'button';
+    button.className = 'flow-action-return-ball';
+    button.title = '返回行动';
+    button.setAttribute('aria-label', '返回刚才的行动清单');
+    button.innerHTML = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7M5 12h14"/></svg>';
+    button.onclick = () => p.guard(async () => {
+      if (p.actionReturn !== target) return;
+      clearActionReturn(p);
+      await ws.revealLeaf(source.leaf);
+      await source.render();
+      const scroll = source.contentEl.querySelector(SCROLL_SELECTOR) || source.contentEl;
+      scroll.scrollTop = target.top;
+      scroll.scrollLeft = target.left;
+    });
+    target.button = button;
+  }
+  if (target.button.parentNode !== leaf.containerEl) leaf.containerEl.appendChild(target.button);
+}
+
 class ActionView extends ItemView {
   constructor(leaf, plugin) { super(leaf); this.p = plugin; this.tab = '今日行动'; }
   getViewType() { return 'openflow-action'; }
   getDisplayText() { return 'FLO.W 行动'; }
   getIcon() { return 'list-checks'; }
   async onOpen() { await this.render(); }
+  async onClose() { if (this.p.actionReturn?.source === this) clearActionReturn(this.p); }
   async render() { return renderLatest(this, action); }
+  async openActionNote(file) {
+    if (this._openingNote) return;
+    this._openingNote = true;
+    const p = this.p, ws = p.app.workspace;
+    const scroll = this.contentEl.querySelector(SCROLL_SELECTOR) || this.contentEl;
+    const target = { source: this, file, top: scroll.scrollTop, left: scroll.scrollLeft };
+    clearActionReturn(p);
+    try {
+      target.leaf = ws.getLeaf('tab');
+      await target.leaf.openFile(file, { active: true });
+      if (p.unloading || !ws.getLeavesOfType('openflow-action').includes(this.leaf)) return;
+      p.actionReturn = target;
+      updateActionReturn(p);
+    } finally { this._openingNote = false; }
+  }
 }
 
 class PanelView extends ItemView {
@@ -893,4 +949,4 @@ class PanelView extends ItemView {
   async render() { return renderLatest(this, panel); }
 }
 
-module.exports = { ReportView, ActionView, PanelView, QuickCreateModal, ThemeColorModal, HelpModal, WritingGoalModal, SprintModal, CustomRangeModal, RelationModal, buildCtx, buildRecords, rerenderView, fitInsets };
+module.exports = { ReportView, ActionView, PanelView, updateActionReturn, clearActionReturn, QuickCreateModal, ThemeColorModal, HelpModal, WritingGoalModal, SprintModal, CustomRangeModal, RelationModal, buildCtx, buildRecords, rerenderView, fitInsets };
