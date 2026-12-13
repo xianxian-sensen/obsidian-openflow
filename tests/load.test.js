@@ -166,6 +166,10 @@ test('onload 注册视图、命令、侧栏图标与设置页，且不抛错', a
   assertNoInternalErrors('lifecycle-tick');
 });
 
+
+test('报表无数据变化的重复布局刷新保留 DOM，不重复播放数字动画',async()=>{const {plugin}=await setup();const leaf=await plugin.openReport();const root=leaf.view.contentEl.querySelector('.flow-core-report-root');await leaf.view.render();await leaf.view.render();assert.equal(leaf.view.contentEl.querySelector('.flow-core-report-root'),root);});
+
+
 test('时间轴命令打开独立页面，重复打开复用标签页', async () => {
  const {app,plugin}=await setup();
  const command=plugin._commands.find(c=>c.id==='river-timeline');assert.ok(command);

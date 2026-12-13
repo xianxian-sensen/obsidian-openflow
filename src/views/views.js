@@ -853,8 +853,17 @@ async function renderLatest(view, renderer) {
   const seq = (view._renderSeq || 0) + 1; view._renderSeq = seq;
   const ctx = await buildCtx(view.p, view, view.tab);
   if (seq !== view._renderSeq) return;
+  // Layout-change can be triggered by our own DOM updates on mobile. Do not
+  // rebuild an unchanged report and restart every metric animation.
+  let fingerprint;
+  if (renderer === report) {
+    const app = { ...ctx.app }; delete app.recent;
+    fingerprint = JSON.stringify({tab:view.tab,state:ctx.state,settings:ctx.settings,app,revision:view.p.core.index.revision,dark:ctx.dark,mobile:ctx.mobile,tablet:ctx.tablet,day:M.dayKey()});
+    if (view._reportFingerprint === fingerprint && view.contentEl.querySelector('.flow-core-report-root')) { fitInsets(view.contentEl); return; }
+  }
   const host = resetHost(view); fitInsets(host);
-  return renderer.render(host, ctx, { tab: view.tab });
+  await renderer.render(host, ctx, { tab: view.tab });
+  if (renderer === report) view._reportFingerprint = fingerprint;
 }
 
 class ReportView extends ItemView {
