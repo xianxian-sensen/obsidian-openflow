@@ -14,21 +14,40 @@
   bottom: calc(48px + env(safe-area-inset-bottom));
   z-index: 45;
   max-width: min(280px, 72vw);
-  height: 36px;
-  padding: 0 14px;
+  height: 38px;
+  padding: 0 15px 0 31px;
   border-radius: 999px;
-  border: 1px solid var(--background-modifier-border);
-  background: var(--background-primary);
+  border: 1px solid color-mix(in srgb, var(--river-capsule-color, var(--interactive-accent)) 34%, var(--background-modifier-border));
+  background: color-mix(in srgb, var(--background-primary) 86%, var(--river-capsule-color, var(--interactive-accent)) 14%);
   color: var(--text-normal);
-  box-shadow: 0 4px 18px rgba(0,0,0,.16);
+  box-shadow: 0 7px 24px rgba(0,0,0,.22), 0 1px 3px rgba(0,0,0,.16);
   font-size: 12px;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   cursor: pointer;
-  border-left: 4px solid var(--river-capsule-color, var(--interactive-accent));
+  transition: transform .16s ease, box-shadow .16s ease, background .16s ease;
 }
+.openflow-river-capsule::before {
+  content: '';
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--river-capsule-color, var(--interactive-accent));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--river-capsule-color, var(--interactive-accent)) 18%, transparent);
+  transform: translateY(-50%);
+}
+.openflow-river-capsule:hover { transform: translateY(-1px); box-shadow: 0 10px 28px rgba(0,0,0,.26), 0 1px 3px rgba(0,0,0,.16); }
+.openflow-river-capsule:active { transform: translateY(0); }
+.openflow-river-capsule.is-dragging { cursor: grabbing; transform: scale(1.03); box-shadow: 0 12px 32px rgba(0,0,0,.3); transition: none; }
+.openflow-river-capsule { touch-action: none; }
+.openflow-river-capsule[data-state='paused']::before { opacity: .52; }
+.openflow-river-capsule[data-state='pomo']::before { border-radius: 3px; }
 body.is-mobile .openflow-river-capsule { bottom: calc(var(--keyboard-height, 0px) + 64px + env(safe-area-inset-bottom)); }
 .river-category-row { display: flex; align-items: center; gap: 8px; margin: 8px 0 12px; font-size: 12px; color: var(--text-muted); }
 .river-category-row input { min-width: 0; flex: 1; width: 100%; }

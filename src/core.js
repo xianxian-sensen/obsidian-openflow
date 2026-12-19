@@ -70,7 +70,9 @@ class Core{
    const text=await this.app.vault.read(file),{fm}=this.split(text);
    const type=TM.kind(fm);if(!type)return;
    const base=M.objectFolder(type,this.p.settings);
-   if(!(parent===base||parent.startsWith(base+'/')))return;
+   // 根目录或普通文件夹里的 2.0 任务也应归入对象目录；保护工具和回收站。
+    const protectedPrefixes=['工具/','模板/','.trash/','dsh/','nutstore-sync/'];
+    if(protectedPrefixes.some(prefix=>file.path.startsWith(prefix)))return;
    const target=TM.statusFolder(type,fm.status,this.p.settings);
    if(target===parent)return;
    await this.folder(target);
@@ -85,7 +87,16 @@ class Core{
   * 1.1.6 之前任务正文的引导标题是 h2，和标题抢视觉层级；统一降到 h4。
   * 只改插件自己写的那几个小节名，跑一次记 taskHeadingVersion=2。
   */
- async migrateTaskHeadings(){
+ async reconcileAdaptedRoutes(){
+   if(this.p.settings.vaultMode!=='adapted'||!this.p.settings.autoRoute)return 0;
+   await this.rebuildIndex();
+   const candidates=this.app.vault.getMarkdownFiles().filter(file=>!this.excluded(file.path));
+   let moved=0;
+   for(const file of candidates){const before=file.path;await this.routeAdapted(file,'reconcile');if(file.path!==before)moved++;}
+   await this.rebuildIndex();
+   return moved;
+  }
+  async migrateTaskHeadings(){
   if(Number(this.p.settings.taskHeadingVersion||0)>=2)return 0;
   let changed=0;
   for(const r of this.files('Task')){

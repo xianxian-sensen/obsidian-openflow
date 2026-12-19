@@ -58,13 +58,12 @@ button.flow-action-return-ball:focus-visible { outline: 2px solid var(--interact
   gap: 4px;
   --flow-task-mark: #6b7280;
 }
-.obsidian-sim .is-action-page .flow-action-status-control[data-task-status="inbox"] { --flow-task-mark: #997018; }
+.obsidian-sim .is-action-page .flow-action-status-control[data-task-status="inbox"] { --flow-task-mark: #ffca55; }
 .obsidian-sim .is-action-page .flow-action-status-control[data-task-status="doing"] { --flow-task-mark: #1676d3; }
-.obsidian-sim .is-action-page .flow-action-status-control[data-task-status="abandon"] { --flow-task-mark: #c44550; }
+.obsidian-sim .is-action-page .flow-action-status-control[data-task-status="abandon"] { --flow-task-mark: #e02032; }
 .obsidian-sim .is-action-page .flow-action-status-control[data-task-status="done"] { --flow-task-mark: #7549ba; }
-.theme-dark .obsidian-sim .is-action-page .flow-action-status-control[data-task-status="inbox"] { --flow-task-mark: #e8cf7a; }
 .theme-dark .obsidian-sim .is-action-page .flow-action-status-control[data-task-status="doing"] { --flow-task-mark: #53a8ff; }
-.theme-dark .obsidian-sim .is-action-page .flow-action-status-control[data-task-status="abandon"] { --flow-task-mark: #ff828b; }
+.theme-dark .obsidian-sim .is-action-page .flow-action-status-control[data-task-status="abandon"] { --flow-task-mark: #ff5964; }
 .theme-dark .obsidian-sim .is-action-page .flow-action-status-control[data-task-status="done"] { --flow-task-mark: #a77ae9; }
 .theme-dark .obsidian-sim .is-action-page .flow-action-status-control[data-task-status="todo"] { --flow-task-mark: #a4a9b3; }
 .obsidian-sim .is-action-page .flow-action-status-mark { display: inline-flex; color: var(--flow-task-mark); }

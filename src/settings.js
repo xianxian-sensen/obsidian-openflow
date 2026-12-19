@@ -192,9 +192,44 @@ class SettingsUI {
     this.field(defaults, '旧日笔记文件夹', 'dailyFolder', 'text', adapted ? '仅用于迁移：这个目录里的 FLOW 日笔记会搬进日记' : '库内相对路径');
     this.field(defaults, '主题强调色', 'accent', 'color');
 
+    const advancedSettings = this.section('高级自定义', '目录、显示方式、专注参数与快捷动作');
+    el(advancedSettings, 'p', '这些选项只影响 OpenFlow 的新建、显示和快捷操作，不会移动已有笔记。', 'flow-setting-help');
+    this.field(advancedSettings, '仪表盘文件夹', 'dashboardsFolder', 'text', '新建任务总览、项目总览和日历 Base 的目录');
+    this.field(advancedSettings, '模板文件夹', 'templatesFolder', 'text', '默认对象模板和自定义模板的目录');
+    this.field(advancedSettings, '专注时长（分钟）', 'focusMinutes', 'number', '范围 5–180 分钟');
+    this.field(advancedSettings, '启用行内任务导入', 'inlineTasksEnabled', 'checkbox', '允许从当前笔记或全库扫描 Markdown 复选框');
+    const themeOptions = [['mint', '薄荷绿'], ['obsidian', '跟随 Obsidian']];
+    try { for (const preset of require('./ui/presets.json')) themeOptions.push([preset.id, preset.label]); } catch (_) { /* keep built-in options */ }
+    this.field(advancedSettings, '界面主题', 'themeId', '', '选择 OpenFlow 的配色预设', themeOptions);
+    this.field(advancedSettings, '面板打开方式', 'panelMode', '', '手机可选主标签页，桌面通常使用右侧边栏', [['sidebar', '右侧边栏'], ['tab', '主标签页']]);
+    const quickRow = this.row(advancedSettings, '快捷动作', '每行一个动作 ID；顺序就是面板里的显示顺序');
+    const quickInput = el(quickRow, 'textarea');
+    quickInput.setAttribute('aria-label', '快捷动作');
+    quickInput.value = (p.settings.quickActions || []).join('\\n');
+    btn(quickRow, '保存快捷动作', p, async () => {
+      const allowed = new Set(['complete', 'theme', 'copy-path', 'copy-link', 'fold', 'unfold', 'clean-properties', 'route', 'wide', 'report', 'action', 'settings', 'refresh', 'diagnose', 'base', 'canvas', 'default-template', 'accent', 'schedule']);
+      const actions = [...new Set(quickInput.value.split('\\n').map(s => s.trim()).filter(Boolean))];
+      const invalid = actions.find(action => !allowed.has(action));
+      if (invalid) throw Error('未知快捷动作：' + invalid);
+      p.settings.quickActions = actions;
+      await this.save();
+      quickInput.value = actions.join('\\n');
+      p.notify('快捷动作已保存');
+    });
+    btn(quickRow, '恢复默认快捷动作', p, async () => {
+      const defaults = require('./model').DEFAULT_SETTINGS.quickActions.slice();
+      p.settings.quickActions = defaults;
+      await this.save();
+      this.render();
+    });
+
     const route = this.section('自动路由', '按对象类型、状态和笔记类型自动归位');
     const routeControls=el(route,'fieldset');
     this.field(routeControls, '启用自动路由', 'autoRoute', 'checkbox');
+    btn(route, '立即整理现有任务位置', p, async () => {
+      const moved = await p.core.reconcileAdaptedRoutes();
+      p.notify(moved ? `已整理 ${moved} 个任务/项目` : '没有需要整理的任务/项目');
+    });
     if(adapted)el(route,'p','适配模式按「对象目录 / 状态」归位：收集箱留在对象目录根目录，待处理、进行中、已完成、已取消各进一个子目录；手动拖走的笔记不再拉回。','flow-setting-help');
     else el(route,'p','自定义规则按类型与属性值精确匹配，优先于默认规则。任务/项目/剪藏需填写状态，笔记需填写笔记类型。领域路径由 core 管理。应用规则前请先检查目标路径。','flow-setting-help');
     const advanced=el(route,'div');
@@ -258,7 +293,6 @@ class SettingsUI {
     this.field(panel, '速记回溯天数', 'captureDays', 'number');
     this.field(panel, '最近打开条数', 'recentLimit', 'number');
 
-    this.field(panel, '面板打开方式', 'panelMode', '', '侧边栏与桌面一致；主标签页适合手机全屏使用', [['sidebar', '右侧边栏（默认，与桌面一致）'], ['tab', '主标签页（全屏）']]);
     if(!adapted)this.field(panel, '打卡同步到日笔记', 'writeHabits', 'checkbox');
 
     const riverBox = this.section('河流与番茄', 'Time River 并入后的河流打点与番茄钟（取代原「专注」页签）');

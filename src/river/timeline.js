@@ -67,11 +67,12 @@ class TimelineView extends ItemView{
   const tasks=taskPlans(river.p?.core,day);
   const themeId=river.p?.settings?.themeId||'mint',dark=document.body.classList.contains('theme-dark');
   const run=river.settings.running;
+   const themeDay=river.settings.themeDays?.[day] || null;
   const activeDay=day===dayKey();
   const minute=activeDay||run?Math.floor(Date.now()/60000):0;
-  const same=this.snapshot && this.snapshot.day===day && this.snapshot.scale===this.scale && this.snapshot.compare===!!river.settings.timelineCompare && this.snapshot.themeId===themeId && this.snapshot.dark===dark && this.snapshot.minute===minute && this.snapshot.tasks===tasks && this.snapshot.run===run && sources.every((s,i)=>s.entries===this.snapshot.entries[i]);
+  const same=this.snapshot && this.snapshot.day===day && this.snapshot.scale===this.scale && this.snapshot.compare===!!river.settings.timelineCompare && this.snapshot.themeDay===themeDay && this.snapshot.themeId===themeId && this.snapshot.dark===dark && this.snapshot.minute===minute && this.snapshot.tasks===tasks && this.snapshot.run===run && sources.every((s,i)=>s.entries===this.snapshot.entries[i]);
   if(same && this.contentEl.firstChild && !scrollToEvent)return;
-  const snapshot={day,scale:this.scale,compare:!!river.settings.timelineCompare,themeId,dark,minute,tasks,run,entries:sources.map(s=>s.entries)};
+  const snapshot={day,scale:this.scale,compare:!!river.settings.timelineCompare,themeDay,themeId,dark,minute,tasks,run,entries:sources.map(s=>s.entries)};
   const all=[...eventsForDay(day,sources,run),...tasks];
   const compare=!!river.settings.timelineCompare;
   const actual=all.filter(e=>!e.planned),plans=all.filter(e=>e.planned);
@@ -100,8 +101,10 @@ class TimelineView extends ItemView{
    const key=shift(day,i-weekday),b=week.createEl('button',{cls:(key===day?'is-selected ':'')+(key===dayKey()?'is-today':''),attr:{'aria-label':key}});
    b.createSpan({text:['一','二','三','四','五','六','日'][i]});b.createEl('strong',{text:String(Number(key.slice(-2)))});b.onclick=()=>this.navigate(key);
   }
-  header.createDiv({cls:'flow-timeline-summary',text:`${moment(day,'YYYY-MM-DD').format('dddd')} · ${events.filter(e=>!e.point).length} 个时间块 · ${events.filter(e=>e.point).length} 个时间点`});
-  if(compare){const labels=this.contentEl.createDiv({cls:'flow-timeline-lanes'});labels.createSpan({text:'计划 · 日记 / 任务'});labels.createSpan({text:'实际 · 河流记录'});}
+  const summary=header.createDiv({cls:'flow-timeline-summary',text:`${moment(day,'YYYY-MM-DD').format('dddd')} · ${events.filter(e=>!e.point).length} 个时间块 · ${events.filter(e=>e.point).length} 个时间点`});
+   const themeButton=top.createEl('button',{text:themeDay?'编辑主题日':'设置主题日',attr:{'aria-label':'设置主题日'}});themeButton.onclick=()=>this.editThemeDay(themeDay);
+  if(themeDay){const banner=this.contentEl.createDiv({cls:'flow-timeline-theme-day',attr:{role:'button',tabindex:'0','aria-label':'编辑主题日'}});banner.createSpan({cls:'flow-timeline-theme-icon',text:'✦'});const copy=banner.createDiv({cls:'flow-timeline-theme-copy'});copy.createEl('strong',{text:themeDay.title||'主题日'});if(themeDay.note)copy.createEl('span',{text:themeDay.note});banner.onclick=()=>this.editThemeDay(themeDay);banner.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();this.editThemeDay(themeDay);}};}
+   if(compare){const labels=this.contentEl.createDiv({cls:'flow-timeline-lanes'});labels.createSpan({text:'计划 · 日记 / 任务'});labels.createSpan({text:'实际 · 河流记录'});}
   const scroll=this.contentEl.createDiv({cls:'flow-timeline-scroll'});
   const canvas=scroll.createDiv({cls:'flow-timeline-canvas'});canvas.style.height=`${1440*this.scale+40}px`;
   for(let hour=0;hour<=24;hour++){
@@ -130,7 +133,16 @@ class TimelineView extends ItemView{
   this.snapshot=snapshot;
  }
  navigate(day){this.day=day;return this.render(true);}
- addPlan(){
+ editThemeDay(existing){
+   const modal=new Modal(this.river.app);modal.contentEl.addClass('flow-theme-day-modal');modal.titleEl.setText(existing?'编辑主题日':'设置主题日');
+   const title=modal.contentEl.createEl('input',{type:'text',attr:{placeholder:'例如：厦门旅行日','aria-label':'主题日名称'}});title.value=existing?.title||'';
+   const note=modal.contentEl.createEl('textarea',{attr:{placeholder:'可选：今天想记住什么','aria-label':'主题日备注'}});note.value=existing?.note||'';
+   const row=modal.contentEl.createDiv({cls:'flow-timeline-theme-actions'});const save=row.createEl('button',{text:'保存主题日',cls:'mod-cta'});const clear=row.createEl('button',{text:'清除'});
+   save.onclick=async()=>{const value=title.value.trim();if(!value){title.focus();return;}this.river.settings.themeDays=this.river.settings.themeDays||{};this.river.settings.themeDays[this.day]={title:value,note:note.value.trim()};await this.river.saveSettings();modal.close();await this.render(false);};
+   clear.onclick=async()=>{if(!existing)return;delete this.river.settings.themeDays[this.day];await this.river.saveSettings();modal.close();await this.render(false);};
+   modal.open();
+  }
+  addPlan(){
   const modal=new Modal(this.river.app);modal.titleEl.setText('添加日记计划');
   const date=modal.contentEl.createEl('input',{type:'date',attr:{'aria-label':'计划日期'}});date.value=this.day;
   const start=modal.contentEl.createEl('input',{type:'time',attr:{'aria-label':'计划开始'}});start.value='09:00';
