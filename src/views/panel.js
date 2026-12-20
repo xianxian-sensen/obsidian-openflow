@@ -205,6 +205,7 @@ function actionHandler(ctx, id) {
     // 全局
     case 'open-report': return run(() => a.openView && a.openView('report'));
     case 'open-action-page': return run(() => a.openView && a.openView('action'));
+    case 'open-shop': return run(() => a.openView && a.openView('shop'));
     case 'open-history': return run(() => a.openView && a.openView('history-open'));
     case 'modified-history': return run(() => a.openView && a.openView('history-modified'));
     case 'open-core-settings': return run(() => a.openSettings && a.openSettings());
@@ -277,8 +278,8 @@ const DOCK_COMMANDS = (() => {
       for (const c of item.commands) if (!map.has(c.id)) map.set(c.id, c);
     }
   }
-  map.set('open-history', { id: 'open-history', label: '打开历史', icon: '<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"></path><path d="M3 3v5h5M12 7v5l3 2"></path></svg>' });
-  map.set('modified-history', { id: 'modified-history', label: '修改历史', icon: '<svg viewBox="0 0 24 24"><path d="M4 20h4l11-11a2.1 2.1 0 0 0-4-4L4 16z"></path><path d="M13.5 6.5l4 4"></path></svg>' });
+  map.set('open-history', { id: 'open-history', label: '打开历史', icon: '<svg aria-hidden="true" class="svg-icon flow-static-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"></path><path d="M3 3v5h5M12 7v5l3 2"></path></svg>' });
+  map.set('modified-history', { id: 'modified-history', label: '修改历史', icon: '<svg aria-hidden="true" class="svg-icon flow-static-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" viewBox="0 0 24 24"><path d="M4 20h4l11-11a2.1 2.1 0 0 0-4-4L4 16z"></path><path d="M13.5 6.5l4 4"></path></svg>' });
   return map;
 })();
 const DEFAULT_DOCK_COMMON = (() => {

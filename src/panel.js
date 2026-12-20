@@ -1,4 +1,5 @@
 'use strict';
+const {POINTS,points}=require('./rewards');
 /* Six operational panels. Markdown remains the source of capture/object data.
  * Optional persisted UI settings: quickActions, habitsEnabled, recentEnabled.
  * No account, proprietary sync or platform always-on-top claims are made. */
@@ -144,11 +145,13 @@ function newObject(p, type = 'Task') {
     const body = input(n, '正文', '', 'textarea');
     const template = select(n, '模板（可选）', [['', '使用默认模板'], ...templateChoices(p, type)], '');
     note.parentElement.style.display = type === 'Note' ? '' : 'none';
-    kind.onchange = () => { note.parentElement.style.display = kind.value === 'Note' ? '' : 'none'; };
-    return { title, kind, note, body, template };
+    const reward = input(n, '完成奖励（积分，可选）'); reward.inputMode = 'numeric';
+    kind.onchange = () => { note.parentElement.style.display = kind.value === 'Note' ? '' : 'none'; reward.parentElement.style.display = kind.value === 'Task' ? '' : 'none'; };
+    kind.onchange();
+    return { title, kind, note, body, template, reward };
   }, async f => {
     const kind = f.kind.value;
-    const fields = kind === 'Note' ? { '笔记类型': f.note.value } : {};
+    const fields = kind === 'Note' ? { '笔记类型': f.note.value } : kind === 'Task' ? { [POINTS]: points(f.reward.value) } : {};
     const file = await p.core.createObject(kind, f.title.value.trim(), fields, f.body.value, f.template.value || undefined);
     await openPath(p, file.path);
   }).open();

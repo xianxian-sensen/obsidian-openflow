@@ -1,4 +1,5 @@
 'use strict';
+const { rewardOf, validPoints } = require('../rewards');
 /*
  * 「FLO.W 行动」视图（今日行动 / 未来规划 / 未读剪藏）
  * 结构与类名照抄 demo（design/dom/desktop-action.html）。
@@ -121,7 +122,7 @@ function row(ctx, r, { isProject } = {}) {
   return h('div', { class: ['flow-action-trow', done ? 'is-done' : ''] },
     miniButtons(ctx, r, isProject),
     h('button', { class: 'flow-action-row-title', type: 'button', text: r.name, onClick: () => ctx.actions && ctx.actions.openPath && ctx.actions.openPath(r.path) }),
-    h('div', { class: 'flow-action-trow-meta' }, statusTag(r), dueEl(r)),
+    h('div', { class: 'flow-action-trow-meta' }, statusTag(r), dueEl(r), r.type === 'Task' && validPoints(rewardOf(r.fm)) ? h('span', { class: 'flow-action-reward', text: '+' + rewardOf(r.fm) + ' 积分' }) : null),
     h('span', { class: 'flow-action-plan', text: planText(start) }),
     h('span', { class: 'flow-action-plan', text: planText(end) }));
 }

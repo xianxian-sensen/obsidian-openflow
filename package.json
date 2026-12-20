@@ -1,6 +1,6 @@
 {
   "name": "openflow",
-  "version": "1.6.0",
+  "version": "1.7.2",
   "private": true,
   "description": "OpenFlow - Obsidian knowledge work system plugin",
   "main": "main.js",

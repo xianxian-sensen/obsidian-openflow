@@ -12,8 +12,15 @@ class SaveQueue {
  constructor(write){this.write=write;this.requested=0;this.completed=0;this.pending=null;}
  request(){
   const revision=++this.requested;
-  const run=()=>{if(this.completed<revision)return this.start();};
+  const run=()=>{if(this.completed<revision)return this.start().then(run);};
   return (this.pending||this.start()).then(run);
+ }
+ transaction(write){
+  const job=Promise.resolve(this.pending).catch(()=>{}).then(write);
+  // A rejected transaction must not reject unrelated requests waiting to save.
+  const barrier=job.catch(()=>{}).finally(()=>{if(this.pending===barrier)this.pending=null;});
+  this.pending=barrier;
+  return job;
  }
  start(){
   if(this.pending)return this.pending;
@@ -23,8 +30,9 @@ class SaveQueue {
     await this.write();
     this.completed=revision;
    }
-  }).finally(()=>{this.pending=null;});
-  return this.pending;
+  }).finally(()=>{if(this.pending===pending)this.pending=null;});
+  const pending=this.pending;
+  return pending;
  }
 }
 module.exports={RevisionMap,SaveQueue};

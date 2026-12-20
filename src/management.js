@@ -1,6 +1,7 @@
 'use strict';
 const {Modal,Platform}=require('obsidian');const M=require('./model');const TM=require('./task-model');const {searchSelect}=require('./ui/search');
 function el(parent,tag,text){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;parent.appendChild(n);return n;}
+const {POINTS,receiptOf,points,rewardOf}=require('./rewards');
 const LABELS=TM.STATUS_LABELS;
 const PRIORITY_LABELS={Urgent:'紧急',High:'高',Normal:'普通',Low:'低'};
 
@@ -50,8 +51,10 @@ class ManagementModal extends Modal{
   const creating=type==='Task'&&!record;
   if(creating){title.placeholder='要做什么？';title.enterKeyHint='done';title.required=true;}
   const select=(label,options,value)=>{const input=field(label,'select');for(const [v,text]of options){const o=el(input,'option',text);o.value=v;}input.value=value;return input;};
-  const wantStatus=TM.normalizeStatus(type,raw.status||this.status||TM.defaultStatus(type))||TM.defaultStatus(type);
+  const wantStatus=TM.normalizeStatus(type,raw.status||record?.status||this.status||(this.p.settings.vaultMode==='full'?'todo':TM.defaultStatus(type)))||TM.defaultStatus(type);
   const status=select('状态',TM.states(type).map(s=>[s,LABELS[s]||s]),wantStatus);
+  const reward=type==='Task'&&wantStatus!=='done'&&!receiptOf(raw)?field('完成奖励（积分，可选）','input',rewardOf(raw)??''):null;
+  if(reward){reward.inputMode='numeric';reward.placeholder='不填则无奖励';}
   if(creating){
    const path=el(root,'small');path.className='flow-task-path';
    const preview=()=>{path.textContent='保存到：'+(this.p.settings.autoRoute?TM.statusFolder(type,status.value,this.p.settings):M.objectFolder(type,this.p.settings));};
@@ -80,6 +83,14 @@ class ManagementModal extends Modal{
   const saveBtn=this.button(footer,creating?'创建任务':'保存',async()=>{
    if(!title.value.trim())throw Error('请输入标题');
    const fields=fieldsFor(type,{status:status.value,priority:priority.value,project:project?project.getValue():'',start:start.value,end:end.value,completed:raw.completed_date,related_projects:raw.related_projects});
+   if(reward)fields[POINTS]=points(reward.value);
+   if(this.p.settings.vaultMode!=='adapted'&&!TM.kind(raw)){
+    fields.Status={inbox:'Inbox',todo:'Todo',doing:'Doing',done:'Done',abandon:'Cancel'}[fields.status];delete fields.status;
+    for(const [modern,legacy] of Object.entries({start_date:'计划开始',due_date:'计划结束',target_date:'计划结束',completed_date:'完成时间',project:'关联项目',priority:'优先级',related_projects:'关联项目'})){
+     if(!Object.hasOwn(fields,modern))continue;
+     fields[legacy]=fields[modern];delete fields[modern];
+    }
+   }
    let file=null;
    if(record){await this.p.core.patch(record.path,fields);file=record.file||this.p.app.vault.getAbstractFileByPath(record.path);}
    else file=await this.p.core.createObject(type,title.value.trim(),fields);
@@ -95,7 +106,7 @@ class ManagementModal extends Modal{
   });
   saveBtn.classList.add('mod-cta');
   if(creating)title.focus();
-  for(const input of [title,start,end])input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229&&!e.repeat){e.preventDefault();saveBtn.click();}});
+  for(const input of [title,start,end,reward].filter(Boolean))input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229&&!e.repeat){e.preventDefault();saveBtn.click();}});
  }
 }
 module.exports={ManagementModal,fieldsFor};

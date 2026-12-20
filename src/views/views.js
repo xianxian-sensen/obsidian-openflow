@@ -1,4 +1,5 @@
 'use strict';
+const R = require('../rewards');
 /*
  * src/views/views.js — Obsidian ItemView wrappers for the three OpenFlow views.
  *
@@ -84,6 +85,7 @@ async function buildCtx(plugin, view, tab) {
       openView(name, t) {
         if (name === 'report') p.openReport(t);
         else if (name === 'action') p.openAction();
+        else if (name === 'shop') return p.openShop();
         else if (name === 'history-open') p.openHistory('打开历史');
         else if (name === 'history-modified') p.openHistory('修改历史');
         else if (name === 'panel') p.openPanel(t);
@@ -98,20 +100,23 @@ async function buildCtx(plugin, view, tab) {
         const canonical = !!TM.kind(rec.rawFm || {});
         const states = TM.states(rec.type);
         const selected = TM.normalizeStatus(rec.type, canonical ? rec.rawFm.status : rec.status) || TM.defaultStatus(rec.type);
+        const editableReward = rec.type === 'Task' && selected !== 'done' && !R.receiptOf(rec.rawFm);
         const modal = new FieldsModal(p, {
           title: rec.type === 'Project' ? '项目详情' : '任务详情', desc: rec.name,
           fields: [{key: 'status', label: '状态', type: 'select', value: selected,
             options: states.map(s => [s, TM.STATUS_LABELS[s]])},
+            ...(editableReward ? [{ key: 'reward', label: '完成奖励（积分，可选）', value: R.rewardOf(rec.rawFm), inputMode: 'numeric' }] : []),
             ...(rec.fm?.['完成时间'] || rec.rawFm?.completed_date ? [{ key: 'completedAt', label: '完成时间', type: 'static', value: rec.fm?.['完成时间'] || rec.rawFm?.completed_date }] : [])],
           onSubmit: async values => {
             if (!states.includes(values.status)) throw Error('状态无效');
             const current = p.core.index.get(rec.file.path);
             if (!current) throw Error('任务已不存在，请重新打开');
+            const reward = editableReward ? { [R.POINTS]: R.points(values.reward) } : {};
             if (canonical) await p.core.patch(current.path, {
-              status: values.status,
+              ...reward, status: values.status,
               ...(values.status === 'done' ? { completed_date: current.rawFm?.completed_date || current.fm?.completed_date || M.localStamp() } : {}),
             });
-            else await p.core.patch(current.path, {Status: {inbox:'Inbox',todo:'Todo',doing:'Doing',done:'Done',abandon:'Cancel'}[values.status],
+            else await p.core.patch(current.path, {...reward, Status: {inbox:'Inbox',todo:'Todo',doing:'Doing',done:'Done',abandon:'Cancel'}[values.status],
               完成时间: values.status === 'done' ? (current.rawFm?.['完成时间'] || current.fm?.['完成时间'] || M.localStamp()) : null});
             p.notify('状态已更改：' + TM.STATUS_LABELS[values.status]);
           },
@@ -494,13 +499,19 @@ class QuickCreateModal extends Modal {
   }
   onOpen() {
     this.contentEl.createEl('h3', { text: '新建' + this.title });
-    let value = '';
+    let value = '', reward = '';
     new Setting(this.contentEl).setName('标题').addText(t => { t.setPlaceholder('输入标题'); t.onChange(v => { value = v; }); t.inputEl.focus(); });
+    if (this.type === 'Task') new Setting(this.contentEl).setName('完成奖励（积分，可选）').addText(t => {
+      t.setPlaceholder('不填则无奖励');
+      t.inputEl.inputMode = 'numeric';
+      t.inputEl.setAttribute('aria-label', '完成奖励（积分，可选）');
+      t.onChange(v => { reward = v; });
+    });
     new Setting(this.contentEl).addButton(b => b.setButtonText('创建').setCta().onClick(async () => {
       if (!value.trim()) { this.p.notify('请输入标题'); return; }
       if (this.busy) return;
       this.busy = true;
-      const file = await this.p.guard(() => this.p.core.createObject(this.type, value.trim()));
+      const file = await this.p.guard(() => this.p.core.createObject(this.type, value.trim(), this.type === 'Task' ? { [R.POINTS]: R.points(reward) } : {}));
       if (!file) { this.busy = false; return; }
       this.close();
       await this.p.guard(async () => {
@@ -741,6 +752,8 @@ class FieldsModal extends Modal {
       } else {
         input = row.createEl('input', { cls: 'openflow-field-input' });
         input.type = f.type === 'number' ? 'number' : 'text';
+        if (f.inputMode) input.inputMode = f.inputMode;
+        input.setAttribute('aria-label', f.label || f.key);
       }
       if (f.value != null && f.type !== 'static') input.value = String(f.value);
       inputs[f.key] = input;

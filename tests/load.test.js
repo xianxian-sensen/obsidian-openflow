@@ -149,11 +149,11 @@ afterEach(() => assertNoInternalErrors('afterEach'));
 // ---------------------------------------------------------------------------
 test('onload 注册视图、命令、侧栏图标与设置页，且不抛错', async () => {
   const { app, plugin } = await setup();
-  assert.deepEqual([...app.workspace._viewFactories.keys()].sort(), ['openflow-action', 'openflow-history', 'openflow-panel', 'openflow-report', 'openflow-river-panel', 'openflow-timeline']);
+  assert.deepEqual([...app.workspace._viewFactories.keys()].sort(), ['openflow-action', 'openflow-history', 'openflow-panel', 'openflow-report', 'openflow-river-panel', 'openflow-shop', 'openflow-timeline']);
   const ids = plugin._commands.map((c) => c.id);
   const base = ids.filter((id) => !id.startsWith('river-'));
-  assert.equal(base.length, 17);
-  assert.deepEqual(base.sort(), ['action', 'capture', 'complete', 'dashboard-calendar', 'dashboard-project', 'dashboard-task', 'import-tasks', 'import-tasks-all', 'initialize', 'manage', 'migrate-diary', 'panel', 'quick-task', 'report', 'settings', 'task-setup', 'today']);
+  assert.equal(base.length, 18);
+  assert.deepEqual(base.sort(), ['action', 'capture', 'complete', 'dashboard-calendar', 'dashboard-project', 'dashboard-task', 'import-tasks', 'import-tasks-all', 'initialize', 'manage', 'migrate-diary', 'panel', 'quick-task', 'report', 'settings', 'shop', 'task-setup', 'today']);
   assert.deepEqual(ids.filter((id) => id.startsWith('river-')).sort(), ['river-add-entry', 'river-history', 'river-open-panel', 'river-point-entry', 'river-pomodoro', 'river-quick-switch', 'river-stop-current', 'river-test-write', 'river-timeline', 'river-toggle-capsule', 'river-undo']);
   for (const command of plugin._commands) assert.match(command.name, /^(OpenFlow|河流)：/, '命令名称前缀: ' + command.id);
   assert.equal(plugin._ribbon.length, 4);

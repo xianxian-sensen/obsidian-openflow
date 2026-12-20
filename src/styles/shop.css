@@ -1,0 +1,78 @@
+/* Shop uses the shared report shell, cards, and controls; layout only here. */
+.flow-shop .flow-shop-body { display: grid; align-content: start; gap: var(--flow-space-group); }
+.flow-shop .flow-shop-section { min-width: 0; }
+.flow-shop .flow-shop-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--flow-gap); }
+.flow-shop .flow-shop-heading > :is(h3,h4) { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.flow-shop .flow-shop-balance { display: flex; align-items: baseline; gap: var(--flow-gap); }
+.flow-shop .flow-shop-balance strong { color: var(--flow-report-text); font-size: var(--flow-font-metric, 28px); line-height: 1.2; font-variant-numeric: tabular-nums; }
+.flow-shop :is(.flow-shop-muted,.flow-shop-balance span,.flow-shop-ledger time) { color: var(--flow-ink-2); font-size: var(--flow-font-small); }
+.flow-shop p.flow-shop-muted { margin: 0; }
+.flow-shop .flow-shop-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); margin-top: var(--flow-space-group); gap: var(--flow-gap); }
+.flow-shop .flow-shop-prize { display: flex; flex-direction: column; gap: var(--flow-gap); min-width: 0; padding: var(--flow-space-group); border: 1px solid var(--flow-report-border); border-radius: var(--flow-radius-sm); }
+.flow-shop .flow-shop-prize p { color: var(--flow-ink-2); margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.flow-shop .flow-shop-price { flex: none; color: var(--flow-ink-2); font-size: var(--flow-font-small); font-variant-numeric: tabular-nums; }
+.flow-shop .flow-shop-archived { margin-top: var(--flow-space-group); color: var(--flow-ink-2); }
+.flow-shop .flow-shop-archived summary { cursor: pointer; }
+.flow-shop-modal .flow-pool-card-row { display: grid; gap: var(--flow-gap); border-top: 1px solid var(--flow-report-border); padding: var(--flow-space-group) 0; }
+.flow-shop-modal .flow-pool-card-row .flow-shop-heading { margin-bottom: 2px; }
+.flow-shop-modal .flow-pool-cards { margin-top: var(--flow-space-group); }
+.flow-shop-modal .flow-pool-pity { display: grid; gap: var(--flow-gap); margin-top: var(--flow-space-group); }
+.flow-shop-modal .flow-pool-pity > label { display: flex; align-items: center; gap: var(--flow-gap); }
+.flow-shop-modal .flow-pool-pity > div { display: grid; gap: var(--flow-gap); }
+.flow-shop-modal .flow-draw-count { display: grid; gap: var(--flow-gap); margin-block: var(--flow-space-group); }
+.flow-shop-modal .flow-draw-count select { width: 100%; }
+.flow-shop-modal .flow-draw-count + .openflow-field-input { width: 100%; margin-bottom: var(--flow-gap); }
+.flow-shop .flow-shop-section > .openflow-field-input { width: 100%; margin-bottom: var(--flow-gap); }
+.flow-shop .flow-pool-odds { list-style: none; display: grid; gap: 5px; margin: var(--flow-gap) 0; padding: 0; }
+.flow-shop .flow-pool-odds li { display: flex; align-items: start; justify-content: space-between; gap: var(--flow-gap); color: var(--flow-ink-2); }
+.flow-shop .flow-pool-odds li > div { display: grid; min-width: 0; }
+.flow-shop .flow-pool-odds li small { color: var(--flow-ink-3, var(--text-muted)); overflow-wrap: anywhere; }
+.flow-shop .flow-pool-odds li > span { flex: none; font-variant-numeric: tabular-nums; color: var(--flow-report-text); }
+.flow-shop-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--flow-gap); }
+.flow-shop .flow-shop-prize .flow-shop-actions { margin-top: auto; }
+.flow-shop .flow-shop-ledger { list-style: none; margin: 0; padding: 0; }
+.flow-shop .flow-shop-ledger li { display: flex; align-items: center; justify-content: space-between; gap: var(--flow-gap); border-bottom: 1px solid var(--flow-report-border); padding-block: var(--flow-gap); }
+.flow-shop .flow-shop-ledger-label { min-width: 0; overflow-wrap: anywhere; }
+.flow-shop .flow-shop-ledger time { display: block; }
+.flow-shop .flow-shop-ledger li > span { flex: none; font-variant-numeric: tabular-nums; }
+.flow-shop .flow-shop-credit, .flow-action-reward { color: var(--flow-accent); }
+.flow-action-reward { font-size: var(--flow-font-small); white-space: nowrap; }
+/* Override Obsidian mobile's full-height modal only for the shop dialogs. */
+.modal-container:has(.modal .flow-shop-modal) {
+  align-items: center !important;
+  justify-content: center !important;
+}
+.modal-container .modal:has(.flow-shop-modal) {
+  position: relative !important;
+  inset: auto !important;
+  flex: 0 1 auto !important;
+  width: min(420px, calc(100% - 32px)) !important;
+  min-height: 0 !important;
+  height: fit-content !important;
+  max-height: calc(100% - 32px) !important;
+  max-height: min(calc(100% - 32px), 85dvh) !important;
+  overflow: auto;
+}
+.modal-container .modal .flow-shop-modal { flex: 0 0 auto; height: auto; min-height: 0; }
+.flow-shop-modal .flow-shop-field { display: grid; gap: var(--flow-gap); }
+.flow-shop-modal .flow-shop-field .openflow-field-input { width: 100%; }
+/* These two inputs have no explicit type attribute, so Obsidian's text-input selector skips them. */
+.flow-shop-modal .flow-shop-field input.openflow-field-input {
+  appearance: none;
+  box-sizing: border-box;
+  min-height: var(--input-height, 40px);
+  padding-inline: var(--size-4-3, 12px);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-l, 12px);
+  background: var(--background-modifier-form-field);
+  color: var(--text-normal);
+}
+.flow-shop-modal .flow-shop-field input.openflow-field-input:focus {
+  border-color: var(--flow-accent, var(--interactive-accent));
+}
+.flow-shop-modal .flow-shop-field textarea { min-height: 70px; resize: vertical; }
+.flow-shop-modal .flow-shop-actions { justify-content: flex-end; margin-top: var(--flow-space-group); }
+.flow-shop-error { color: var(--text-error); }
+.flow-shop .flow-shop-wallet { position: relative; }
+.flow-shop .flow-shop-wallet > .flow-shop-muted { padding-inline-end: 44px; }
+.flow-shop .flow-shop-minus { position: absolute; inset-inline-end: 12px; inset-block-end: 12px; min-width: 36px; font-size: 18px; }
