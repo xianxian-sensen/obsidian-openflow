@@ -509,11 +509,17 @@ class QuickCreateModal extends Modal {
       t.inputEl.setAttribute('aria-label', '完成奖励（积分，可选）');
       t.onChange(v => { reward = v; });
     });
+    let area;
+    if (this.type === 'Note') {
+      area = this.contentEl.createEl('label', { text: '关联领域（可选）' }).createEl('select', { attr: { 'aria-label': '关联领域' } });
+      area.createEl('option', { value: '', text: '不关联' });
+      for (const item of this.p.core.files('Area')) area.createEl('option', { value: item.path, text: item.name });
+    }
     new Setting(this.contentEl).addButton(b => b.setButtonText('创建').setCta().onClick(async () => {
       if (!value.trim()) { this.p.notify('请输入标题'); return; }
       if (this.busy) return;
       this.busy = true;
-      const file = await this.p.guard(() => this.p.core.createObject(this.type, value.trim(), this.type === 'Task' ? { [R.POINTS]: R.points(reward) } : {}));
+      const file = await this.p.guard(() => this.p.core.createObject(this.type, value.trim(), this.type === 'Task' ? { [R.POINTS]: R.points(reward) } : area?.value ? { '关联领域': ['[[' + area.value.slice(0, -3) + ']]'] } : {}));
       if (!file) { this.busy = false; return; }
       this.close();
       await this.p.guard(async () => {
