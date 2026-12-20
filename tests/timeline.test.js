@@ -38,7 +38,7 @@ test('实时计时跨天只显示所选日期部分',()=>{
 test('新增计划只写指定日记无@记录，支持跨午夜且可撤销',async()=>{
  const River=require('../src/river/river'),r=Object.create(River.prototype);let body='#### 🌊 河流\n',writtenDay;
  r.settings={};r.undoStack=[];r.ensureDailyFile=async day=>{writtenDay=day;return{file:{},fresh:false};};r.appendToSection=async(f,line)=>{body+=line+'\n';};r.app={vault:{read:async()=>body}};r.refreshPanels=()=>{};r.removeLine=async line=>{body=body.replace(line+'\n','');};
- await r.addPlan('2026-12-13','23:30','00:30','阅读','读书观影');assert.equal(writtenDay,'2026-12-13');assert.ok(!body.includes('@'));const e=River.__internals.parseSection(body,'河流')[0];assert.equal(e.kind,'plan');assert.equal(e.endMin,1470);assert.equal(e.category,'读书观影');assert.equal(r.undoStack.length,1);
+ await r.addPlan('2026-12-13','23:30','00:30','阅读','读书观影');assert.equal(writtenDay,'2026-12-13');assert.ok(!body.includes('@'));const e=River.__internals.parseSection(body,'河流')[0];assert.equal(e.kind,'plan');assert.equal(e.endMin,1470);assert.equal(e.category, undefined);assert.equal(r.undoStack.length,1);
  await assert.rejects(()=>r.addPlan('2026-12-13','25:00','00:30','错误',''),/有效/);
 });
 test('双列独立布局、跟随主题、开关保存且滚动保留',async()=>{

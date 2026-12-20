@@ -317,8 +317,9 @@ class SettingsUI {
       p.river.refreshPanels(true);
       p.notify('分类已保存，历史记录未改动');
     });
-    this.riverField(riverBox, '河流日记文件夹', 'dailyFolder', '', '与核心日记一致，默认 日记');
-    this.riverField(riverBox, '日记日期格式', 'dailyFormat', '', 'moment 格式，默认 YYYY/MM/YYYY-MM-DD');
+    this.riverField(riverBox, '河流记录文件夹', 'recordFolder', '', '独立存放河流记录，默认 记录/河流');
+    this.riverField(riverBox, '日记文件夹（仅用于打开日记）', 'dailyFolder', '', '仅用于打开原日记，河流不再写入日记');
+    this.riverField(riverBox, '日记日期格式（兼容读取）', 'dailyFormat', '', '用于读取旧日记路径');
     this.riverField(riverBox, '河流标题关键字', 'sectionWord', '', '日记里「#### 🌊 河流」的那个词');
     this.riverField(riverBox, '日记模板路径', 'templatePath', '', '新建日记时套用的模板；留空则不套');
     this.riverField(riverBox, '番茄时长（分钟）', 'pomoPick', 'number', '5–180 分钟，从下次番茄生效');

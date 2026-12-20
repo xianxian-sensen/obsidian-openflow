@@ -84,6 +84,8 @@ async function buildCtx(plugin, view, tab) {
       openView(name, t) {
         if (name === 'report') p.openReport(t);
         else if (name === 'action') p.openAction();
+        else if (name === 'history-open') p.openHistory('打开历史');
+        else if (name === 'history-modified') p.openHistory('修改历史');
         else if (name === 'panel') p.openPanel(t);
       },
       notify(text) { p.notify(text); },
@@ -97,14 +99,18 @@ async function buildCtx(plugin, view, tab) {
         const states = TM.states(rec.type);
         const selected = TM.normalizeStatus(rec.type, canonical ? rec.rawFm.status : rec.status) || TM.defaultStatus(rec.type);
         const modal = new FieldsModal(p, {
-          title: rec.type === 'Project' ? '更改项目状态' : '更改任务状态', desc: rec.name,
+          title: rec.type === 'Project' ? '项目详情' : '任务详情', desc: rec.name,
           fields: [{key: 'status', label: '状态', type: 'select', value: selected,
-            options: states.map(s => [s, TM.STATUS_LABELS[s]])}],
+            options: states.map(s => [s, TM.STATUS_LABELS[s]])},
+            ...(rec.fm?.['完成时间'] || rec.rawFm?.completed_date ? [{ key: 'completedAt', label: '完成时间', type: 'static', value: rec.fm?.['完成时间'] || rec.rawFm?.completed_date }] : [])],
           onSubmit: async values => {
             if (!states.includes(values.status)) throw Error('状态无效');
             const current = p.core.index.get(rec.file.path);
             if (!current) throw Error('任务已不存在，请重新打开');
-            if (canonical) await p.core.patch(current.path, {status: values.status});
+            if (canonical) await p.core.patch(current.path, {
+              status: values.status,
+              ...(values.status === 'done' ? { completed_date: current.rawFm?.completed_date || current.fm?.completed_date || M.localStamp() } : {}),
+            });
             else await p.core.patch(current.path, {Status: {inbox:'Inbox',todo:'Todo',doing:'Doing',done:'Done',abandon:'Cancel'}[values.status],
               完成时间: values.status === 'done' ? (current.rawFm?.['完成时间'] || current.fm?.['完成时间'] || M.localStamp()) : null});
             p.notify('状态已更改：' + TM.STATUS_LABELS[values.status]);
@@ -727,14 +733,16 @@ class FieldsModal extends Modal {
       const row = contentEl.createDiv({ cls: 'openflow-field-row' });
       row.createEl('label', { text: f.label || f.key, cls: 'openflow-field-label' });
       let input;
-      if (f.type === 'select') {
+      if (f.type === 'static') {
+        input = row.createEl('span', { cls: 'openflow-field-value', text: f.value == null ? '' : String(f.value) });
+      } else if (f.type === 'select') {
         input = row.createEl('select', { cls: 'dropdown' });
         for (const opt of f.options || []) input.createEl('option', { value: opt[0], text: opt[1] });
       } else {
         input = row.createEl('input', { cls: 'openflow-field-input' });
         input.type = f.type === 'number' ? 'number' : 'text';
       }
-      if (f.value != null) input.value = String(f.value);
+      if (f.value != null && f.type !== 'static') input.value = String(f.value);
       inputs[f.key] = input;
     }
     const error = contentEl.createEl('div', { cls: 'openflow-field-error' });
@@ -748,7 +756,7 @@ class FieldsModal extends Modal {
       if (ok.disabled) return;
       ok.disabled = true;
       const values = {};
-      for (const [key, el] of Object.entries(inputs)) values[key] = String(el.value || '').trim();
+      for (const [key, el] of Object.entries(inputs)) values[key] = String(el.value ?? el.textContent ?? '').trim();
       try {
         await this.opts.onSubmit(values);
         this.close();
@@ -940,6 +948,35 @@ class ActionView extends ItemView {
   }
 }
 
+class HistoryView extends ItemView {
+  constructor(leaf, plugin) { super(leaf); this.p = plugin; this.tab = '打开历史'; }
+  getViewType() { return 'openflow-history'; }
+  getDisplayText() { return 'OpenFlow 历史'; }
+  getIcon() { return 'history'; }
+  async onOpen() { await this.render(); }
+  async render() {
+    const root = this.contentEl; root.empty(); root.addClass('flow-history-view');
+    root.style.setProperty('--flow-accent', this.p.settings.accent || '#86c5a8');
+    const head = root.createDiv({ cls: 'flow-history-head' });
+    head.createEl('h2', { text: '页面历史' });
+    head.createEl('p', { text: '记录 OpenFlow 启用后打开和修改过的 Markdown 页面。' });
+    const tabs = root.createDiv({ cls: 'flow-history-tabs' });
+    for (const tab of ['打开历史', '修改历史']) { const b=tabs.createEl('button',{text:tab,cls:this.tab===tab?'is-active':''}); b.onclick=()=>{this.tab=tab;this.render();}; }
+    const rows = this.tab === '打开历史' ? (this.p.data.openHistory || []) : (this.p.data.modifiedHistory || []);
+    const list = root.createDiv({ cls: 'flow-history-list' });
+    if (!rows.length) { list.createDiv({ cls: 'flow-history-empty', text: this.tab === '打开历史' ? '还没有打开历史' : '还没有修改历史' }); return; }
+    for (const item of rows) {
+      const row=list.createDiv({cls:'flow-history-row'});
+      const meta=row.createDiv({cls:'flow-history-meta'});
+      meta.createEl('time',{text:new Date(item.time).toLocaleString(undefined,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'})});
+      const file=this.p.app.vault.getAbstractFileByPath(item.path);
+      const title=row.createEl('button',{text:file?.basename||item.path,cls:'flow-history-title'});
+      title.onclick=()=>file&&this.p.app.workspace.getLeaf(false).openFile(file);
+      row.createEl('span',{text:item.path,cls:'flow-history-path'});
+    }
+  }
+}
+
 class PanelView extends ItemView {
   constructor(leaf, plugin) { super(leaf); this.p = plugin; this.tab = '动作'; }
   getViewType() { return 'openflow-panel'; }
@@ -949,4 +986,4 @@ class PanelView extends ItemView {
   async render() { return renderLatest(this, panel); }
 }
 
-module.exports = { ReportView, ActionView, PanelView, updateActionReturn, clearActionReturn, QuickCreateModal, ThemeColorModal, HelpModal, WritingGoalModal, SprintModal, CustomRangeModal, RelationModal, buildCtx, buildRecords, rerenderView, fitInsets };
+module.exports = { ReportView, ActionView, HistoryView, PanelView, updateActionReturn, clearActionReturn, QuickCreateModal, ThemeColorModal, HelpModal, WritingGoalModal, SprintModal, CustomRangeModal, RelationModal, buildCtx, buildRecords, rerenderView, fitInsets };

@@ -15,7 +15,7 @@ test('点状记录与分类无损解析，时间点不伪造时长或空档结�
  const at=new Date('2026-12-12T09:15:00').getTime();
  const line=I.pointLine(at,'出门 20m','出行 / 公交');
  const e=I.parseSection(section([line]),'河流')[0];
- assert.equal(e.kind,'point');assert.equal(e.startMin,555);assert.equal(e.text,'出门 20m');assert.equal(e.category,'出行 / 公交');assert.equal(I.entryMin(e),0);
+ assert.equal(e.kind,'point');assert.equal(e.startMin,555);assert.equal(e.text,'出门 20m');assert.equal(e.category,'');assert.equal(I.entryMin(e),0);
  assert.equal(I.parseDayContent('2026-12-12',section([line]),'河流').lastEnd,null);
  assert.deepEqual(I.collectSegments({entries:[e],now:at}),[]);
  assert.deepEqual(I.dayTotals([e]),[]);
@@ -24,9 +24,9 @@ test('分类字段在时长后，兼容旧格式和实际时长覆盖',()=>{
  const start=new Date('2026-12-12T09:00:00').getTime();
  const line=I.entryLine(start,start+3600000,'学习',25,'考试 <!-- -->');
  const e=I.parseSection(section([line,'- @10:00-10:30  旧记录 30m','- 其他手写']), '河流');
- assert.equal(e[0].text,'学习');assert.equal(e[0].category,'考试 <!-- -->');assert.equal(I.entryMin(e[0]),25);
+ assert.equal(e[0].text,'学习');assert.equal(e[0].category,undefined);assert.equal(I.entryMin(e[0]),25);
  assert.equal(e[1].text,'旧记录');assert.equal(e[1].category,undefined);assert.equal(e[2].kind,'plain');
- const segs=I.collectSegments({entries:e,now:start});assert.equal(I.statsOf(segs)[1].name,'考试 <!-- -->');
+ const segs=I.collectSegments({entries:e,now:start});assert.ok(I.statsOf(segs).some(x=>x.name==='学习'));
 });
 test('非法时刻不解析成事件，全角时间点可解析',()=>{
  const e=I.parseSection(section(['- @25:00 出门','- @12:90-13:00 错误','- ＠０９：１５  出门']), '河流');
@@ -50,7 +50,7 @@ test('分类经过开始、暂停、继续、结束仍保留，撤销匹配同�
  await r.pauseCurrent();assert.equal(r.settings.paused.category,'学习');
  await r.resumePaused();assert.equal(r.settings.running.category,'学习');r.settings.running.start-=60000;
  await r.stopCurrent();assert.equal(r.settings.running,null);assert.equal(lines.length,2);
- for(const line of lines)assert.equal(I.parseSection(section([line]),'河流')[0].category,'学习');
+ for(const line of lines)assert.equal(I.parseSection(section([line]),'河流')[0].category,undefined);
 });
 test('月历只记时间点时也保留次数，时长仍为零',async()=>{
  const r=Object.create(River.prototype);r.monthStamp=()=>'';r.readDay=async day=>({entries:day.endsWith('-12')?[{kind:'point',startMin:600,text:'出门'}]:[]});
@@ -67,6 +67,6 @@ test('时间点弹窗只填一个时刻，可选分类并阻止重复提交',asy
 test('时间点成功后可撤销；写入失败不产生虚假撤销或修改计时',async()=>{
  const r=Object.create(River.prototype);const running={name:'学习',start:Date.now()};r.settings={running,categories:[]};r.undoStack=[];r._dayCache=new Map();r._monthCache=new Map();let body='#### 🌊 河流\n';
  r.ensureDailyFile=async()=>({file:{},fresh:false});r.appendToSection=async(f,line)=>{body+=line+'\n';};r.app={vault:{read:async()=>body}};r.saveSettings=async()=>{};r.refreshPanels=()=>{};r.removeLine=async line=>{body=body.replace(line+'\n','');};
- assert.equal(await r.savePoint(Date.now(),'出门','出行'),true);assert.equal(r.settings.running,running);assert.equal(r.undoStack.length,1);assert.ok(body.includes('river-category:'));
+ assert.equal(await r.savePoint(Date.now(),'出门','出行'),true);assert.equal(r.settings.running,running);assert.equal(r.undoStack.length,1);assert.equal(body.includes('river-category:'), false);
  r.appendToSection=async()=>{throw Error('写入失败');};assert.equal(await r.savePoint(Date.now(),'到达','出行'),false);assert.equal(r.undoStack.length,1);assert.equal(r.settings.running,running);
 });

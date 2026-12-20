@@ -2,7 +2,7 @@
 /*
  * 时间 · 河流（取代原「番茄时钟」子视图）
  *
- * 数据来自日记里的 `#### 🌊 河流` 段（Time River 那套解析），以及河流自带的番茄记录。
+ * 数据来自 `记录/河流` 下的每日文件，以及河流自带的番茄记录。
  * 报表页同步返回容器，真实读取日记是异步的，所以先挂占位再填充。
  */
 const { h, dayKey, shortMD } = require('../../../ui/dom');
@@ -34,7 +34,7 @@ function render(ctx) {
     return box;
   }
   if (river.unmountGroup) river.unmountGroup('report');
-  box.appendChild(h('div', { class: 'flow-note', text: '正在读取日记里的河流…' }));
+  box.appendChild(h('div', { class: 'flow-note', text: '正在读取河流记录…' }));
   window.setTimeout(() => { fill(box, ctx, river).catch(err => {
     box.textContent = '';
     box.appendChild(h('div', { class: 'flow-note', text: '河流读取失败：' + (err && err.message || err) }));
@@ -112,7 +112,7 @@ async function fill(box, ctx, river) {
   const cards = h('div', { class: 'flow-dash-metrics' },
     u.metricCard(ctx, {
       label: '河流时长', icon: u.ICONS.hourglass,
-      desc: '所选范围内日记 🌊 河流 段里所有时间块的实际时长合计（行尾写了时长就以时长为准）。',
+      desc: '所选范围内河流记录文件里的所有时间块实际时长合计（行尾写了时长就以时长为准）。',
       value: (totalMin / 60).toFixed(1), unit: ' 小时',
       foot: [h('span', { text: `${minsToText(totalMin)} · 日均 ${Math.round(totalMin / win.span)} 分钟` })],
     }),

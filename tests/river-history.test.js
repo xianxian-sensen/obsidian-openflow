@@ -2,6 +2,11 @@
 require('./register');
 const {test}=require('node:test');const assert=require('node:assert/strict');
 const River=require('../src/river/river');
+test('河流新记录路径独立于日记',()=>{
+ const river=Object.create(River.prototype);river.settings={recordFolder:'记录/河流',dailyFolder:'日记',dailyFormat:'YYYY/MM/YYYY-MM-DD'};
+ assert.equal(river.riverPath('2026-12-20'),'记录/河流/2026/2026-12.md');
+ assert.equal(river.datePath('2026-12-20'),'日记/2026/12/2026-12-20.md');
+});
 test('番茄历史超过100条和90天仍完整保留，追加不改旧记录',()=>{
  const river=Object.create(River.prototype);river.settings={pomoLog:[],pomoDays:{}};
  const start=new Date('2025-01-01T10:00:00');

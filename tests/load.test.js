@@ -149,7 +149,7 @@ afterEach(() => assertNoInternalErrors('afterEach'));
 // ---------------------------------------------------------------------------
 test('onload 注册视图、命令、侧栏图标与设置页，且不抛错', async () => {
   const { app, plugin } = await setup();
-  assert.deepEqual([...app.workspace._viewFactories.keys()].sort(), ['openflow-action', 'openflow-panel', 'openflow-report', 'openflow-river-panel', 'openflow-timeline']);
+  assert.deepEqual([...app.workspace._viewFactories.keys()].sort(), ['openflow-action', 'openflow-history', 'openflow-panel', 'openflow-report', 'openflow-river-panel', 'openflow-timeline']);
   const ids = plugin._commands.map((c) => c.id);
   const base = ids.filter((id) => !id.startsWith('river-'));
   assert.equal(base.length, 17);
@@ -623,14 +623,14 @@ test('新版面板：常用按钮顺序取自 data.dockCommon，拖动排序写�
   const view = leaf.view;
   const stripIds = () => [...view.contentEl.querySelectorAll('.flow-core-action-dock-strip .flow-core-action-dock-command')]
     .map((b) => b.getAttribute('data-action-id'));
-  assert.deepEqual(stripIds(), ['open-report', 'create-task', 'pick-theme-color'], '常用组按自定义顺序渲染');
+  assert.deepEqual(stripIds(), ['open-report', 'create-task', 'pick-theme-color', 'open-history', 'modified-history'], '常用组按自定义顺序渲染');
   const btns = [...view.contentEl.querySelectorAll('.flow-core-action-dock-strip .flow-core-action-dock-command')];
   btns[0].dispatchEvent(new env.window.Event('dragstart', { bubbles: true }));
   btns[2].dispatchEvent(new env.window.Event('dragover', { bubbles: true, cancelable: true }));
   btns[2].dispatchEvent(new env.window.Event('drop', { bubbles: true, cancelable: true }));
   await env.flush();
-  assert.deepEqual(plugin.data.dockCommon, ['create-task', 'open-report', 'pick-theme-color'], '拖到第三项前面');
-  assert.deepEqual(stripIds(), ['create-task', 'open-report', 'pick-theme-color'], '重渲染后顺序保持');
+  assert.deepEqual(plugin.data.dockCommon, ['create-task', 'open-report', 'pick-theme-color', 'open-history', 'modified-history'], '拖到第三项前面');
+  assert.deepEqual(stripIds(), ['create-task', 'open-report', 'pick-theme-color', 'open-history', 'modified-history'], '重渲染后顺序保持');
 });
 
 test('新版面板：右键动作弹出「加入/移出常用」菜单', async () => {
@@ -1338,12 +1338,12 @@ test('回归：总览渲染不再覆盖 ctx.rerender，时间子页签点击可�
   assert.ok(host.querySelector('.flow-report-tab-panel-time'), '仍应停在时间页签');
 });
 
-test('新版行动视图：3 个页签且可切换', async () => {
+test('新版行动视图：4 个页签且可切换', async () => {
   const { plugin } = await setup();
   const leaf = await plugin.openAction();
   const host = leaf.view.contentEl;
   const tabs = [...host.querySelectorAll('[data-flow-action-tab]')].map(b => b.getAttribute('data-flow-action-tab'));
-  assert.deepEqual(tabs, ['list', 'calendar', 'reading']);
+  assert.deepEqual(tabs, ['overview', 'list', 'calendar', 'reading']);
   leaf.view._uiState.actionTab = 'calendar';
   await leaf.view.render();
   await env.flush();
@@ -1576,11 +1576,11 @@ test('河流页签挂在面板里，能开始一段并写进日记的 🌊 河�
   await river.stopCurrent();
   await env.flush();
 
-  const path = river.datePath(M.dayKey());
+  const path = river.riverPath(M.dayKey());
   const file = app.vault.getAbstractFileByPath(path);
-  assert.ok(file, '结束一段后应创建/找到当天日记：' + path);
+  assert.ok(file, '结束一段后应创建/找到当天河流记录：' + path);
   const text = await app.vault.read(file);
-  assert.match(text, /^#### 🌊 河流$/m, '日记里应有河流标题');
+  assert.match(text, /^# \d{4}-\d{2}-\d{2} 河流🌊$/m, '河流记录里应有紧凑标题');
   assert.match(text, /- @\d{1,2}:\d{2}-\d{1,2}:\d{2}\s+写测试\s+\d+m/, '应写入 @起-止 名称 时长 的行：' + text);
   assertNoInternalErrors('river-write');
 });
@@ -1637,21 +1637,16 @@ test('河流页签：报表 日/月 切换生效，页签槽自己滚动', async
   assertNoInternalErrors('river-panel-report');
 });
 
-test('河流报表「全部」按库里最早的日记算，能看到旧日记的河流', async () => {
+test('河流报表「全部」按库里最早的记录算，能看到独立河流文件', async () => {
   const { ReportView } = require('../src/views/views.js');
   const { app, plugin } = await setup();
-  for (const dir of ['日记', '日记/2025', '日记/2025/07']) {
+  for (const dir of ['记录', '记录/河流', '记录/河流/2025']) {
     if (!app.vault.getAbstractFileByPath(dir)) await app.vault.createFolder(dir);
   }
-  await app.vault.create('日记/2025/07/2025-07-05.md', [
-    '---',
-    'FLO.W:',
-    '  - Note',
-    '笔记类型: Diary',
-    '---',
-    '',
-    '#### 🌊 河流',
-    '- @9:00-10:30  旧日记里的河流 1h30m',
+  await app.vault.create('记录/河流/2025/2025-07.md', [
+    '# 2025-07 河流🌊',
+    '## 2025-07-05',
+    '- @9:00-10:30  独立记录里的河流 1h30m',
     '',
   ].join('\n'));
   const view = new ReportView(env.createLeaf(app), plugin);
@@ -1662,7 +1657,7 @@ test('河流报表「全部」按库里最早的日记算，能看到旧日记�
   await env.flush();
   await env.waitFor(() => view.contentEl.textContent.includes('河流时长'), '河流报表填充');
   const text = view.contentEl.textContent;
-  assert.ok(text.includes('旧日记里的河流'), '「全部」应把 2025-07 的旧日记也算进来：' + text.slice(0, 200));
+  assert.ok(text.includes('独立记录里的河流'), '「全部」应把 2025-07 的河流记录也算进来：' + text.slice(0, 200));
   await view.onClose();
   assertNoInternalErrors('report-river-all');
 });
@@ -1780,4 +1775,272 @@ test('平板标记：surface 挂 is-tablet 而不是 is-phone', () => {
   assert.ok(root.classList.contains('is-mobile'));
   assert.ok(root.classList.contains('is-tablet'));
   assert.ok(!root.classList.contains('is-phone'));
+});
+
+// ---------------------------------------------------------------------------
+// 当日灵动岛（2026-12-20）
+// ---------------------------------------------------------------------------
+test('当日灵动岛：挂在 body 上，今日行动页显示并高亮“任务”，其它页签隐藏', async () => {
+  const { plugin } = await setup();
+  const { refreshDailyIsland } = require('../src/ui/daily-island.js');
+  assert.equal(document.querySelector('.flow-daily-island'), null, '启动时不应常驻');
+  const leaf = await plugin.openAction();
+  await settled();
+  refreshDailyIsland(plugin);
+  const nav = document.querySelector('.flow-daily-island');
+  assert.ok(nav, '今日行动页应出现灵动岛');
+  assert.equal(nav.closest('.view-content'), null, '灵动岛应挂在 body 上，不注入页面内容');
+  assert.deepEqual([...nav.querySelectorAll('.flow-daily-island-label')].map(n => n.textContent), ['日记', '河流', '任务']);
+  assert.equal(nav.querySelector('.flow-daily-island-item.is-active').dataset.kind, 'tasks');
+
+  const cal = leaf.view.contentEl.querySelector('[data-flow-action-tab="calendar"]');
+  assert.ok(cal, '应有未来规划页签');
+  cal.click();
+  await new Promise(r => setTimeout(r, 120));
+  await env.flush();
+  refreshDailyIsland(plugin);
+  assert.equal(document.querySelector('.flow-daily-island'), null, '行动页其它页签不显示灵动岛');
+  assertNoInternalErrors('island-action');
+});
+
+test('当日灵动岛：日记 → 河流回顾 → 任务互切，自动跳转并高亮', async () => {
+  const { app, plugin } = await setup();
+  const { refreshDailyIsland } = require('../src/ui/daily-island.js');
+  await plugin.openAction();
+  await settled();
+  refreshDailyIsland(plugin);
+
+  const click = async (kind) => {
+    const btn = document.querySelector(`.flow-daily-island-item[data-kind="${kind}"]`);
+    assert.ok(btn, '缺少灵动岛按钮：' + kind);
+    btn.click();
+    await env.flush();
+    await settled();
+  };
+
+  await click('diary');
+  await env.waitFor(() => {
+    refreshDailyIsland(plugin);
+    return document.querySelector('.flow-daily-island .is-active')?.dataset.kind === 'diary';
+  }, '切到今日日记');
+  assert.equal(app.workspace.activeLeaf.view.getViewType(), 'markdown');
+  assert.equal(app.workspace.activeLeaf.view.file.path, plugin.core.dailyPath(M.dayKey()), '打开的应是今天的日记');
+
+  await click('river');
+  await env.waitFor(() => {
+    refreshDailyIsland(plugin);
+    return document.querySelector('.flow-daily-island .is-active')?.dataset.kind === 'river';
+  }, '切到当日河流回顾');
+  assert.equal(plugin.river.settings.uiTab, 'reports');
+  assert.equal(plugin.river.settings.reportMode, 'day');
+  assert.equal(plugin.river.settings.historyDay, M.dayKey());
+  const riverLeaf = app.workspace.activeLeaf;
+  assert.equal(riverLeaf.view.getViewType(), 'openflow-river-panel');
+  await env.waitFor(() => riverLeaf.view.contentEl.classList.contains('river-view') && riverLeaf.view.contentEl.children.length > 0, '河流回顾渲染');
+
+  await click('tasks');
+  await env.waitFor(() => {
+    refreshDailyIsland(plugin);
+    return document.querySelector('.flow-daily-island .is-active')?.dataset.kind === 'tasks';
+  }, '切回今日任务');
+  assert.equal(app.workspace.activeLeaf.view.getViewType(), 'openflow-action');
+  assert.equal(app.workspace.activeLeaf.view._uiState.actionTab, 'list');
+
+  // 再回到今日日记：期间从河流页点击，日记应正常打开且灵动岛回到“日记”
+  await click('river');
+  await env.flush(); await settled();
+  await click('diary');
+  await env.waitFor(() => {
+    refreshDailyIsland(plugin);
+    return document.querySelector('.flow-daily-island .is-active')?.dataset.kind === 'diary';
+  }, '从河流切回今日日记');
+  assert.equal(app.workspace.activeLeaf.view.getViewType(), 'markdown');
+  assertNoInternalErrors('island-switch');
+});
+
+test('灵动岛：有 Diary 属性的往日日记也显示，河流计时页与月视图不显示', async () => {
+  const { app, plugin } = await setup();
+  const { refreshDailyIsland } = require('../src/ui/daily-island.js');
+  for (const dir of ['日记', '日记/2025', '日记/2025/07']) {
+    if (!app.vault.getAbstractFileByPath(dir)) await app.vault.createFolder(dir);
+  }
+  const oldDiary = await app.vault.create('日记/2025/07/2025-07-05.md', [
+    '---', 'FLO.W: [Note]', '笔记类型: Diary', '---', '', '# 旧日记', '',
+  ].join('\n'));
+  await plugin.core.refreshFile(oldDiary);
+  await app.workspace.getLeaf(false).openFile(oldDiary);
+  await env.flush();
+  await new Promise(r => setTimeout(r, 120));
+  await env.flush();
+  refreshDailyIsland(plugin);
+  let nav = document.querySelector('.flow-daily-island');
+  assert.ok(nav, '往日日记（Diary 属性）也应显示灵动岛');
+  assert.equal(nav.querySelector('.is-active').dataset.kind, 'diary');
+
+  // 河流计时页不显示
+  await plugin.river.openPanel();
+  await env.flush(); await settled();
+  const riverLeaf = app.workspace.activeLeaf;
+  assert.equal(riverLeaf.view.getViewType(), 'openflow-river-panel');
+  plugin.river.settings.uiTab = 'timer';
+  await plugin.river.saveSettings();
+  await riverLeaf.view.refresh();
+  refreshDailyIsland(plugin);
+  assert.equal(document.querySelector('.flow-daily-island'), null, 'Time River 计时页不应显示灵动岛');
+
+  // 往日河流回顾也显示
+  plugin.river.settings.uiTab = 'reports';
+  plugin.river.settings.reportMode = 'day';
+  plugin.river.settings.historyDay = shiftDay(-1);
+  await plugin.river.saveSettings();
+  await riverLeaf.view.refresh();
+  refreshDailyIsland(plugin);
+  nav = document.querySelector('.flow-daily-island');
+  assert.ok(nav, '往日河流回顾也应显示灵动岛');
+  assert.equal(nav.querySelector('.is-active').dataset.kind, 'river');
+
+  // 月视图不显示
+  plugin.river.settings.reportMode = 'month';
+  await plugin.river.saveSettings();
+  await riverLeaf.view.refresh();
+  refreshDailyIsland(plugin);
+  assert.equal(document.querySelector('.flow-daily-island'), null, '河流月视图不显示灵动岛');
+  assertNoInternalErrors('island-visibility');
+});
+
+test('灵动岛：适配模式按日记属性显示今日与往日日记', async () => {
+  env.reset();
+  const app = env.createApp();
+  app.__pluginData = { settings: { vaultMode: 'adapted', startupPanel: false, remindersEnabled: false }, data: emptyData() };
+  const Flow = require('../main');
+  const plugin = new Flow(app);
+  await plugin.onload();
+  await app.workspace._triggerLayoutReady();
+  await env.flush();
+  const { refreshDailyIsland } = require('../src/ui/daily-island.js');
+
+  const todayFile = await plugin.core.periodic('day');
+  const leaf = app.workspace.getLeaf(false);
+  await leaf.openFile(todayFile);
+  await env.flush();
+  refreshDailyIsland(plugin);
+  assert.ok(document.querySelector('.flow-daily-island'), '适配模式今日日记应显示灵动岛');
+  assert.equal(document.querySelector('.flow-daily-island .is-active').dataset.kind, 'diary');
+
+  // 往日日记（带 Diary 属性）也显示
+  for (const dir of ['日记', '日记/2025', '日记/2025/07']) {
+    if (!app.vault.getAbstractFileByPath(dir)) await app.vault.createFolder(dir);
+  }
+  const old = await app.vault.create('日记/2025/07/2025-07-05.md', '---\nFLO.W: [Note]\n笔记类型: Diary\n---\n\n# 旧日记\n');
+  await leaf.openFile(old);
+  await env.flush();
+  refreshDailyIsland(plugin);
+  const nav = document.querySelector('.flow-daily-island');
+  assert.ok(nav, '往日日记也应显示灵动岛');
+  assert.equal(nav.querySelector('.is-active').dataset.kind, 'diary');
+  assertNoInternalErrors('island-adapted');
+});
+
+test('灵动岛：按日记属性识别，并随当前页签自动切换高亮', async () => {
+  const { app, plugin } = await setup();
+  const { refreshDailyIsland } = require('../src/ui/daily-island.js');
+  // 不在默认路径、文件名也不带日期前缀：靠 笔记类型: Diary + 日期 属性识别。
+  await app.vault.createFolder('随笔');
+  const file = await app.vault.create('随笔/今日记录.md', [
+    '---', 'FLO.W: [Note]', '笔记类型: Diary', '日期: ' + M.dayKey(), '---', '', '# 今日记录', '',
+  ].join('\n'));
+  await plugin.core.refreshFile(file);
+  const diaryLeaf = app.workspace.getLeaf('tab');
+  await diaryLeaf.openFile(file);
+  await env.flush();
+  refreshDailyIsland(plugin);
+  let nav = document.querySelector('.flow-daily-island');
+  assert.ok(nav, '带 Diary 属性的笔记应自动出现灵动岛');
+  assert.equal(nav.querySelector('.is-active').dataset.kind, 'diary');
+
+  // 打开行动页，不依赖事件，tick 一秒后高亮也应切到任务。
+  const actionLeaf = await plugin.openAction();
+  app.workspace.activeLeaf = actionLeaf;
+  await plugin.tick();
+  nav = document.querySelector('.flow-daily-island');
+  assert.ok(nav, '行动页仍显示灵动岛');
+  assert.equal(nav.querySelector('.is-active').dataset.kind, 'tasks', '高亮应随当前页面切到任务');
+
+  // 切回日记：点灵动岛的「日记」应在当前页签打开今天的日记，而不是再新开一个页签。
+  const before = app.workspace._leaves.length;
+  nav.querySelector('.flow-daily-island-item[data-kind="diary"]').click();
+  await env.flush(); await settled();
+  await env.waitFor(() => app.workspace.activeLeaf.view.getViewType() === 'markdown'
+    && app.workspace.activeLeaf.view.file.path === plugin.core.dailyPath(M.dayKey()), '切回今日日记');
+  assert.equal(app.workspace._leaves.length, before, '应复用当前页签，不新增页签');
+  assert.equal(document.querySelector('.flow-daily-island .is-active').dataset.kind, 'diary');
+
+  // 往日日记（带 Diary 属性）同样显示
+  const old = await app.vault.create('随笔/往日记录.md', [
+    '---', 'FLO.W: [Note]', '笔记类型: Diary', '日期: ' + shiftDay(-1), '---', '', '# 往日记录', '',
+  ].join('\n'));
+  await plugin.core.refreshFile(old);
+  await diaryLeaf.openFile(old);
+  await env.flush(); await new Promise(r => setTimeout(r, 120)); await env.flush();
+  refreshDailyIsland(plugin);
+  nav = document.querySelector('.flow-daily-island');
+  assert.ok(nav, '往日日记也应显示灵动岛');
+  assert.equal(nav.querySelector('.is-active').dataset.kind, 'diary');
+  assertNoInternalErrors('island-property');
+});
+
+test('灵动岛：三页互切沿用当前查看的日期（行动页选择过去日子）', async () => {
+  const { app, plugin } = await setup();
+  const { refreshDailyIsland } = require('../src/ui/daily-island.js');
+  const D = shiftDay(-1);
+
+  // 在行动页把日期选择器设为过去的一天
+  const actionLeaf = await plugin.openAction();
+  await env.flush();
+  actionLeaf.view._uiState = actionLeaf.view._uiState || {};
+  actionLeaf.view._uiState.actionTab = 'list';
+  actionLeaf.view._uiState.actionDate = D;
+  actionLeaf.view._uiState.actionStatus = 'all';
+  await actionLeaf.view.render();
+  await env.flush();
+  app.workspace.activeLeaf = actionLeaf;
+  refreshDailyIsland(plugin);
+  let nav = document.querySelector('.flow-daily-island');
+  assert.ok(nav, '过去日期的行动页也显示灵动岛');
+  assert.equal(nav.querySelector('.is-active').dataset.kind, 'tasks');
+
+  // 点「日记」→ 打开所选日期的日记
+  nav.querySelector('.flow-daily-island-item[data-kind="diary"]').click();
+  await env.flush(); await settled();
+  await env.waitFor(() => {
+    const v = app.workspace.activeLeaf && app.workspace.activeLeaf.view;
+    return v && v.getViewType() === 'markdown' && v.file && v.file.path === plugin.core.dailyPath(D);
+  }, '打开所选日期的日记');
+  refreshDailyIsland(plugin);
+  nav = document.querySelector('.flow-daily-island');
+  assert.ok(nav && nav.querySelector('.is-active').dataset.kind === 'diary', '高亮日记');
+  assert.equal(nav.dataset.active, 'diary');
+
+  // 点「河流」→ 河流回顾沿用所选日期
+  nav.querySelector('.flow-daily-island-item[data-kind="river"]').click();
+  await env.flush(); await settled();
+  await env.waitFor(() => plugin.river.settings.uiTab === 'reports'
+    && plugin.river.settings.reportMode === 'day'
+    && plugin.river.settings.historyDay === D, '河流沿用所选日期');
+  const riverLeaf = app.workspace.activeLeaf;
+  assert.equal(riverLeaf.view.getViewType(), 'openflow-river-panel');
+  refreshDailyIsland(plugin);
+  nav = document.querySelector('.flow-daily-island');
+  assert.equal(nav.querySelector('.is-active').dataset.kind, 'river');
+
+  // 从河流页点「任务」→ 行动页保留所选日期
+  nav.querySelector('.flow-daily-island-item[data-kind="tasks"]').click();
+  await env.flush(); await settled();
+  await env.waitFor(() => {
+    const v = app.workspace.activeLeaf && app.workspace.activeLeaf.view;
+    return v && v.getViewType() === 'openflow-action' && v._uiState && v._uiState.actionDate === D;
+  }, '任务沿用所选日期');
+  assert.equal(app.workspace.activeLeaf.view._uiState.actionTab, 'list');
+  assert.equal(app.workspace.activeLeaf.view._uiState.actionStatus, 'all');
+  assertNoInternalErrors('island-date-context');
 });

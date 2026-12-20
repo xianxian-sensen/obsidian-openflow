@@ -23,6 +23,7 @@ const PROTOCOL = 'openflow-river';
 const DEFAULT_SETTINGS = {
   dailyFolder: '日记',
   dailyFormat: 'YYYY/MM/YYYY-MM-DD',
+  recordFolder: '记录/河流',
   sectionWord: '河流',
   minSeconds: 60,
   gapMinutes: 20,
@@ -66,7 +67,8 @@ const POINT_RE = /^(\s*)-\s*@\s*(\d{1,2}):(\d{2})\s+(\S.*)$/;
 const cleanCategory = value => String(value || '').replace(/[\r\n]/g, ' ').trim().slice(0, 40);
 function categorySuffix(category) {
   const value = cleanCategory(category);
-  return value ? ` <!-- river-category:${encodeURIComponent(value)} -->` : '';
+  // 分类只用于当前界面筛选，不写进河流正文，避免 Obsidian 显示内部注释。
+  return '';
 }
 function splitCategory(text) {
   const m = String(text).match(/\s*<!-- river-category:([^\s]*?) -->\s*$/);
@@ -731,29 +733,33 @@ class RiverLogPlugin {
       const prev = new Date(day + 'T12:00:00'); prev.setDate(prev.getDate() - 1);
       return [this.datePath(day), this.datePath(moment(prev).format('YYYY-MM-DD'))];
     });
-    const paths = [this.datePath(todayKey()), this.datePath(this.historyDay()), ...timelineDays];
+    const paths = [this.datePath(todayKey()), this.datePath(this.historyDay()), this.riverPath(todayKey()), this.riverPath(this.historyDay()), ...timelineDays.flatMap(day => [this.riverPath(day), this.riverPath(moment(day).subtract(1, 'day').format('YYYY-MM-DD'))])];
     if (paths.indexOf(file.path) === -1) return;
     if (this._dayCache) this._dayCache.clear();
     if (this._monthCache) this._monthCache.clear();
     this.refreshPanels();
   }
 
-  /** 库里有日记文件的日期（按 dailyFolder 找文件名里的 YYYY-MM-DD / YYYYMMDD），升序 */
+  /** 库里已有河流记录文件的日期，升序。 */
   diaryDayKeys() {
-    const folder = String(this.settings.dailyFolder || '日记').replace(/^\/+|\/+$/g, '');
-    const out = [];
+    const folder = String(this.settings.recordFolder || '记录/河流').replace(/^\/+|\/+$/g, '');
+    const out = new Set();
     for (const f of this.app.vault.getMarkdownFiles()) {
       if (folder && !f.path.startsWith(folder + '/')) continue;
       const base = f.basename;
-      const m = base.match(/(\d{4})-(\d{2})-(\d{2})/) || base.match(/(\d{4})(\d{2})(\d{2})/);
-      if (m) out.push(`${m[1]}-${m[2]}-${m[3]}`);
+      const m = base.match(/^(\d{4})-(\d{2})-(\d{2})$/) || base.match(/^(\d{4})(\d{2})(\d{2})$/);
+      if (m) out.add(`${m[1]}-${m[2]}-${m[3]}`);
+      else {
+        const mm = base.match(/^(\d{4})-(\d{2})$/);
+        if (mm) { const count = new Date(Number(mm[1]), Number(mm[2]), 0).getDate(); for (let d = 1; d <= count; d++) out.add(`${mm[1]}-${mm[2]}-${String(d).padStart(2,'0')}`); }
+      }
     }
-    return out.sort();
+    return [...out].sort();
   }
 
   /** 文件版本戳：mtime + size，用来判断缓存与视图要不要刷新 */
   dayStamp(day) {
-    const file = this.app.vault.getAbstractFileByPath(this.datePath(day));
+    const file = this.app.vault.getAbstractFileByPath(this.riverPath(day));
     if (!file || !file.stat) return `${day}:0:0`;
     return `${day}:${file.stat.mtime || 0}:${file.stat.size || 0}`;
   }
@@ -767,6 +773,8 @@ class RiverLogPlugin {
 
   async openHistory() {
     this.settings.uiTab = 'reports';
+    this.settings.historyDay = todayKey();
+    this.settings.reportMode = 'day';
     await this.saveSettings();
     await this.openPanel();
     this.refreshPanels();
@@ -1381,11 +1389,15 @@ class RiverLogPlugin {
 
   /* ----- 文件读写 ----- */
 
+  /** 新的独立河流记录路径；日记路径只用于打开原日记和兼容读取。 */
+  riverPath(dateStr) {
+    const m = moment(dateStr, 'YYYY-MM-DD');
+    const folder = String(this.settings.recordFolder || '记录/河流').replace(/^\/+|\/+$/g, '');
+    return normalizePath(`${folder}/${m.format('YYYY')}/${m.format('YYYY-MM')}.md`);
+  }
   datePath(dateStr) {
     const m = moment(dateStr, 'YYYY-MM-DD');
-    // 关键：一定要补 .md。以前漏了，插件一直在找一个没后缀的空文件
-    let fmt = String(this.settings.dailyFormat || 'YYYY/MM/YYYY-MM-DD').trim();
-    fmt = fmt.replace(/\.md$/i, '');
+    let fmt = String(this.settings.dailyFormat || 'YYYY/MM/YYYY-MM-DD').trim().replace(/\.md$/i, '');
     const folder = String(this.settings.dailyFolder || '日记').replace(/^\/+|\/+$/g, '');
     return normalizePath(`${folder}/${m.format(fmt)}.md`);
   }
@@ -1450,34 +1462,16 @@ class RiverLogPlugin {
   }
 
   async ensureDailyFile(dateStr) {
-    const path = this.datePath(dateStr);
+    const path = this.riverPath(dateStr);
     const existing = this.app.vault.getAbstractFileByPath(path);
     if (existing && existing.extension === 'md') return { file: existing, fresh: false };
-
     await this.ensureFolder(path.split('/').slice(0, -1).join('/'));
-
-    // 1) 优先按他的日记模板建（Templater 语法的那份，会真的渲染）
-    const viaTpl = await this.createFromTemplate(path);
-    if (viaTpl) return { file: viaTpl, fresh: false };
-
-    // 2) 其次是核心「日记」插件，但它只认「今天」
-    const core = this.app.internalPlugins && this.app.internalPlugins.getPluginById
-      ? this.app.internalPlugins.getPluginById('daily-notes') : null;
-    const inst = core && core.instance;
-    if (inst && typeof inst.createDailyNote === 'function' && dateStr === todayKey()) {
-      try {
-        const f = await inst.createDailyNote(moment(dateStr, 'YYYY-MM-DD'), false);
-        if (f && f.path) return { file: f, fresh: true };
-      } catch (e) { console.error('[time-river] createDailyNote failed', e); }
-    }
-
-    const again = this.app.vault.getAbstractFileByPath(path);
-    if (again) return { file: again, fresh: true };
-
-    // 3) 兜底：只建一个河流标题，不再假装格式是对的
-    const f = await this.app.vault.create(path, `#### 🌊 ${this.settings.sectionWord}\n`);
-    new Notice('没找到日记模板，这篇只建了河流标题；到插件设置里填一下模板路径');
+    const f = await this.app.vault.create(path, `# ${dateStr} 河流🌊\n`);
     return { file: f, fresh: true };
+  }
+
+  riverFileForDay(day) {
+    return this.app.vault.getAbstractFileByPath(this.riverPath(day));
   }
 
   async processFile(file, fn) {
@@ -1488,9 +1482,21 @@ class RiverLogPlugin {
     return out;
   }
 
-  async appendToSection(file, line, fresh) {
-    if (fresh) await sleep(900); // 等 Templater 铺模板
-    const apply = (content) => insertIntoSection(content, this.settings.sectionWord, line);
+  async appendToSection(file, line, fresh, dateStr) {
+    if (fresh) await sleep(900);
+    const apply = (content) => {
+      const dayHead = `## ${dateStr}`;
+      const lines = content.split('\n');
+      let start = lines.findIndex(x => x.trim() === dayHead);
+      if (start < 0) return `${content.replace(/\s+$/, '')}\n\n${dayHead}\n#### 🌊\n${line}\n`;
+      let end = lines.length;
+      for (let i = start + 1; i < lines.length; i++) if (/^##\s+/.test(lines[i])) { end = i; break; }
+      let sec = lines.slice(start, end);
+      let pos = sec.findIndex(x => /^####\\s+/.test(x));
+      if (pos < 0) sec.push(`#### 🌊`, line); else sec.splice(sec.length, 0, line);
+      lines.splice(start, end - start, ...sec);
+      return lines.join('\n');
+    };
     await this.processFile(file, apply);
     const check = await this.app.vault.read(file);
     if (!check.includes(line)) {
@@ -1506,7 +1512,7 @@ class RiverLogPlugin {
     const line = entryLine(startMs, endMs, text, undefined, category, approximate);
     try {
       const { file, fresh } = await this.ensureDailyFile(date);
-      await this.appendToSection(file, line, fresh);
+      await this.appendToSection(file, line, fresh, date);
       const back = await this.app.vault.read(file);
       if (!back.includes(line)) throw new Error('写进去了但读回来没这行');
       this.lastWriteError = null;
@@ -1537,12 +1543,12 @@ class RiverLogPlugin {
   }
 
   async replaceLine(oldRaw, newRaw) {
-    const file = this.app.vault.getAbstractFileByPath(this.datePath(todayKey()));
+    const file = this.riverFileForDay(todayKey());
     return this.replaceLineIn(file, oldRaw, newRaw);
   }
 
   async removeLine(raw, dateStr) {
-    const file = this.app.vault.getAbstractFileByPath(this.datePath(dateStr || todayKey()));
+    const file = this.riverFileForDay(dateStr || todayKey());
     if (!file) return false;
     let ok = false;
     await this.processFile(file, (content) => {
@@ -1618,7 +1624,7 @@ class RiverLogPlugin {
     const line = entryLine(now, now + 60000, '写入测试');
     try {
       const { file, fresh } = await this.ensureDailyFile(todayKey());
-      await this.appendToSection(file, line, fresh);
+      await this.appendToSection(file, line, fresh, todayKey());
       const content = await this.app.vault.read(file);
       if (!content.includes(line)) throw new Error('写进去了但读回来没有这行');
       await this.removeLine(line);
@@ -1652,7 +1658,7 @@ class RiverLogPlugin {
     if (!value) throw Error('请填写计划内容');
     const line = `- ${start}-${end}  ${value}${categorySuffix(category)}`;
     const {file,fresh} = await this.ensureDailyFile(day);
-    await this.appendToSection(file,line,fresh);
+    await this.appendToSection(file,line,fresh,day);
     if (!(await this.app.vault.read(file)).includes(line)) throw Error('计划未成功写入');
     this._dayCache?.clear(); this._monthCache?.clear();
     this.pushUndo('添加计划',async()=>{await this.removeLine(line,day);this._dayCache?.clear();this.refreshPanels();});
@@ -1669,7 +1675,7 @@ class RiverLogPlugin {
         if (!await this.replaceLine(oldRaw, line)) throw Error('没找到原记录，日记可能被改过了');
       } else {
         const { file, fresh } = await this.ensureDailyFile(day);
-        await this.appendToSection(file, line, fresh);
+        await this.appendToSection(file, line, fresh, day);
         if (!(await this.app.vault.read(file)).includes(line)) throw Error('写入后未找到记录');
       }
       this.pushUndo(oldRaw ? '修改时间点' : '记录时间点', async () => {
@@ -1713,8 +1719,8 @@ class RiverLogPlugin {
   /** 读某一天的河流（只读，不建文件） */
   async readDay(day) {
     if (!this._dayReads) this._dayReads = new Map();
-    const file = this.app.vault.getAbstractFileByPath(this.datePath(day));
-    const key = `${day}:${this.settings.sectionWord}:${file?.stat?.mtime}:${file?.stat?.size}`;
+    const file = this.app.vault.getAbstractFileByPath(this.riverPath(day));
+    const key = `${day}:${file?.path || 'none'}:${this.settings.sectionWord}:${file?.stat?.mtime}:${file?.stat?.size}`;
     if (this._dayReads.has(key)) return this._dayReads.get(key);
     const pending = this._readDay(day).finally(() => { if (this._dayReads.get(key) === pending) this._dayReads.delete(key); });
     this._dayReads.set(key, pending);
@@ -1722,7 +1728,7 @@ class RiverLogPlugin {
   }
 
   async _readDay(day) {
-    const file = this.app.vault.getAbstractFileByPath(this.datePath(day));
+    const file = this.app.vault.getAbstractFileByPath(this.riverPath(day));
     if (!file) { if (!this._emptyDay) this._emptyDay = { entries: [], lastEnd: null }; return this._emptyDay; }
 
     const cache = this._dayCache || (this._dayCache = new Map());
@@ -1736,9 +1742,12 @@ class RiverLogPlugin {
 
     let content = '';
     try { content = await this.app.vault.read(file); } catch (e) { return { entries: [], lastEnd: null }; }
-    const data = parseDayContent(day, content, sectionWord);
+    const dayHead = `## ${day}`;
+    const dayStart = content.split('\n').findIndex(line => line.trim() === dayHead);
+    const dayText = dayStart >= 0 ? (() => { const ls = content.split('\n'); let end = ls.length; for (let i = dayStart + 1; i < ls.length; i++) if (/^##\s+/.test(ls[i])) { end = i; break; } return `#### 🌊 河流\n${ls.slice(dayStart + 1, end).filter(x => !/^####\s+/.test(x)).join('\n')}`; })() : content;
+    const data = parseDayContent(day, dayText, sectionWord);
 
-    if (hasStat && this.app.vault.getAbstractFileByPath(this.datePath(day)) === file && file.stat.mtime === st.mtime && file.stat.size === st.size && this.settings.sectionWord === sectionWord) {
+    if (hasStat && file.stat.mtime === st.mtime && file.stat.size === st.size && this.settings.sectionWord === sectionWord) {
       cache.set(day, { mtime: st.mtime, size: st.size || 0, file, sectionWord, data });
       while (cache.size > 40) cache.delete(cache.keys().next().value);
     }
@@ -2061,10 +2070,11 @@ async function renderRiverUI(container, plugin, opts) {
   container.addClass('river-view');
   if (compact) container.addClass('is-compact');
 
+
   /* 写入失败红条 */
   if (plugin.lastWriteError) {
     const err = container.createDiv({ cls: 'river-err' });
-    err.createSpan({ text: `写不进日记：${plugin.lastWriteError}` });
+    err.createSpan({ text: `写不进河流记录：${plugin.lastWriteError}` });
     const close = err.createEl('button', { text: '✕' });
     close.onclick = () => { plugin.lastWriteError = null; plugin.refreshPanels(); };
   }

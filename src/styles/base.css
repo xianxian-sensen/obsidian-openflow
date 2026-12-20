@@ -127,3 +127,20 @@ textarea.flow-input { min-height:130px; resize:vertical; line-height:1.7; }
 @container (min-width:600px) { .flow-panel-body { padding:24px; } .flow-capture-layout { grid-template-columns:minmax(210px,.85fr) minmax(260px,1.3fr); align-items:start; gap:28px; } .flow-capture-compose { position:sticky; top:74px; } .flow-action-grid { gap:14px; } .flow-action-grid .flow-action-card { min-height:108px; } .flow-habit-layout { grid-template-columns:minmax(0,1fr) minmax(220px,.8fr); } .flow-habit-month { display:block; } .flow-habit-month .flow-calendar { margin-top:0; } .flow-tabs { padding-left:20px; padding-right:20px; } }
 @media (prefers-reduced-motion:reduce) { .flow-btn { transition:none; } }
 @media (max-width:360px) { .flow-panel-body { padding:14px 10px; } .flow-tabs .flow-btn { font-size:12px; } .flow-action-grid { gap:7px; } .flow-action-grid .flow-action-card { font-size:11px; } .flow-datebar { gap:2px; } .flow-datebar .flow-btn { padding:4px 5px; } }
+
+/* 当日灵动岛：挂在 body 上的独立悬浮切换器（只作用于自己的类名）。 */
+.flow-daily-island{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:900;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:2px;width:min(272px,calc(100vw - 32px));margin:0;padding:4px;box-sizing:border-box;border:1px solid rgba(0,0,0,.08);border-radius:999px;background:rgba(250,250,252,.68);-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);box-shadow:0 8px 24px rgba(0,0,0,.20),inset 0 1px 0 rgba(255,255,255,.55);font-family:var(--font-interface,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif);line-height:1;pointer-events:auto}
+.flow-daily-island *,.flow-daily-island *:before,.flow-daily-island *:after{box-sizing:border-box}
+.theme-dark .flow-daily-island{border-color:rgba(255,255,255,.12);background:rgba(38,38,42,.70);box-shadow:0 8px 24px rgba(0,0,0,.40),inset 0 1px 0 rgba(255,255,255,.10)}
+body.is-mobile .flow-daily-island{bottom:calc(88px + env(safe-area-inset-bottom,0px));width:min(256px,calc(100vw - 48px))}
+.flow-daily-island-item{appearance:none;-webkit-appearance:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;height:auto;margin:0;padding:5px 4px 4px;border:0;border-radius:999px;background:transparent!important;box-shadow:none!important;color:var(--text-muted,#6b6b73);font-family:inherit;font-size:10px;font-weight:600;line-height:1;letter-spacing:.04em;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color .16s ease,color .16s ease,transform .12s ease}
+.flow-daily-island-item:focus-visible{outline:2px solid var(--interactive-accent,#7f6df2);outline-offset:2px}
+.flow-daily-island-item:active{transform:scale(.96)}
+.flow-daily-island-item.is-active{background:rgba(255,255,255,.92)!important;color:var(--text-normal,#1c1c1e);box-shadow:0 2px 8px rgba(0,0,0,.10)!important}
+.theme-dark .flow-daily-island-item.is-active{background:rgba(255,255,255,.15)!important;color:var(--text-normal,#f2f2f5);box-shadow:0 2px 8px rgba(0,0,0,.22)!important}
+.flow-daily-island-icon{display:flex;align-items:center;justify-content:center;width:20px;height:20px}
+.flow-daily-island-icon svg{display:block;width:20px;height:20px}
+.flow-daily-island-label{display:block;font-size:10px;line-height:1.1}
+/* 弹窗打开时让出视觉焦点；不支持 :has 的旧宿主会自动忽略这条规则。 */
+body:has(.modal-container) .flow-daily-island{visibility:hidden;pointer-events:none}
+@media(max-width:360px){.flow-daily-island{padding:3px}.flow-daily-island-item{padding:4px 3px 3px}.flow-daily-island-icon,.flow-daily-island-icon svg{width:19px;height:19px}}
