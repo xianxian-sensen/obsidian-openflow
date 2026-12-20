@@ -54,6 +54,7 @@ async function rerenderView(view) {
 async function buildCtx(plugin, view, tab) {
   const p = plugin;
   const records = buildRecords(p.core);
+  if (view instanceof ActionView) (view._uiState ||= {}).actionTierCollapsed = { ...p.data.actionTierCollapsed };
   // Renderers switch tabs using the same ctx. A lazy getter supports that
   // without loading captures for task/action pages which never use them.
   const appData = Object.assign({}, p.data);
@@ -73,6 +74,7 @@ async function buildCtx(plugin, view, tab) {
     dark: document.body.classList.contains('theme-dark'),
     tab,
     actions: {
+      saveActionFolds(map) { p.data.actionTierCollapsed = { ...map }; return p.guard(() => p.saveData()); },
       openPath(path) {
         const file = p.app.vault.getAbstractFileByPath(path);
         if (!(file instanceof TFile)) return;

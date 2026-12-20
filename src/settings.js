@@ -4,6 +4,7 @@
  * Visual shell: a card list with icon + title + subtitle, details expand inline. */
 const { PluginSettingTab, Modal, setIcon } = require('obsidian');
 const { dayKey } = require('./model');
+const Diagnostics = require('./diagnostics');
 
 function el(parent, tag, text, cls) { const n = document.createElement(tag); if (tag === 'input') n.type = 'text'; if (text !== undefined) n.textContent = String(text); if (cls) n.className = cls; parent.appendChild(n); return n; }
 function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
@@ -401,14 +402,8 @@ class SettingsUI {
     this.field(life, '预设寿命（岁）', 'lifeExpectancy', 'number', '仅为人生余额计算参数，并非寿命预测');
     this.field(life, '退休年龄（岁）', 'retirementAge', 'number');
 
-    const diag = this.section('诊断报告', '只读检查、可控修复与本地环境');
-    el(diag, 'p', '无联网检查、无账号或设备授权；不上传库内容。修复仅调用本地 core，保留笔记正文。', 'flow-setting-help');
-    const output = el(diag, 'div', '尚未运行诊断。', 'flow-settings-output');
-    btn(diag, '运行只读诊断', p, async () => { const lines = await p.core.diagnose(false); output.textContent = lines.length ? lines.join('\n') : '未发现结构问题'; });
-    btn(diag, '修复库结构与关联', p, async () => { const lines = await p.core.diagnose(true); output.textContent = lines.length ? lines.join('\n') : '修复检查完成'; await p.core.rebuildIndex(); p.refreshViews(); });
-    btn(diag, '显示本地统计', p, () => {
-      output.textContent = JSON.stringify({ brand: 'OpenFlow', version: p.manifest?.version || 'local', objects: p.core.files().length, habits: p.data.habits?.length || 0, focusSessions: p.data.focusSessions?.length || 0, countdowns: p.data.countdowns?.length || 0, network: 'disabled; no remote service' }, null, 2);
-    });
+    const diag = this.section('诊断报告', '只读检查与按需补建');
+    this.diagnostics = renderDiagnostics(diag, p);
   }
 
   async snooze(record, basis, ms) {
@@ -419,6 +414,64 @@ class SettingsUI {
     this.p.data.reminders[record.path] = { ...(this.p.data.reminders[record.path] || {}), basis: basis, snoozeUntil: date.getTime(), advanceDays: 0 };
     await this.p.saveData(); this.p.notify('已推迟并同步计划日期'); this.p.refreshViews(); this.render();
   }
+}
+
+function renderDiagnostics(root, p) {
+  el(root, 'p', '检查仅在本地运行，不读出笔记标题或路径。重建索引不写笔记；完整模式可以单独补建缺失系统文件。', 'flow-setting-help');
+  const actions = el(root, 'div', undefined, 'flow-toolbar flow-diagnostics-actions');
+  const status = el(root, 'p', '尚未运行诊断。', 'flow-setting-help');
+  status.setAttribute('role', 'status');
+  const output = el(root, 'div', undefined, 'flow-settings-output');
+  let report, busy = false, confirming = false;
+  const controls = [];
+  const update = () => { for (const control of controls) control.disabled = busy || confirming; copy.disabled ||= !report; };
+  const show = () => {
+    report = p.core.diagnosticReport(); clear(output);
+    el(output, 'p', `OpenFlow 本地检查 · ${report.mode} · ${new Date(report.checkedAt).toLocaleString()} · 需处理 ${report.needs} 项`, 'flow-setting-help');
+    for (const [group, rows] of Object.entries(report.groups)) {
+      const list = el(output, 'details', undefined, 'flow-settings-card');
+      list.open = rows.some(row => row.state === 'warn');
+      el(list, 'summary', group, 'flow-settings-card-head');
+      const body = el(list, 'div', undefined, 'flow-settings-card-body');
+      for (const row of rows) el(body, 'p', `${Diagnostics.labels[row.state]} · ${row.title}：${row.detail}`);
+    }
+  };
+  const run = async (message, fn) => {
+    if (busy || p.diagnosticsBusy) { status.textContent = '已有自检操作正在运行。'; return; }
+    p.diagnosticsBusy = busy = true; update(); status.textContent = message;
+    try { status.textContent = (await fn()) || '检查完成。'; show(); }
+    catch (_) { clear(output); report = null; status.textContent = '操作未能完成，请重试。'; }
+    finally { p.diagnosticsBusy = busy = false; update(); }
+  };
+  const check = () => run('正在检查…', () => {});
+  controls.push(btn(actions, '运行只读诊断', p, check));
+  controls.push(btn(actions, '重建索引', p, () => run('正在重建索引…', async () => {
+    try { await p.core.rebuildIndex(); } catch (_) { return '索引重建失败，任务结果未更新。'; }
+    p.refreshViews(); return '索引已重建，未写入笔记。';
+  })));
+  const copy = btn(actions, '复制脱敏报告', p, async () => {
+    if (!report) return;
+    if (!navigator.clipboard?.writeText) { status.textContent = '当前环境不支持复制。'; return; }
+    try { await navigator.clipboard.writeText(Diagnostics.format(report)); status.textContent = '已复制脱敏报告。'; }
+    catch (_) { status.textContent = '复制失败，请重试。'; }
+  });
+  controls.push(copy);
+  if (p.settings.vaultMode !== 'adapted') controls.push(btn(actions, '补建缺失系统文件', p, () => {
+    const groups = Object.entries(p.core.diagnosticPreview()).filter(([, row]) => row.missing || row.blocked);
+    if (!groups.some(([, row]) => row.missing)) { status.textContent = groups.length ? '仅有类型冲突，没有可自动补建的文件。' : '没有需要补建的系统文件。'; return; }
+    confirming = true; update();
+    const confirm = el(root, 'div', undefined, 'flow-settings-output');
+    el(confirm, 'p', '只创建下列缺失项，不覆盖已有文件，也不移动笔记。');
+    const list = el(confirm, 'ul');
+    for (const [group, row] of groups) el(list, 'li', `${group}：缺失 ${row.missing} 项，冲突 ${row.blocked} 项`);
+    const close = () => { confirm.remove(); confirming = false; update(); };
+    btn(confirm, '取消', p, close);
+    btn(confirm, '确认补建', p, async () => { close(); await run('正在补建…', async () => {
+      const result = await p.core.repairDiagnosticFiles(); p.refreshViews(); return Diagnostics.repairText(result);
+    }); });
+  }));
+  update();
+  return {check};
 }
 
 class FlowSettingTab extends PluginSettingTab {
@@ -434,3 +487,10 @@ class SettingsModal extends Modal {
 
 exports.FlowSettingTab = FlowSettingTab;
 exports.SettingsModal = SettingsModal;
+
+class DiagnosticsModal extends Modal {
+  constructor(p) { super(p.app); this.p = p; }
+  onOpen() { this.titleEl.setText('OpenFlow · 系统自检'); this.contentEl.classList.add('flow-settings'); renderDiagnostics(this.contentEl, this.p).check(); }
+  onClose() { clear(this.contentEl); }
+}
+exports.DiagnosticsModal = DiagnosticsModal;

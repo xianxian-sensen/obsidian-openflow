@@ -1,6 +1,7 @@
 'use strict';
 const {TFile,TFolder,normalizePath,stringifyYaml,parseYaml,Notice}=require('obsidian');
 const R=require('./rewards');
+const Diagnostics=require('./diagnostics');
 const {RevisionMap}=require('./performance');
 const TM=require('./task-model');const TV=require('./task-views');const M=require('./model');const D=require('./diary');const AI=require('./ai-skills');const IT=require('./inline-tasks');
 class Core{
@@ -42,6 +43,12 @@ class Core{
  }
  async readIndexFile(file,path){const text=await this.app.vault.cachedRead(file),{fm,body}=this.split(text);if(this.excluded(file.path)||file.path!==path||this.app.vault.getAbstractFileByPath(path)!==file)return;const type=this.inFolder(file.path,'templatesFolder')||this.inFolder(file.path,'dashboardsFolder')?null:(TM.kind(fm)||M.one(fm['FLO.W']));const display=TM.viewFields(fm);if(type==='Task'&&!this.rewardStates.has(file))this.rewardStates.set(file,this.rewardStatus(fm));const links=[...text.matchAll(/\[\[([^\]|#]+)(?:[^\]]*)\]\]/g)].map(x=>x[1]);this.index.set(file.path,{file,path:file.path,name:file.basename,type,diary:M.isDiary(fm),status:M.one(display.Status)||'',canonicalStatus:(type==='Task'||type==='Project')?TM.normalizeStatus(type,fm.status):(M.one(fm.Status)||null),fm:display,rawFm:fm,created:M.parseStamp(fm.created||fm['创建时间'])||file.stat.ctime,modified:file.stat.mtime,words:M.countWords(text),links,body});}
  async rebuildIndex(){
+  if(this.indexRebuild)return this.indexRebuild;
+  this.indexHealth='running';
+  const job=this.scanIndex().then(()=>{this.indexHealth='ready';},error=>{this.indexHealth='failed';throw error;}).finally(()=>{this.indexRebuild=null;});
+  this.indexRebuild=job;return job;
+ }
+ async scanIndex(){
   // Four bounded readers overlap IO without flooding the phone. Yield between
   // batches so a large cold index does not monopolize the UI thread.
   const files=this.app.vault.getMarkdownFiles();
@@ -351,7 +358,8 @@ class Core{
  async deleteCapture(c){if(c&&c.diary){const file=this.app.vault.getAbstractFileByPath(c.path);if(!(file instanceof TFile))throw Error('日记不存在');await this.process(file,t=>{const next=D.removeEntry(t,c.text);if(next===null)throw Error('日记里找不到这条速记，未删除');return next;});await this.refreshFile(file);this.p.refreshViews();return;}await this.process(c.path,t=>{const start=t.indexOf(`<!-- flow-capture:${c.id} -->`),marker=`<!-- /flow-capture:${c.id} -->`,end=t.indexOf(marker,start);if(start<0||end<0)throw Error('速记已变化，未删除');return t.slice(0,start)+t.slice(end+marker.length);});await this.refreshFile(this.app.vault.getAbstractFileByPath(c.path));this.p.refreshViews();}
  relatedBase(type,target){const filter=type?`note["FLO.W"].contains("${type}")`:'true';const link=(target||'').replace(/\.md$/,'');const and=[`'${filter}'`];if(link)and.push(`'file.path != "${link}.md"'`,`or:\n        - 'file.hasLink("${link}")'\n        - 'note["关联领域"].contains(link("${link}"))'`);return `filters:\n  and:\n    - ${and.join('\n    - ')}\nproperties:\n  note.Status:\n    displayName: 状态\n  note.计划开始:\n    displayName: 计划开始\nviews:\n  - type: table\n    name: 关联${M.OBJECTS[type]||'内容'}\n    order:\n      - file.name\n      - note.Status\n      - note.关联领域\n      - note.计划开始\n      - note.计划结束\n`;}
  async insertRelated(type,path){const f=path?this.app.vault.getAbstractFileByPath(path):this.app.workspace.getActiveFile();if(!(f instanceof TFile)||f.extension!=='md')throw Error('请先打开 Markdown 笔记');await this.process(f,t=>t+'\n\n```base\n'+this.relatedBase(type)+'```\n');await this.refreshFile(f);}
- async repairArea(path){const f=this.app.vault.getAbstractFileByPath(path);if(!(f instanceof TFile))throw Error('领域不存在');for(const [type,label]of [['Project','项目'],['Task','任务'],['Note','笔记'],['Info','剪藏']]){const dest=f.parent.path+'/'+f.basename+' - 关联'+label+'.md';if(!this.app.vault.getAbstractFileByPath(dest)){const base=this.relatedBase(type,f.path);await this.unique(dest,`# ${f.basename} · 关联${label}\n\n[[${f.path.replace(/\.md$/,'')}|返回领域]]\n\n\`\`\`base\n${base}\`\`\`\n`);}}}
+ areaPageSpecs(f){return [['Project','项目'],['Task','任务'],['Note','笔记'],['Info','剪藏']].map(([type,label])=>({path:f.parent.path+'/'+f.basename+' - 关联'+label+'.md',group:'领域关联页',content:`# ${f.basename} · 关联${label}\n\n[[${f.path.replace(/\.md$/,'')}|返回领域]]\n\n\`\`\`base\n${this.relatedBase(type,f.path)}\`\`\`\n`}));}
+ async repairArea(path){const f=this.app.vault.getAbstractFileByPath(path);if(!(f instanceof TFile))throw Error('领域不存在');for(const spec of this.areaPageSpecs(f))if(!this.app.vault.getAbstractFileByPath(spec.path))await this.unique(spec.path,spec.content);}
  async renameArea(path,name){name=M.safeTitle(name);const f=this.app.vault.getAbstractFileByPath(path);if(!(f instanceof TFile))throw Error('领域不存在');const old=f.basename,folder=f.parent;const dest='领域/'+name;if(this.app.vault.getAbstractFileByPath(dest))throw Error('目标领域目录已存在');await this.app.fileManager.renameFile(folder,dest);for(const child of [...folder.children]){if(child instanceof TFile&&child.basename.startsWith(old)){const target=folder.path+'/'+child.name.replace(old,name);if(!this.app.vault.getAbstractFileByPath(target))await this.app.fileManager.renameFile(child,target);}}await this.rebuildIndex();this.p.refreshViews();}
  async addLink(path,target,type){const alias={'关联任务':'Task','关联项目':'Project','关联领域':'Area','关联笔记':'Note','关联':'Info'};type=alias[type]||type;const key=type==='Info'?'关联':'关联'+(M.OBJECTS[type]||'笔记');const r=this.index.get(path);const existing=r?.fm[key]||[];await this.patch(path,{[key]:[...new Set([...(Array.isArray(existing)?existing:[existing]),`[[${target.replace(/\.md$/,'')}]]`])]});}
  async periodic(kind,date=new Date()){date=new Date(date);const d=M.dayKey(date);if(kind==='day'||kind==='日')return this.p.settings.vaultMode==='adapted'?(await this.ensureDiary(d)).file:this.daily(d);const {start,end}=M.periodBounds(kind,date);const label={week:'周',month:'月',quarter:'季',year:'年'}[kind]||kind;const title=kind==='year'?String(date.getFullYear()):kind==='month'?d.slice(0,7):kind==='quarter'?date.getFullYear()+'-Q'+(Math.floor(date.getMonth()/3)+1):M.dayKey(start);const path=`${this.p.settings.dailyFolder}/${title} - ${label}笔记.md`;let f=this.app.vault.getAbstractFileByPath(path);if(!f){const tplPath=`工具/插件/OpenFlow/模板/周期/${label}.md`;const tpl=this.app.vault.getAbstractFileByPath(tplPath);let content=null;if(tpl instanceof TFile){const raw=await this.app.vault.read(tpl);content=raw.replace(/\{\{title\}\}/g,`${title} ${label}笔记`).replace(/\{\{date\}\}/g,M.dayKey()).replace(/\{\{start\}\}/g,M.dayKey(start)).replace(/\{\{end\}\}/g,M.dayKey(end));if(!/^---\r?\n/.test(content))content=`---\nFLO.W: [Note]\n笔记类型: Log\n日期: ${M.dayKey(start)}\n---\n\n`+content;}if(!content)content=`---\nFLO.W: [Note]\n笔记类型: Log\n---\n\n# ${title} ${label}笔记\n\n## 回顾\n\n## 完成记录\n`;f=await this.unique(path,content);}return f;}
@@ -378,30 +386,46 @@ class Core{
  async createCanvas(){return this.unique('工具/附件/新建白板.canvas','{"nodes":[],"edges":[]}');}
  async ensureAiSkills(){await this.folder(AI.SKILLS_DIR);if(!this.app.vault.getAbstractFileByPath(AI.AGENTS_PATH))await this.unique(AI.AGENTS_PATH,AI.agentsMd());for(const s of AI.SKILLS){const path=AI.skillPath(s.name);if(!this.app.vault.getAbstractFileByPath(path))await this.unique(path,AI.skillMd(s));}await this.syncAiContract();}
  async syncAiContract(){const content=AI.contractJson(this.p.settings);const f=this.app.vault.getAbstractFileByPath(AI.CONTRACT_PATH);if(!f){await this.unique(AI.CONTRACT_PATH,content);return;}if((await this.app.vault.read(f))!==content)await this.app.vault.modify(f,content);}
- async initializeVault(){
-  if(this.p.settings.vaultMode==='adapted'){await this.rebuildIndex();await this.migrateTaskHeadings();return;}
-  for(const folder of ['主页','领域','工具/附件','工具/插件/OpenFlow/模板/默认','工具/插件/OpenFlow/模板/周期','工具/插件/OpenFlow/配置','工具/插件/AI/skills',...M.routes(this.p.settings).map(r=>r.folder)])await this.folder(folder);
+ systemFilePlan(){
+   const plan=[];const add=(path,group,content)=>plan.push({path,group,content});
+   for(const folder of ['主页','领域','工具/附件','工具/插件/OpenFlow/模板/默认','工具/插件/OpenFlow/模板/周期','工具/插件/OpenFlow/配置','工具/插件/AI/skills',...M.routes(this.p.settings).map(r=>r.folder)])plan.push({path:folder,group:'系统目录',folder:true});
   for(const type of Object.keys(M.OBJECTS)){
    const path=`工具/插件/OpenFlow/模板/默认/${type}.md`;
-   if(!this.app.vault.getAbstractFileByPath(path))await this.unique(path,`# {{title}}\n\n${type==='Task'?'#### 下一步\n\n- [ ] ':type==='Project'?'## 目的\n\n## 计划\n\n## 创建项目关联任务说明\n\n- [ ] ':''}`);
+   add(path,'默认模板',`# {{title}}\n\n${type==='Task'?'#### 下一步\n\n- [ ] ':type==='Project'?'## 目的\n\n## 计划\n\n## 创建项目关联任务说明\n\n- [ ] ':''}`);
    const base=`主页/${M.OBJECTS[type]}总览.base`;
-   if(!this.app.vault.getAbstractFileByPath(base)){const views=[];views.push(`  - type: table\n    name: 全部\n    order:\n      - file.name\n      - note.Status\n      - note.关联领域\n      - note.计划开始\n      - note.计划结束`);views.push(`  - type: cards\n    name: 卡片\n    order:\n      - file.name\n      - note.Status`);if(type==='Task'||type==='Project'||type==='Info')views.push(`  - type: kanban\n    name: 看板\n    groupBy:\n      property: note.Status\n      direction: ASC`);views.push(`  - type: table\n    name: 正在执行\n    filters: 'note.Status == "Doing"'`,`  - type: table\n    name: 已完成\n    filters: 'note.Status == "Done"'`);await this.unique(base,`filters:\n  or:\n    - 'note["FLO.W"].contains("${type}")'\n    - 'file.inFolder("${M.OBJECTS[type]}")'\nviews:\n${views.join('\n')}\n`);}
+   {const views=[];views.push(`  - type: table\n    name: 全部\n    order:\n      - file.name\n      - note.Status\n      - note.关联领域\n      - note.计划开始\n      - note.计划结束`);views.push(`  - type: cards\n    name: 卡片\n    order:\n      - file.name\n      - note.Status`);if(type==='Task'||type==='Project'||type==='Info')views.push(`  - type: kanban\n    name: 看板\n    groupBy:\n      property: note.Status\n      direction: ASC`);views.push(`  - type: table\n    name: 正在执行\n    filters: 'note.Status == "Doing"'`,`  - type: table\n    name: 已完成\n    filters: 'note.Status == "Done"'`);add(base,'主页 Base',`filters:\n  or:\n    - 'note["FLO.W"].contains("${type}")'\n    - 'file.inFolder("${M.OBJECTS[type]}")'\nviews:\n${views.join('\n')}\n`);}
   }
   // 周期笔记模板（可在 工具/插件/OpenFlow/模板/周期 下直接改）
   const periodTemplates=[['日','day'],['周','week'],['月','month'],['季','quarter'],['年','year']];
   for(const [label,kind] of periodTemplates){
    const path=`工具/插件/OpenFlow/模板/周期/${label}.md`;
-   if(!this.app.vault.getAbstractFileByPath(path))await this.unique(path,`# {{title}} ${label}笔记\n\n## 回顾\n\n\n\n## 完成记录\n\n\`\`\`base\nfilters:\n  and:\n    - 'note.完成时间 >= date("{{start}}")'\n    - 'note.完成时间 <= date("{{end}}")'\nviews:\n  - type: table\n    name: 本期完成\n\`\`\`\n`);
+   add(path,'周期模板',`# {{title}} ${label}笔记\n\n## 回顾\n\n\n\n## 完成记录\n\n\`\`\`base\nfilters:\n  and:\n    - 'note.完成时间 >= date("{{start}}")'\n    - 'note.完成时间 <= date("{{end}}")'\nviews:\n  - type: table\n    name: 本期完成\n\`\`\`\n`);
   }
   const intro='主页/开始使用.md';
-  if(!this.app.vault.getAbstractFileByPath(intro))await this.unique(intro,'# OpenFlow · 测试版\n\n这是基于公开功能资料独立实现的本地插件，不是原版 FLO.W Core。\n\n从侧栏鲸鱼图标打开六页工作面板；命令面板搜索 OpenFlow。\n\n- [[任务总览]] · [[项目总览]] · [[笔记总览]] · [[领域总览]] · [[信息总览]]\n\n修改属性后自动归位；自建子文件夹视为自由区。启动不会批量移动已有笔记。\n\n手机计时和提醒需要 Obsidian 正在运行，系统杀后台时不能保证通知。\n');
+  add(intro,'使用指引','# OpenFlow · 测试版\n\n这是基于公开功能资料独立实现的本地插件，不是原版 FLO.W Core。\n\n从侧栏鲸鱼图标打开六页工作面板；命令面板搜索 OpenFlow。\n\n- [[任务总览]] · [[项目总览]] · [[笔记总览]] · [[领域总览]] · [[信息总览]]\n\n修改属性后自动归位；自建子文件夹视为自由区。启动不会批量移动已有笔记。\n\n手机计时和提醒需要 Obsidian 正在运行，系统杀后台时不能保证通知。\n');
+   return plan;
+ }
+ async initializeVault(){
+   if(this.p.settings.vaultMode==='adapted'){await this.rebuildIndex();await this.migrateTaskHeadings();return;}
+   for(const spec of this.systemFilePlan()){
+    if(spec.folder)await this.folder(spec.path);
+    else if(!this.app.vault.getAbstractFileByPath(spec.path))await this.unique(spec.path,spec.content);
+   }
   await this.rebuildIndex();
   await this.ensureAreas();
   await this.ensureAiSkills();
   await this.migrateTaskHeadings();
  }
  async ensureAreas(){if(this.p.settings.vaultMode==='adapted')return;for(const a of this.files('Area')){try{await this.repairArea(a.path);}catch(e){this.p?.notify?.('领域关联页补建失败：'+a.name+' · '+(e.message||e));}}}
- async diagnose(repair=false){if(this.p.settings.vaultMode==='adapted'){if(repair)await this.rebuildIndex();return ['OpenFlow 本地检查（不包含笔记标题、路径或账号）','模式：知识库安全适配','启动不创建系统文件','自动归位：'+(this.p.settings.autoRoute?'开启（按状态进子目录）':'关闭'),'任务 / 项目 / 领域：'+['Task','Project','Area'].map(t=>this.files(t).length).join(' / '),'旧行内任务：未迁移','模板、主页 Base 与 AI 协作文件：可选，不自动补建',repair?'已刷新只读索引，未改写笔记':'索引条目：'+this.index.size];}const lines=['OpenFlow 本地检查（不包含笔记标题、路径或账号）'];for(const t of Object.keys(M.OBJECTS)){const exists=!!this.app.vault.getAbstractFileByPath(M.OBJECTS[t]);lines.push(M.OBJECTS[t]+'目录：'+(exists?'正常':'缺失'));}let tplMissing=0;for(const t of Object.keys(M.OBJECTS)){if(!this.app.vault.getAbstractFileByPath(`工具/插件/OpenFlow/模板/默认/${t}.md`))tplMissing++;}lines.push('默认模板：'+(tplMissing?'缺 '+tplMissing+' 个':'正常'));let periodMissing=0;for(const label of ['日','周','月','季','年']){if(!this.app.vault.getAbstractFileByPath(`工具/插件/OpenFlow/模板/周期/${label}.md`))periodMissing++;}lines.push('周期模板：'+(periodMissing?'缺 '+periodMissing+' 个':'正常'));let aiMissing=0;if(!this.app.vault.getAbstractFileByPath(AI.AGENTS_PATH))aiMissing++;for(const sk of AI.SKILLS)if(!this.app.vault.getAbstractFileByPath(AI.skillPath(sk.name)))aiMissing++;if(!this.app.vault.getAbstractFileByPath(AI.CONTRACT_PATH))aiMissing++;lines.push('AI 协作层：'+(aiMissing?'缺 '+aiMissing+' 个文件':'正常，'+AI.SKILLS.length+' 个 skill'));let baseMissing=0;for(const t of Object.keys(M.OBJECTS)){if(!this.app.vault.getAbstractFileByPath(`主页/${M.OBJECTS[t]}总览.base`))baseMissing++;}lines.push('主页 Base：'+(baseMissing?'缺 '+baseMissing+' 个':'正常'));let areaPages=0,areaMissing=0;for(const a of this.files('Area')){for(const label of ['项目','任务','笔记','剪藏']){areaPages++;if(!this.app.vault.getAbstractFileByPath(a.file.parent.path+'/'+a.name+' - 关联'+label+'.md'))areaMissing++;}}lines.push('领域关联页：'+areaPages+' 个中缺 '+areaMissing+' 个','Markdown 索引：'+this.index.size,'自定义路由：'+(this.p.settings.routes||[]).length,'运行模式：离线，无授权服务','同步：由外部同步工具管理，不能在插件内确认其成功状态');if(repair){await this.initializeVault();for(const a of this.files('Area'))await this.repairArea(a.path);lines.push('已补建缺失系统目录、默认/周期模板、Base 与领域关联页，未改已有笔记正文。');}return lines;}
+ diagnosticReport(){return Diagnostics.report(this);}
+ diagnosticPreview(){return Diagnostics.preview(this);}
+ repairDiagnosticFiles(){return this.serial(()=>Diagnostics.repair(this));}
+ async diagnose(repair=false){
+  if(!repair)return Diagnostics.format(this.diagnosticReport()).split('\n');
+  if(this.p.settings.vaultMode==='adapted'){await this.rebuildIndex();return [...await this.diagnose(false),'已刷新只读索引，未改写笔记'];}
+  const result=await this.repairDiagnosticFiles();
+  return [...await this.diagnose(false),Diagnostics.repairText(result)];
+ }
  async exportPoster(){const rows=this.files().filter(x=>x.type);const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="700"><rect width="1000" height="700" fill="#f5f7f6"/><text x="70" y="100" font-size="36" fill="#243b32">OpenFlow · ${M.dayKey().slice(0,7)} 月报</text>${Object.entries(M.OBJECTS).map(([t,label],i)=>`<text x="80" y="${190+i*80}" font-size="30" fill="#3a6653">${label}：${rows.filter(r=>r.type===t).length}</text>`).join('')}</svg>`;const f=await this.unique(`工具/附件/${new Date().getFullYear()}/${M.dayKey()} - 月报.svg`,svg);this.p.notify('已导出本地 SVG 月报（全库当前快照）');return f;}
 }
 module.exports={Core};

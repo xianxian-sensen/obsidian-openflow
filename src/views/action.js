@@ -143,7 +143,7 @@ function tier(ctx, label, count, { planHeadings = true } = {}) {
     h('button', {
       class: 'flow-action-tier-tag', type: 'button', 'aria-expanded': open ? 'true' : 'false', text: label,
       'aria-label': desc || label, title: desc || label,
-      onClick: () => { collapsedMap[label] = open; if (ctx.rerender) ctx.rerender(); },
+      onClick: () => { collapsedMap[label] = open; ctx.actions?.saveActionFolds?.(collapsedMap); if (ctx.rerender) ctx.rerender(); },
     }),
     h('span', { class: 'flow-action-tier-count', text: String(count) }),
     h('span', { class: 'flow-action-tier-line' }));
@@ -170,7 +170,7 @@ function checklist(ctx, records, { isProject, limit = 5, emptyText = '' } = {}) 
     if (r.__createdOnActionDate) return '当天创建';
     if (status === 'done') return '已完成';
     if (status === 'abandon') return '已放弃';
-    // 执行顺序：进行中 → 待处理 → 逾期 → 收集箱 → 待开始 → 未排期。
+    // 执行顺序：进行中 → 待处理 → 未排期 → 逾期 → 收集箱 → 待开始。
     // 进行中的事项即使逾期，也优先留在执行区；收集箱单独成组，避免和正式待办混在一起。
     if (status === 'doing') return '进行中';
     if (status === 'inbox') return '收集箱';
@@ -182,7 +182,7 @@ function checklist(ctx, records, { isProject, limit = 5, emptyText = '' } = {}) 
   };
   for (const r of records) { const label=classify(r); if (!groups.has(label)) groups.set(label, []); groups.get(label).push(r); }
   const wrap = h('div', { class: 'flow-action-checklist' });
-  for (const label of ['当天创建', '进行中', '待处理', '已逾期'+(isProject?'项目':'任务'), '收集箱', '待开始', '未排期', '已完成', '已放弃']) {
+  for (const label of ['当天创建', '进行中', '待处理', '未排期', '已逾期'+(isProject?'项目':'任务'), '收集箱', '待开始', '已完成', '已放弃']) {
     const items = groups.get(label); if (!items?.length) continue;
     items.sort((a,b) => (vm.dueDate(a) || vm.planStart(a) || Infinity) - (vm.dueDate(b) || vm.planStart(b) || Infinity) || String(a.name).localeCompare(String(b.name),'zh-Hans-CN'));
     wrap.appendChild(tier(ctx,label,items.length,{planHeadings:false}));
@@ -310,8 +310,6 @@ function todayPane(ctx) {
   const records = datedRecords.filter(r => active === 'all' ? true : active === 'open' ? !vm.isDone(r) : recordStatus(r) === active);
   const filterBar = statusFilter(ctx, { isProject, counts, active });
   const filterLabel = ['all','open'].includes(active) ? '' : (isProject ? PROJECT_FILTERS : TASK_FILTERS).find(([key]) => key === active)?.[1] || '';
-  const habits = (ctx.app.habits || []).filter(x => !x.archived);
-  const doneHabits = habits.filter(x => (ctx.app.checks || {})[x.id + '|' + selectedDate] && (ctx.app.checks || {})[x.id + '|' + selectedDate].checked).length;
   const seg = h('div', { class: 'flow-action-seg flow-panel-tabs' },
     h('button', { class: ['flow-action-seg-button', 'flow-panel-tab', isProject ? '' : 'is-active'], type: 'button', text: '任务清单', onClick: () => { state.actionList = 'task'; state.actionStatus = 'open'; if (ctx.rerender) ctx.rerender(); } }),
     h('button', { class: ['flow-action-seg-button', 'flow-panel-tab', isProject ? 'is-active' : ''], type: 'button', text: '项目清单', onClick: () => { state.actionList = 'project'; state.actionStatus = 'open'; if (ctx.rerender) ctx.rerender(); } }));
@@ -321,7 +319,7 @@ function todayPane(ctx) {
       h('button', { class: 'flow-core-help-button flow-action-list-help', type: 'button', 'aria-label': '清单说明', title: '按状态与日期分组：逾期、进行中、待处理、待开始、未排期', html: ACTION_ICONS.help, onClick: () => ctx.actions && ctx.actions.notify && ctx.actions.notify('今日行动显示当前待行动事项；选择往日日期后可查看当日计划内事项及完成情况。点分组标签可折叠。') })),
     h('div', { class: 'flow-action-toolbar-date' }, actionDatePicker(ctx, selectedDate, todayKey)),
     h('div', { class: 'flow-action-toolbar-end' },
-      h('button', { class: 'flow-core-text-button flow-core-text-button-link flow-action-checkin-summary', type: 'button', text: `今日打卡 ${doneHabits} / ${habits.length}`, onClick: () => ctx.actions && ctx.actions.openView && ctx.actions.openView('panel', 'checkin') })));
+      h('button', { class: 'flow-core-text-button flow-core-text-button-link flow-action-checkin-summary', type: 'button', text: '新建任务', onClick: () => ctx.actions?.create?.('Task') })));
   const body = h('div', { class: 'flow-action-pane-body' });
   const missed = missedReminders(ctx);
   if (missed) body.appendChild(missed);

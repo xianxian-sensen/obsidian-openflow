@@ -212,6 +212,7 @@
 .flow-settings .flow-settings-none{ padding: 26px 4px; text-align: center; color: var(--flow-muted); font-size: 12px; }
 
 
+.flow-settings .flow-diagnostics-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .flow-settings .flow-settings-card-head::marker { content: ''; }
 .flow-settings .flow-settings-card-sub { white-space: normal; overflow-wrap: anywhere; line-height: 1.5; }
 .flow-settings .flow-settings-card-body { min-width: 0; }

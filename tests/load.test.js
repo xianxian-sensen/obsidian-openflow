@@ -550,6 +550,47 @@ test('AI 协作层：初始化写入 AGENTS.md、10 个 SKILL.md 与 contract，
   assertNoInternalErrors('ai-skills');
 });
 
+test('diagnostic snapshot is read-only, private and truthful about index availability', async () => {
+  const {app, plugin: p} = await setup({settings:{vaultMode:'adapted',autoRoute:false}});
+  const a = await p.core.createObject('Task','私密测试标题');
+  const b = await p.core.createObject('Task','第二项');
+  for (const f of [a,b]) await app.fileManager.processFrontMatter(f,fm=>{fm.task_id='private-id';fm.reward=-1;fm.reward_granted=5;});
+  await env.flush();
+  p.data.rewards={ledger:[{id:'private-row',kind:'task',delta:3,at:1,hidden:true}]};
+  const before=await app.vault.read(a), ledger=structuredClone(p.data.rewards);
+  const report=p.core.diagnosticReport();
+  assert.match(report.groups['索引与任务'].find(r=>r.title==='重复任务 ID').detail,/1 条/);
+  assert.match(report.groups['商店'].find(r=>r.title==='发奖待补记').detail,/2 条/);
+  assert.equal(report.groups['模板与系统文件'][0].state,'off');
+  assert.doesNotMatch((await p.core.diagnose()).join(' '),/私密测试标题|private-id|private-row/);
+  assert.equal(await app.vault.read(a),before);
+  assert.deepEqual(p.data.rewards,ledger);
+  p.data.rewards.ledger={};
+  assert.equal(p.core.diagnosticReport().groups['商店'].find(r=>r.title==='积分流水').state,'warn');
+  const read=app.vault.cachedRead; app.vault.cachedRead=async()=>{throw Error('secret/path');};
+  await assert.rejects(p.core.rebuildIndex()); app.vault.cachedRead=read;
+  assert.equal(p.core.diagnosticReport().groups['索引与任务'][0].state,'unknown');
+  assert.doesNotMatch((await p.core.diagnose()).join(' '),/secret/);
+});
+
+test('diagnostic repair only creates missing files and reports partial failure', async () => {
+  const {app,plugin:p}=await setup();
+  const specs=p.core.systemFilePlan();
+  const guide=specs.find(x=>x.group==='使用指引').path;
+  const [failure, keep]=specs.filter(x=>x.group==='周期模板').map(x=>x.path);
+  await app.vault.delete(app.vault.getAbstractFileByPath(guide));
+  await app.vault.delete(app.vault.getAbstractFileByPath(failure));
+  await app.vault.modify(app.vault.getAbstractFileByPath(keep),'自定义内容');
+  const create=app.vault.create.bind(app.vault);
+  app.vault.create=async(path,body)=>{if(path===failure)throw Error('test failure');return create(path,body);};
+  const partial=await p.core.repairDiagnosticFiles();
+  assert.equal(partial.created,1);assert.equal(partial.failed,1);
+  assert.equal(await app.vault.read(app.vault.getAbstractFileByPath(keep)),'自定义内容');
+  app.vault.create=create;
+  assert.equal((await p.core.repairDiagnosticFiles()).created,1);
+  assert.equal((await p.core.repairDiagnosticFiles()).created,0);
+});
+
 test('core.diagnose / exportPoster / periodic / 模板与 Base 可离线运行', async () => {
   const { app, plugin } = await setup();
   const core = plugin.core;
@@ -914,6 +955,19 @@ test('设置页 Tab 与 SettingsModal 可渲染，诊断按钮可运行', async 
   await env.flush();
   const output = tab.containerEl.querySelector('.flow-settings-output');
   assert.ok(output.textContent.includes('OpenFlow 本地检查'));
+  const fsBefore = plugin.app.vault.getMarkdownFiles().length;
+  const guide = plugin.app.vault.getAbstractFileByPath('主页/开始使用.md');
+  await plugin.app.vault.delete(guide);
+  await findButton(tab.containerEl, '补建缺失系统文件').onclick();
+  assert.ok(findButton(tab.containerEl, '确认补建'));
+  await findButton(tab.containerEl, '取消').onclick();
+  assert.equal(plugin.app.vault.getMarkdownFiles().length, fsBefore - 1);
+  await plugin._commands.find(cmd => cmd.id === 'initialize').callback();
+  const diagModal = env.obsidian.__mock.openModals.at(-1);
+  await env.flush();
+  assert.match(diagModal.contentEl.textContent, /OpenFlow 本地检查/);
+  assert.equal(plugin.app.vault.getMarkdownFiles().length, fsBefore - 1);
+  diagModal.close();
   // SettingsModal
   plugin.openSettings();
   const modal = env.obsidian.__mock.openModals.at(-1);
