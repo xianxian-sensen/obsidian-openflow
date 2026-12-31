@@ -46,8 +46,8 @@ function button(label, opts = {}) {
 
 function normalizeOptions(options) {
   return (options || []).map(opt => {
-    if (Array.isArray(opt)) return { value: String(opt[0]), label: String(opt[1]) };
-    return { value: String(opt.value), label: String(opt.label) };
+    if (Array.isArray(opt)) return { value: String(opt[0]), label: String(opt[1]), disabled: false };
+    return { value: String(opt.value), label: String(opt.label), disabled: !!opt.disabled };
   });
 }
 
@@ -259,8 +259,9 @@ function mount(modal, opts = {}) {
       b.className = 'flow-form-segment';
       b.textContent = opt.label;
       b.dataset.value = opt.value;
+      if (opt.disabled) b.disabled = true;
       b.addEventListener('click', () => {
-        if (value === opt.value) return;
+        if (b.disabled || value === opt.value) return;
         setValue(opt.value);
         if (typeof fieldOpts.onChange === 'function') fieldOpts.onChange(value);
       });
@@ -269,7 +270,11 @@ function mount(modal, opts = {}) {
     }
     if (!value && buttons.length) value = buttons[0].dataset.value;
     setValue(value);
-    return { row: r.row, label: r.label, control: r.control, el: wrap, buttons, getValue: () => value, setValue };
+    const setOptionDisabled = (optionValue, disabled) => {
+      const b = buttons.find(item => item.dataset.value === String(optionValue));
+      if (b) b.disabled = !!disabled;
+    };
+    return { row: r.row, label: r.label, control: r.control, el: wrap, buttons, getValue: () => value, setValue, setOptionDisabled };
   }
 
   function hint(parent, text) {

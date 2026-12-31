@@ -269,6 +269,10 @@
 .flow-form-segment:hover {
   color: var(--flow-form-text);
 }
+.flow-form-segment:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
 .flow-form-segment.is-active {
   background: var(--flow-form-bg);
   color: var(--flow-form-text);
@@ -353,6 +357,44 @@
 .flow-form-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+.flow-form-cleanup-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.flow-form-cleanup-row .flow-form-btn-ghost {
+  min-height: 26px;
+  padding: 2px 6px;
+  font-size: 12px;
+}
+.flow-form-reminder-preview {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 0;
+}
+.flow-form-reminder-preview:empty {
+  display: none;
+}
+.flow-form-date-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 7px;
+  background: var(--flow-form-soft);
+  color: var(--flow-form-muted);
+  font-size: 12px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.flow-form-date-chip-icon {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
 }
 .flow-form-error {
   min-height: 18px;

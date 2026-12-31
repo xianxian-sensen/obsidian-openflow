@@ -236,7 +236,24 @@ class Core{
   this.p.refreshViews();return out;
  }
  async complete(path){return this.patch(path,{Status:'Done','完成时间':M.localStamp()});}
- async schedule(path,start,end,advanceDays=0){if(start&&isNaN(new Date(start)))throw Error('开始日期无效');if(end&&isNaN(new Date(end)))throw Error('结束日期无效');if(start&&end&&new Date(start)>new Date(end))throw Error('结束不能早于开始');const f=await this.patch(path,{'计划开始':start||null,'计划结束':end||null});this.p.data.reminders[f.path]={basis:start?'计划开始':'计划结束',advanceDays:Number(advanceDays)};await this.p.saveData();}
+ async schedule(path,start,end,advanceDays=0,options={}){
+  if(start&&isNaN(new Date(start)))throw Error('开始日期无效');if(end&&isNaN(new Date(end)))throw Error('结束日期无效');
+  if(start&&end){
+   const sd=String(start).slice(0,10),ed=String(end).slice(0,10);
+   if(sd>ed)throw Error('结束不能早于开始');
+   const hasTime=v=>/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(String(v));
+   if(sd===ed&&hasTime(start)&&hasTime(end)&&new Date(start).getTime()>new Date(end).getTime())throw Error('结束不能早于开始');
+  }
+  const f=await this.patch(path,{'计划开始':start||null,'计划结束':end||null});
+  const opts=options||{};
+  if(opts.reminder===false){if(this.p.data.reminders)delete this.p.data.reminders[f.path];}
+  else{
+   const requested=opts.basis==='计划开始'||opts.basis==='计划结束'?opts.basis:(start?'计划开始':'计划结束');
+   const basis=requested==='计划开始'?(start?'计划开始':(end?'计划结束':'计划开始')):(end?'计划结束':(start?'计划开始':'计划结束'));
+   this.p.data.reminders[f.path]={basis,advanceDays:Number(advanceDays)};
+  }
+  await this.p.saveData();
+ }
 
  /* ---------------------------- 日记（原知识库格式） ---------------------------- */
  diaryPath(key = M.dayKey()) { return D.pathFor(key, this.p.settings); }

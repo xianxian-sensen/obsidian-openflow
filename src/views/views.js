@@ -14,6 +14,7 @@ const report = require('./report');
 const action = require('./action');
 const panel = require('./panel');
 const { searchSelect } = require('../ui/search');
+const modalForm = require('../ui/modal-form');
 
 function buildRecords(core) {
   if (core._viewRecords?.revision === core.index?.revision && core.index?.revision !== undefined) return core._viewRecords.value;
@@ -799,7 +800,7 @@ class FieldsModal extends Modal {
   onClose() { this.contentEl.empty(); }
 }
 
-/** 排期：写计划开始/结束 + 提醒提前天数。 */
+/** 排期：写计划开始/结束（日期 + 可选时间）和一次性提醒（依据 + 提前量）。 */
 class ScheduleModal extends Modal {
   constructor(plugin, path) {
     super(plugin.app);
@@ -808,38 +809,155 @@ class ScheduleModal extends Modal {
   }
   onOpen() {
     const p = this.p;
-    const { contentEl } = this;
-    contentEl.addClass('openflow-schedule-modal');
-    contentEl.createEl('h3', { text: '排期' });
     const rec = p.core.index.get(this.path);
     const fm = (rec && rec.fm) || {};
-    const toDate = (v) => (typeof v === 'string' ? (v.match(/^\d{4}-\d{2}-\d{2}/) || [''])[0] : '');
-    const row = (labelText, value) => {
-      const wrap = contentEl.createDiv({ cls: 'openflow-field-row' });
-      wrap.createEl('label', { text: labelText, cls: 'openflow-field-label' });
-      const input = wrap.createEl('input', { cls: 'openflow-field-input' });
-      input.type = 'date';
-      input.value = value;
-      return input;
+    const parseStamp = (v) => {
+      const m = String(v == null ? '' : v).match(/^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}))?/);
+      return { date: m ? m[1] : '', time: m && m[2] ? m[2] : '' };
     };
-    const start = row('计划开始', toDate(fm['计划开始']));
-    const end = row('计划结束', toDate(fm['计划结束']));
-    const remind = row('提前提醒（天）', String((p.data.reminders && p.data.reminders[this.path] && p.data.reminders[this.path].advanceDays) || 0));
-    remind.type = 'number';
-    const error = contentEl.createEl('div', { cls: 'openflow-field-error' });
-    const actions = contentEl.createDiv({ cls: 'openflow-field-actions' });
-    const ok = actions.createEl('button', { text: '保存', cls: 'mod-cta' });
-    ok.type = 'button';
-    const cancel = actions.createEl('button', { text: '取消' });
-    cancel.type = 'button';
-    cancel.onclick = () => this.close();
-    ok.onclick = async () => {
-      try {
-        await p.core.schedule(this.path, start.value || null, end.value || null, Number(remind.value) || 0);
-        p.notify('已排期');
-        this.close();
-      } catch (e) { error.setText(e.message || String(e)); }
+    const startInit = parseStamp(fm['计划开始']);
+    const endInit = parseStamp(fm['计划结束']);
+    const saved = p.data.reminders && p.data.reminders[this.path];
+    const savedDays = saved && Number.isFinite(Number(saved.advanceDays)) ? Number(saved.advanceDays) : 0;
+    const dayOptions = [[0, '当天'], [1, '提前 1 天'], [2, '提前 2 天'], [3, '提前 3 天'], [7, '提前 1 周']];
+    if (!dayOptions.some(d => d[0] === savedDays)) dayOptions.push([savedDays, savedDays === 0 ? '当天' : `提前 ${savedDays} 天`]);
+    const modeOptions = [['off', '不提醒'], ...dayOptions.map(([days, label]) => [String(days), label])];
+    const initialBasis = saved && (saved.basis === '计划开始' || saved.basis === '计划结束')
+      ? saved.basis
+      : (startInit.date ? '计划开始' : '计划结束');
+
+    const form = modalForm.mount(this, {
+      title: '排期',
+      subtitle: (rec && rec.name) || String(this.path || '').replace(/\.md$/, ''),
+      className: 'openflow-schedule-modal',
+    });
+
+    const planSection = form.section('计划时间');
+    let syncBasis, renderPreview, updateCleanup;
+    const onPlanChange = () => { if (syncBasis) syncBasis(); if (renderPreview) renderPreview(); if (updateCleanup) updateCleanup(); };
+    const startDT = form.dateTime(planSection, { label: '计划开始', date: startInit.date, time: startInit.time, onChange: onPlanChange });
+    const endDT = form.dateTime(planSection, { label: '计划结束', date: endInit.date, time: endInit.time, onChange: onPlanChange });
+
+    const remindSection = form.section('提醒');
+    const modeField = form.select(remindSection, {
+      label: '提醒方式',
+      options: modeOptions,
+      value: String(savedDays),
+      onChange: () => { if (renderPreview) renderPreview(); if (updateCleanup) updateCleanup(); },
+    });
+    const basisField = form.segmented(remindSection, {
+      label: '提醒依据',
+      options: [['计划开始', '计划开始'], ['计划结束', '计划结束']],
+      value: initialBasis,
+      onChange: () => { if (renderPreview) renderPreview(); },
+    });
+
+    const error = form.error();
+    const footer = form.footer();
+    const cleanupRow = document.createElement('div');
+    cleanupRow.className = 'flow-form-cleanup-row';
+    footer.left.appendChild(cleanupRow);
+    const preview = document.createElement('div');
+    preview.className = 'flow-form-reminder-preview';
+    footer.left.appendChild(preview);
+
+    const clearDatesBtn = modalForm.button('清空日期', {
+      variant: 'ghost',
+      small: true,
+      onClick: () => {
+        startDT.setValue({ date: '', time: '' });
+        endDT.setValue({ date: '', time: '' });
+        onPlanChange();
+      },
+    });
+    const cancelReminderBtn = modalForm.button('取消提醒', {
+      variant: 'ghost',
+      small: true,
+      onClick: () => {
+        modeField.select.value = 'off';
+        if (renderPreview) renderPreview();
+        if (updateCleanup) updateCleanup();
+      },
+    });
+    cleanupRow.appendChild(clearDatesBtn);
+    cleanupRow.appendChild(cancelReminderBtn);
+
+    const compose = (dt) => {
+      const value = dt.getValue();
+      if (!value.date) return null;
+      return value.time ? value.date + 'T' + value.time : value.date;
     };
+
+    syncBasis = () => {
+      const hasStart = !!startDT.date;
+      const hasEnd = !!endDT.date;
+      basisField.setOptionDisabled('计划开始', !hasStart);
+      basisField.setOptionDisabled('计划结束', !hasEnd);
+      const current = basisField.getValue();
+      if (current === '计划开始' && !hasStart && hasEnd) basisField.setValue('计划结束');
+      else if (current === '计划结束' && !hasEnd && hasStart) basisField.setValue('计划开始');
+    };
+
+    const addPreviewChip = (text, title) => {
+      const chip = document.createElement('span');
+      chip.className = 'flow-form-date-chip';
+      if (title) chip.title = title;
+      chip.innerHTML = '<svg class="flow-form-date-chip-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 11h18"></path></svg>';
+      const label = document.createElement('span');
+      label.textContent = text;
+      chip.appendChild(label);
+      preview.appendChild(chip);
+    };
+
+    renderPreview = () => {
+      preview.textContent = '';
+      const mode = modeField.select.value;
+      if (mode === 'off') return;
+      const basis = basisField.getValue();
+      const dt = basis === '计划开始' ? startDT : endDT;
+      if (!dt.date) return;
+      const parts = dt.date.split('-').map(Number);
+      if (parts.length !== 3 || parts.some(n => !Number.isFinite(n))) return;
+      const days = Number(mode) || 0;
+      const when = new Date(parts[0], parts[1] - 1, parts[2]);
+      when.setDate(when.getDate() - days);
+      const pad = n => String(n).padStart(2, '0');
+      const text = `${pad(when.getMonth() + 1)}-${pad(when.getDate())}`;
+      const full = `${when.getFullYear()}-${pad(when.getMonth() + 1)}-${pad(when.getDate())}` + (dt.time ? ' ' + dt.time : '');
+      addPreviewChip(text, full);
+    };
+
+    updateCleanup = () => {
+      const mode = modeField.select.value;
+      cancelReminderBtn.disabled = mode === 'off';
+      clearDatesBtn.disabled = !startDT.date && !startDT.time && !endDT.date && !endDT.time;
+    };
+
+    const cancelBtn = footer.addButton('取消', { variant: 'neutral', onClick: () => this.close() });
+    cancelBtn.classList.add('flow-form-cancel');
+    const saveBtn = footer.addButton('保存', {
+      variant: 'primary',
+      onClick: async () => {
+        const start = compose(startDT);
+        const end = compose(endDT);
+        const mode = modeField.select.value;
+        const hasDate = !!(start || end);
+        try {
+          await p.core.schedule(this.path, start, end, mode === 'off' ? 0 : Number(mode) || 0, {
+            reminder: mode !== 'off' && hasDate,
+            basis: basisField.getValue(),
+          });
+          p.notify('已排期');
+          this.close();
+        } catch (e) { error.setText(e.message || String(e)); }
+      },
+    });
+    saveBtn.classList.add('flow-form-save');
+
+    syncBasis();
+    renderPreview();
+    updateCleanup();
+    try { startDT.dateInput.focus(); } catch (_) { /* ignore */ }
   }
   onClose() { this.contentEl.empty(); }
 }
