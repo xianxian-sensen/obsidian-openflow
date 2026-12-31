@@ -366,6 +366,8 @@ class RiverLogPlugin {
     this._bootMs = 0;
     this._dayCache = new Map();
     this._refreshTimer = null;
+    this._saveTimer = null;
+    this._saveDirty = false;
     this._monthCache = new Map();
     this._pomoTimer = null;
     this._uiTimer = null;
@@ -429,6 +431,9 @@ class RiverLogPlugin {
 
   onunload() {
     this._unloaded = true;
+    // 退出前把还没落盘的设置写掉（合并写盘最多延迟 400ms）
+    if (this._saveTimer) { window.clearTimeout(this._saveTimer); this._saveTimer = null; }
+    if (this._saveDirty) { this._saveDirty = false; try { this.saveData(this.settings); } catch (e) { /* ignore */ } }
     if (this._capsule) this._capsule.remove();
     if (this._capsuleTimer) window.clearInterval(this._capsuleTimer);
     this._capsule = null; this._capsuleTimer = null;
@@ -447,8 +452,23 @@ class RiverLogPlugin {
   }
 
   async saveSettings() {
-    await this.saveData(this.settings);
+    // 内存已是最新。400ms 内的连续操作（开→停→再开）合并成一次全量写盘；
+    // 卸载、切后台、spool 确认前会走 flushSettings() 立即落盘。
+    this._saveDirty = true;
+    if (!this._saveTimer) {
+      this._saveTimer = window.setTimeout(() => {
+        this._saveTimer = null;
+        this.flushSettings().catch((e) => console.error('[time-river] save', e));
+      }, 400);
+    }
     this.updateCapsule();
+  }
+
+  async flushSettings() {
+    if (this._saveTimer) { window.clearTimeout(this._saveTimer); this._saveTimer = null; }
+    if (!this._saveDirty) return;
+    this._saveDirty = false;
+    await this.saveData(this.settings);
   }
 
   rememberCategory(value) {
@@ -587,7 +607,11 @@ class RiverLogPlugin {
         else if (op.op === 'resume') await this.resumePaused({ fromSpool: true, at: item.at });
         else { ok = false; break; }
       }
-      if (ok) { try { await adapter.remove(path); consumed++; } catch (e) { console.error('[time-river] spool ack failed', e); } }
+      if (ok) {
+        // 批次确认删除前先确保状态已落盘，避免“App 认为写入了、插件还没写”的窗口
+        await this.flushSettings();
+        try { await adapter.remove(path); consumed++; } catch (e) { console.error('[time-river] spool ack failed', e); }
+      }
     }
     return consumed;
   }
@@ -1410,6 +1434,8 @@ class RiverLogPlugin {
       start: Number(startMs) || Date.now(),
       end: Number(endMs) || Date.now()
     });
+    // 流水只留最近 2000 条，避免数据文件无限变大；更早的记录按天汇总在 pomoDays 里（上面已累加）。
+    if (log.length > 2000) log.splice(0, log.length - 2000);
     return cur.n;
   }
 
