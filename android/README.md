@@ -1,19 +1,28 @@
 # TimeRiver · OpenFlow 伴生河流 App
 
-这是按《OpenFlow-河流-App协作规范》搭出的 Android companion app 最小可用版本，包名为 `com.sensen.openflow.timeriver`，`minSdk 26`、`targetSdk 34`。
+按《OpenFlow-河流-App协作规范》搭建的 Android companion app，包名 `com.sensen.openflow.timeriver`，`minSdk 26`、`targetSdk 34`。
+界面遵循 OpenFlow 插件的 `--flow-*` 设计令牌（mint 主题、浅色 / 深色两套资源），详见 [UI-GUIDE.md](UI-GUIDE.md)。
 
 ## 当前能力
 
-- 首页显示并刷新 **系统通知** 与 **悬浮窗** 权限状态。
-- Android 13+ 通过系统运行时授权申请通知权限；拒绝或已询问后可跳到应用通知设置。
-- 悬浮窗按钮跳到 `ACTION_MANAGE_OVERLAY_PERMISSION`，授权后可预览顶部 TimeRiver 胶囊。
-- 发送一条测试通知，验证通知渠道与系统权限。
-- 预览胶囊使用 `TYPE_APPLICATION_OVERLAY`，点击关闭或 8 秒后自动关闭。
-- `SettingsActivity` 明确说明 vault/spool 的安全边界；当前版本不读取或写入 Obsidian 文件。
+**界面（三页签 + 底部导航）**
+
+- **河流**：当前段卡片（名称、状态标签、32sp 等宽计时、开始 / 暂停时间、今日已流、今日河流时间线、暂停↔继续 / 停止）；连接状态 2×2 格；悬浮胶囊卡片（显示开关 + 胶囊样式预览 + 拖动提示）。
+- **记录**：本机 spool 写入回执列表（暂停 / 继续 / 停止、当时已流、批次文件名），支持清空本机记录。
+- **设置**：知识库（只读）与 Spool（读写）SAF 授权、通知 / 悬浮窗权限、测试通知、明暗主题（跟随系统 / 浅色 / 深色）、mint 主题色说明、版本与安全边界。
+- 顶栏右侧按钮一键切换明暗；深色令牌对齐插件 `.obsidian-sim.theme-dark`。
+
+**伴生能力**
+
+- `TimerService`：常驻通知镜像 `data.json` 的当前段，展开后可直接暂停 / 继续 / 停止。
+- `BallService`：有进行中的河流、已授权悬浮窗且开关打开时，在其它应用上层显示胶囊；按住可拖动（松手吸附左右边缘并记住位置），点击展开操作，8 秒自动收起，空闲自停。首页开关关闭后立即停服务并记住偏好。
+- 通知栏与胶囊动作都经 `ActionReceiver` / `BallService` 校验当前快照后，只向 `spool/` 写一个批次；`MainActivity` 的按钮走同一条 `RiverStore.enqueue()` 路径。
+- App 只读取 `data.json` 的 `river.running` 快照；不修改河流 Markdown、任务文件或 `data.json`（`SettingsActivity` 现在作为跳转到「设置」页签的兼容入口）。
 
 ## 构建
 
-需要 Android SDK `android.jar`、aapt2 和 d8；脚本默认使用本环境的 `/opt/android` 工具，也可用环境变量覆盖：
+需要 Android SDK `android.jar`、`aapt2`、`d8`、`zipalign`、`apksigner` 与 `javac`（无 Gradle / 无 AndroidX）。
+脚本默认读取 `$ANDROID_HOME`（或 `/opt/android-sdk`）下的 `platforms/android-34` 与 `build-tools/34.0.0`，也可用环境变量覆盖：
 
 ```sh
 ANDROID_JAR=/path/to/android.jar \
@@ -22,14 +31,15 @@ D8_JAR=/path/to/d8.jar \
 ./build.sh
 ```
 
-脚本会先用 `javac` 校验源码，再生成 `build/base.apk`。测试包签名后输出到：
+输出：`build/TimeRiver-debug.apk`（首次构建会在 `android/` 生成本地调试签名 `debug.keystore`，已加入 `.gitignore`）。
 
-```text
-/sdcard/Download/DSH-Go/TimeRiver-debug.apk
-```
+## 界面验证
+
+使用 Robolectric（native graphics，390×844dp @2x）离线渲染了浅色 / 深色、空闲 / 进行中 / 已暂停、记录页、设置页、展开胶囊与通知布局，并验证胶囊拖动手势与悬浮胶囊开关；截图在 [`docs/screenshots/`](docs/screenshots/)。
+尚未在 Android 真机上做视觉、触控、SAF 授权与悬浮窗验收。
 
 ## 后续接入顺序
 
-1. 先接入规范要求的两次 SAF 授权（vault 只读 + `spool/` 读写）。
-2. 再补 `TimerService` 的常驻通知和 `SpoolWriter`，通知/胶囊按钮只写 spool op。
-3. 最后接入 `BallService`、状态快照与后台提醒调度。
+1. 真机验收 SAF 授权（vault 只读 + `spool/` 读写）与 `RiverStore` 的读写路径。
+2. 真机验收通知动作、胶囊悬浮窗与电池策略（厂商后台限制）。
+3. 后台提醒调度（打卡 / 倒数纪念）与 `BootReceiver` 恢复逻辑。
