@@ -5,10 +5,14 @@ import android.content.res.ColorStateList;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.InputType;
 import android.text.TextUtils;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -17,7 +21,10 @@ import android.widget.TextView;
 import com.sensen.openflow.timeriver.R;
 import com.sensen.openflow.timeriver.core.RiverState;
 
-/** 首页「河流」：当前段、今日河流、连接状态与悬浮胶囊预览。 */
+import java.util.ArrayList;
+import java.util.List;
+
+/** 首页「河流」：当前段、今日河流、独立开始、连接状态与悬浮胶囊预览。 */
 public final class HomeScreen {
 
     private final Context c;
@@ -41,6 +48,15 @@ public final class HomeScreen {
     private final ToggleView capsuleSwitch;
     private final CapsuleView capsulePreview;
     private final TextView capsuleHint;
+
+    private final LinearLayout startCard;
+    private final EditText startInput;
+    private final HorizontalScrollView startChipScroll;
+    private final LinearLayout startChips;
+    private final TextView startButton;
+    private final List<String> startCats = new ArrayList<>();
+    private String chosenCategory = "";
+    private String catsKey = "";
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private boolean demoPaused = false;
@@ -111,6 +127,58 @@ public final class HomeScreen {
         secLp.setMarginStart(FlowUi.dp(c, 10));
         btnSecondary.setLayoutParams(secLp);
         heroActions.addView(btnSecondary);
+
+        // ===== 独立开始 =====
+        startCard = FlowUi.card(c);
+        startCard.setPadding(FlowUi.dp(c, 14), FlowUi.dp(c, 12), FlowUi.dp(c, 14), FlowUi.dp(c, 14));
+        LinearLayout.LayoutParams startLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        startLp.topMargin = FlowUi.dp(c, 10);
+        root.addView(startCard, startLp);
+
+        startCard.addView(FlowUi.baseTextCompat(c, c.getString(R.string.home_start_title), R.dimen.flow_font_body, R.color.flow_text, true));
+        TextView startDesc = FlowUi.baseTextCompat(c, c.getString(R.string.home_start_desc), R.dimen.flow_font_micro, R.color.flow_muted, false);
+        startDesc.setLineSpacing(0f, 1.4f);
+        LinearLayout.LayoutParams startDescLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        startDescLp.topMargin = FlowUi.dp(c, 3);
+        startCard.addView(startDesc, startDescLp);
+
+        startInput = new EditText(c);
+        startInput.setBackgroundResource(R.drawable.bg_input);
+        startInput.setHint(c.getString(R.string.home_start_hint));
+        startInput.setHintTextColor(c.getColor(R.color.flow_faint));
+        startInput.setTextColor(c.getColor(R.color.flow_text));
+        startInput.setTextSize(TypedValue.COMPLEX_UNIT_PX, c.getResources().getDimension(R.dimen.flow_font_body));
+        startInput.setSingleLine(true);
+        startInput.setInputType(InputType.TYPE_CLASS_TEXT);
+        startInput.setPadding(FlowUi.dp(c, 10), 0, FlowUi.dp(c, 10), 0);
+        LinearLayout.LayoutParams inputLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, FlowUi.dim(c, R.dimen.flow_btn_h));
+        inputLp.topMargin = FlowUi.dp(c, 10);
+        startCard.addView(startInput, inputLp);
+
+        startChipScroll = new HorizontalScrollView(c);
+        startChipScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout.LayoutParams chipsLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        chipsLp.topMargin = FlowUi.dp(c, 8);
+        startCard.addView(startChipScroll, chipsLp);
+        startChips = FlowUi.row(c);
+        startChipScroll.addView(startChips, new HorizontalScrollView.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        startButton = FlowUi.button(c, c.getString(R.string.home_start_button), true);
+        startButton.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, FlowUi.dim(c, R.dimen.flow_btn_h)));
+        startButton.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                String name = startInput.getText().toString().trim();
+                if (TextUtils.isEmpty(name)) {
+                    host.toast(c.getString(R.string.home_start_empty));
+                    return;
+                }
+                host.startRiver(name, chosenCategory);
+                startInput.setText("");
+            }
+        });
+        LinearLayout.LayoutParams startBtnLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, FlowUi.dim(c, R.dimen.flow_btn_h));
+        startBtnLp.topMargin = FlowUi.dp(c, 10);
+        startCard.addView(startButton, startBtnLp);
 
         // ===== 在 Obsidian 中打开 =====
         TextView openObsidian = FlowUi.baseTextCompat(c, c.getString(R.string.home_open_obsidian), R.dimen.flow_font_small, R.color.flow_accent, true);
@@ -309,6 +377,12 @@ public final class HomeScreen {
             heroMeta.setTextColor(c.getColor(R.color.flow_muted));
             riverView.bind(RiverState.IDLE, now);
 
+            startCard.setVisibility(loading ? View.GONE : View.VISIBLE);
+            boolean started = host.hasVault() && host.hasSpool();
+            startButton.setEnabled(started);
+            startButton.setAlpha(started ? 1f : 0.5f);
+            bindStartCategories(s, started);
+
             boolean needVault = !host.hasVault();
             boolean needSpool = host.hasVault() && !host.hasSpool();
             if (loading || (!needVault && !needSpool)) {
@@ -323,9 +397,11 @@ public final class HomeScreen {
                 });
             }
         } else {
+            startCard.setVisibility(View.GONE);
             heroActions.setVisibility(View.VISIBLE);
+            boolean pending = host.pendingStart();
             heroName.setText(TextUtils.isEmpty(s.name) ? "未命名河流" : s.name);
-            FlowUi.bindTag(heroTag, c.getString(paused ? R.string.state_paused : R.string.state_running), !paused);
+            FlowUi.bindTag(heroTag, c.getString(pending ? R.string.home_pending_tag : (paused ? R.string.state_paused : R.string.state_running)), !paused && !pending);
             heroTimer.setText(FlowUi.formatClock(s.elapsed(now)));
             heroTimer.setTextColor(c.getColor(paused ? R.color.flow_muted : R.color.flow_text));
 
@@ -333,6 +409,7 @@ public final class HomeScreen {
             String meta = c.getString(R.string.home_started_at, FlowUi.clockOfDay(s.start));
             if (paused) meta += " · " + c.getString(R.string.home_paused_at, FlowUi.clockOfDay(s.pausedAt));
             meta += " · " + c.getString(R.string.home_flowed_today, FlowUi.formatClock(today));
+            if (pending) meta += " · " + c.getString(R.string.home_pending_meta);
             heroMeta.setText(meta);
             heroMeta.setTextColor(c.getColor(R.color.flow_muted));
             riverView.bind(s, now);
@@ -372,6 +449,41 @@ public final class HomeScreen {
         if (!ballOn) capsuleHint.setText(c.getString(R.string.home_capsule_off));
         else if (!overlay) capsuleHint.setText(c.getString(R.string.home_capsule_need_overlay));
         else capsuleHint.setText(c.getString(R.string.home_capsule_preview_hint));
+    }
+
+    /** 分类来自 data.json 的 data.river.categories；变化时才重建 chips，避免每 2 秒刷新闪烁。 */
+    private void bindStartCategories(RiverState s, boolean ready) {
+        List<String> cats = s.categories == null ? new ArrayList<String>() : s.categories;
+        String key = TextUtils.join("\u0001", cats) + "|" + s.selectedCategory;
+        if (!key.equals(catsKey)) {
+            catsKey = key;
+            startCats.clear();
+            startCats.addAll(cats);
+            if (chosenCategory == null || (!chosenCategory.isEmpty() && !startCats.contains(chosenCategory))) chosenCategory = "";
+            if (chosenCategory.isEmpty() && startCats.contains(s.selectedCategory)) chosenCategory = s.selectedCategory;
+            rebuildChips(s.selectedCategory);
+        }
+        boolean showChips = ready && !startCats.isEmpty();
+        startChipScroll.setVisibility(showChips ? View.VISIBLE : View.GONE);
+        startButton.setEnabled(ready);
+    }
+
+    private void rebuildChips(String selected) {
+        startChips.removeAllViews();
+        for (final String cat : startCats) {
+            TextView chip = FlowUi.chip(c, cat, false);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, FlowUi.dim(c, R.dimen.flow_chip_h));
+            if (startChips.getChildCount() > 0) lp.setMarginStart(FlowUi.dp(c, 6));
+            chip.setLayoutParams(lp);
+            chip.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    chosenCategory = cat;
+                    rebuildChips(cat);
+                }
+            });
+            FlowUi.bindChip(chip, cat.equals(chosenCategory));
+            startChips.addView(chip);
+        }
     }
 
     private long todayElapsed(RiverState s, long now) {

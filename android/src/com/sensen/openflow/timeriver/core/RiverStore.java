@@ -165,7 +165,9 @@ public final class RiverStore {
         }
         JSONObject data = ((JSONObject) root).optJSONObject("data");
         JSONObject river = data == null ? null : data.optJSONObject("river");
-        return RiverState.fromRunning(river == null ? null : river.optJSONObject("running"), vaultId);
+        JSONArray categories = river == null ? null : river.optJSONArray("categories");
+        String selected = river == null ? "" : river.optString("selectedCategory", "");
+        return RiverState.fromRunning(river == null ? null : river.optJSONObject("running"), vaultId, categories, selected);
     }
 
     /** Enqueue one explicit operation; the caller supplies its confirmed snapshot, not a reread. */
@@ -191,28 +193,54 @@ public final class RiverStore {
 
             Instant created = Instant.now();
             String rid = UUID.randomUUID().toString();
-            String base = BATCH_TIME.format(created) + "-" + rid.replace("-", "");
-            String partName = base + ".part";
-            String fileName = base + ".json";
             JSONObject operation = new JSONObject().put("op", op).put("at", at).put("rid", rid)
                     .put("expectedStart", expected.start)
                     .put("expectedPausedAt", expected.pausedAt == 0 ? JSONObject.NULL : Long.valueOf(expected.pausedAt));
-            byte[] content = new JSONObject().put("v", 1).put("created", created.toString())
-                    .put("ops", new JSONArray().put(operation)).put("records", new JSONArray())
-                    .toString().getBytes(StandardCharsets.UTF_8);
-
-            // application/octet-stream prevents the system provider adding a .json suffix to .part.
-            Uri part = DocumentsContract.createDocument(resolver, parent, "application/octet-stream", partName);
-            requireReturnedDocument(spool, part, spoolId + "/" + partName);
-            try (OutputStream out = resolver.openOutputStream(part, "wt")) {
-                if (out == null) throw new IOException("无法打开 spool 临时批次。");
-                out.write(content);
-            }
-            // A failed write leaves an ignored .part file; never fall back to writing a .json directly.
-            Uri published = DocumentsContract.renameDocument(resolver, part, fileName);
-            requireReturnedDocument(spool, published, spoolId + "/" + fileName);
-            return fileName;
+            return publishBatch(spool, parent, spoolId, created, rid, operation);
         }
+    }
+
+    /** App 独立开始一段河流：只写 spool start 操作，插件在空闲时消费并落盘。 */
+    public String enqueueStart(String name, String category, long at) throws Exception {
+        String text = name == null ? "" : name.trim();
+        if (text.isEmpty()) throw new IllegalArgumentException("请填写在做什么。");
+        if (text.length() > 80) throw new IllegalArgumentException("名称最多 80 个字。");
+        String cat = category == null ? "" : category.trim();
+        if (cat.length() > 30) throw new IllegalArgumentException("分类最多 30 个字。");
+        if (RiverState.timestamp(at) == 0) throw new IllegalArgumentException("缺少有效的开始时间。");
+        synchronized (LOCK) {
+            Uri vault = requireVault();
+            Uri spool = requireSpool(vault);
+            String spoolId = DocumentsContract.getTreeDocumentId(spool);
+            Uri parent = requireDocument(spool, spoolId, "spool", true, Document.FLAG_DIR_SUPPORTS_CREATE);
+            Instant created = Instant.now();
+            String rid = UUID.randomUUID().toString();
+            JSONObject operation = new JSONObject().put("op", "start").put("at", at).put("rid", rid)
+                    .put("name", text).put("category", cat);
+            return publishBatch(spool, parent, spoolId, created, rid, operation);
+        }
+    }
+
+    private String publishBatch(Uri spool, Uri parent, String spoolId, Instant created, String rid,
+                                JSONObject operation) throws Exception {
+        String base = BATCH_TIME.format(created) + "-" + rid.replace("-", "");
+        String partName = base + ".part";
+        String fileName = base + ".json";
+        byte[] content = new JSONObject().put("v", 1).put("created", created.toString())
+                .put("ops", new JSONArray().put(operation)).put("records", new JSONArray())
+                .toString().getBytes(StandardCharsets.UTF_8);
+
+        // application/octet-stream prevents the system provider adding a .json suffix to .part.
+        Uri part = DocumentsContract.createDocument(resolver, parent, "application/octet-stream", partName);
+        requireReturnedDocument(spool, part, spoolId + "/" + partName);
+        try (OutputStream out = resolver.openOutputStream(part, "wt")) {
+            if (out == null) throw new IOException("无法打开 spool 临时批次。");
+            out.write(content);
+        }
+        // A failed write leaves an ignored .part file; never fall back to writing a .json directly.
+        Uri published = DocumentsContract.renameDocument(resolver, part, fileName);
+        requireReturnedDocument(spool, published, spoolId + "/" + fileName);
+        return fileName;
     }
 
     /** True only if the batch still exists; false is a deletion receipt, not a success proof. */

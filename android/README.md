@@ -19,6 +19,14 @@
 - 通知栏与胶囊动作都经 `ActionReceiver` / `BallService` 校验当前快照后，只向 `spool/` 写一个批次；`MainActivity` 的按钮走同一条 `RiverStore.enqueue()` 路径。
 - App 只读取 `data.json` 的 `river.running` 快照；不修改河流 Markdown、任务文件或 `data.json`（`SettingsActivity` 现在作为跳转到「设置」页签的兼容入口）。
 
+## 独立开始
+
+- 空闲且完成知识库 / Spool 授权后，首页显示「独立开始」卡片：填名称、选分类（分类来自 `data.river.categories`），点「开始这段河流」。
+- App 只写一个 `spool` 批次：`{ op: "start", at, rid, name, category }`，不改 `data.json`。
+- 插件 1.7.7 在空闲时消费该批次并创建 `data.river.running`；若已有计时或名称无效则拒绝并保留批次。
+- 提交后 App 先显示「待同步」的乐观计时，待 `data.json` 出现进行中的河流后自动切换为真实状态；15 分钟未同步会自动放弃本地假状态。
+- 待同步期间的暂停 / 继续 / 停止仍走原 spool 批次，插件按 `at` 排序后依次应用。
+
 ## Obsidian 联动
 
 - 首页「在 Obsidian 中打开」与设置页「Obsidian 联动」通过自定义协议唤起插件视图：

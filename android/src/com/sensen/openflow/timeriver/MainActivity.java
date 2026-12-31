@@ -7,6 +7,7 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
@@ -42,6 +43,10 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
     private static final String CHANNEL_ALERT = "alert";
     private static final String UI_PREFS = "flow_ui";
     private static final String KEY_BALL_ENABLED = "ball_enabled";
+    private static final String KEY_PENDING_START = "pending_start";
+    private static final String KEY_PENDING_NAME = "pending_name";
+    private static final String KEY_PENDING_CAT = "pending_category";
+    private static final long PENDING_TTL = 15L * 60 * 1000;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
 
@@ -53,6 +58,7 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
     private boolean refreshing = false;
     private boolean resumed = false;
     private boolean opPending = false;
+    private boolean startPendingOp = false;
     private boolean ballRequested = false;
     private boolean historyDirty = true;
     private int tab = 0;
@@ -227,8 +233,10 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
                         loading = false;
                         vaultOk = v;
                         spoolOk = s;
-                        if (got != null) state = got;
-                        else if (!v) state = RiverState.IDLE;
+                        if (got != null) {
+                            state = got;
+                            if (got.start > 0) clearPending();
+                        } else if (!v) state = RiverState.IDLE;
                         applyState();
                     }
                 });
@@ -247,7 +255,7 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
     }
 
     private void syncBall() {
-        boolean shouldShow = state.start > 0 && ballEnabled() && canDrawOverlays();
+        boolean shouldShow = state().start > 0 && ballEnabled() && canDrawOverlays();
         if (shouldShow) {
             if (!ballRequested) {
                 try {
@@ -266,7 +274,75 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
     }
 
     // ---------- ScreenHost ----------
-    @Override public RiverState state() { return state; }
+    @Override public RiverState state() {
+        if (state.start > 0) return state;
+        SharedPreferences prefs = getSharedPreferences(UI_PREFS, MODE_PRIVATE);
+        long pending = prefs.getLong(KEY_PENDING_START, 0);
+        if (pending <= 0) return state;
+        if (System.currentTimeMillis() - pending > PENDING_TTL) {
+            clearPending();
+            return state;
+        }
+        return RiverState.pendingStart(prefs.getString(KEY_PENDING_NAME, ""), pending,
+                getColor(R.color.flow_accent), state);
+    }
+
+    @Override public boolean pendingStart() {
+        return state.start == 0 && getSharedPreferences(UI_PREFS, MODE_PRIVATE).getLong(KEY_PENDING_START, 0) > 0;
+    }
+
+    private void clearPending() {
+        SharedPreferences prefs = getSharedPreferences(UI_PREFS, MODE_PRIVATE);
+        if (!prefs.contains(KEY_PENDING_START)) return;
+        prefs.edit().remove(KEY_PENDING_START).remove(KEY_PENDING_NAME).remove(KEY_PENDING_CAT).apply();
+    }
+
+    @Override public void startRiver(final String name, final String category) {
+        final String text = name == null ? "" : name.trim();
+        if (text.isEmpty()) {
+            toast(getString(R.string.home_start_empty));
+            return;
+        }
+        if (state.start > 0 || pendingStart() || startPendingOp) return;
+        if (!spoolOk) {
+            toast(getString(R.string.toast_spool_missing));
+            selectTab(2);
+            return;
+        }
+        startPendingOp = true;
+        final RiverState base = state;
+        final long now = System.currentTimeMillis();
+        new Thread(new Runnable() {
+            @Override public void run() {
+                try {
+                    final String file = store.enqueueStart(text, category, now);
+                    RiverState optimistic = RiverState.pendingStart(text, now, getColor(R.color.flow_accent), base);
+                    OpLog.add(MainActivity.this, file, "start", optimistic, now);
+                    getSharedPreferences(UI_PREFS, MODE_PRIVATE).edit()
+                            .putLong(KEY_PENDING_START, now)
+                            .putString(KEY_PENDING_NAME, text)
+                            .putString(KEY_PENDING_CAT, category == null ? "" : category)
+                            .apply();
+                    runOnUiThread(new Runnable() {
+                        @Override public void run() {
+                            startPendingOp = false;
+                            historyDirty = true;
+                            toast(getString(R.string.toast_start_queued));
+                            refresh();
+                        }
+                    });
+                } catch (final Exception e) {
+                    runOnUiThread(new Runnable() {
+                        @Override public void run() {
+                            startPendingOp = false;
+                            toast(e.getMessage());
+                            refresh();
+                        }
+                    });
+                }
+            }
+        }, "timeriver-start").start();
+    }
 
     @Override public boolean loading() { return loading; }
 
@@ -310,7 +386,8 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
     }
 
     @Override public void enqueueOp(String op) {
-        if (state.start == 0) {
+        RiverState current = state();
+        if (current.start == 0) {
             toast(getString(R.string.toast_no_state));
             return;
         }
@@ -321,7 +398,7 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
             return;
         }
         opPending = true;
-        final RiverState snapshot = state;
+        final RiverState snapshot = current;
         final String action = op;
         new Thread(new Runnable() {
             @Override public void run() {
@@ -333,6 +410,7 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
                         @Override public void run() {
                             opPending = false;
                             historyDirty = true;
+                            if ("stop".equals(action)) clearPending();
                             toast(getString(R.string.toast_op_queued, FlowUi.batchShort(file)));
                             refresh();
                         }

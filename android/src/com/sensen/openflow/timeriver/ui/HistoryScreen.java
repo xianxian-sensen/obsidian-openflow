@@ -194,12 +194,14 @@ public final class HistoryScreen {
     }
 
     private int opIcon(String op) {
+        if ("start".equals(op)) return R.drawable.ic_play;
         if ("resume".equals(op)) return R.drawable.ic_play;
         if ("stop".equals(op)) return R.drawable.ic_stop;
         return R.drawable.ic_pause;
     }
 
     private String opLabel(String op) {
+        if ("start".equals(op)) return c.getString(R.string.op_start);
         if ("resume".equals(op)) return c.getString(R.string.op_resume);
         if ("stop".equals(op)) return c.getString(R.string.op_stop);
         return c.getString(R.string.op_pause);

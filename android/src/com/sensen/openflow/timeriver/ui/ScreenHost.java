@@ -28,6 +28,12 @@ public interface ScreenHost {
 
     void enqueueOp(String op);
 
+    /** App 独立开始一段河流：写 spool start 批次，空闲时由插件消费。 */
+    void startRiver(String name, String category);
+
+    /** 是否已有本地提交、等待 Obsidian 同步的 start 请求。 */
+    boolean pendingStart();
+
     void pickFolder(boolean spool);
 
     void requestNotice();

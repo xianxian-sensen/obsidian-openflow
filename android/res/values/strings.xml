@@ -62,12 +62,22 @@
     <string name="home_capsule_off">悬浮胶囊已关闭，仅预览样式</string>
     <string name="home_capsule_need_overlay">需要悬浮窗权限，打开开关去授权</string>
 
+    <string name="home_start_title">独立开始</string>
+    <string name="home_start_desc">不打开 Obsidian，直接开始一段河流；写入 spool 后由插件同步。</string>
+    <string name="home_start_hint">在做什么？</string>
+    <string name="home_start_button">开始这段河流</string>
+    <string name="home_start_empty">请先填写在做什么</string>
+    <string name="home_pending_tag">待同步</string>
+    <string name="home_pending_meta">等待 Obsidian 接收开始请求</string>
+    <string name="toast_start_queued">已开始，等待 Obsidian 同步</string>
+
     <string name="home_footer">只读 data.json · 操作只写入 spool 批次</string>
 
     <!-- 操作回执 -->
     <string name="op_pause">暂停</string>
     <string name="op_resume">继续</string>
     <string name="op_stop">停止</string>
+    <string name="op_start">开始</string>
     <string name="history_empty_title">还没有操作记录</string>
     <string name="history_empty_body">在首页暂停、继续或停止河流后，写入 spool 的批次会记录在这里。</string>
     <string name="history_section">最近写入</string>
@@ -162,5 +172,5 @@
     <string name="notification_state_paused">已暂停</string>
     <string name="capsule_paused_tag">已暂停</string>
 
-    <string name="ui_version">1.2.2</string>
+    <string name="ui_version">1.2.3</string>
 </resources>

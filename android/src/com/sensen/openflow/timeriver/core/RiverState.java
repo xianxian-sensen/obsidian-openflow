@@ -13,30 +13,56 @@ public final class RiverState {
     private static final long[] NO_PAUSES = new long[0];
     private static final long MAX_SAFE_INTEGER = 9007199254740991L;
 
-    public static final RiverState IDLE = new RiverState("", 0, 0, NEUTRAL, NO_PAUSES, null);
+    public static final RiverState IDLE = new RiverState("", 0, 0, NEUTRAL, NO_PAUSES, null,
+            new ArrayList<String>(), "");
 
     public final String name;
     public final long start;
     public final long pausedAt;
     public final int color;
+    /** data.river.categories：插件当前的分类列表，用于独立开始时选择分类。 */
+    public final List<String> categories;
+    /** data.river.selectedCategory：插件上次选中的分类。 */
+    public final String selectedCategory;
 
     // Pairs [from, to] in epoch milliseconds, retained to support elapsed at any time.
     private final long[] pauses;
     final String vaultId;
 
-    private RiverState(String name, long start, long pausedAt, int color, long[] pauses, String vaultId) {
+    private RiverState(String name, long start, long pausedAt, int color, long[] pauses, String vaultId,
+                       List<String> categories, String selectedCategory) {
         this.name = name;
         this.start = start;
         this.pausedAt = pausedAt;
         this.color = color;
         this.pauses = pauses;
         this.vaultId = vaultId;
+        this.categories = categories == null ? new ArrayList<String>() : categories;
+        this.selectedCategory = selectedCategory == null ? "" : selectedCategory;
     }
 
-    static RiverState fromRunning(JSONObject running, String vaultId) {
-        if (running == null) return IDLE;
+    /** 本地乐观状态：App 已把 start 写入 spool，等待插件同步到 data.json。 */
+    public static RiverState pendingStart(String name, long start, int color, RiverState previous) {
+        return new RiverState(name == null ? "" : name, start, 0, color, NO_PAUSES,
+                previous == null ? null : previous.vaultId,
+                previous == null ? new ArrayList<String>() : previous.categories,
+                previous == null ? "" : previous.selectedCategory);
+    }
+
+    static RiverState fromRunning(JSONObject running, String vaultId, JSONArray categoryArray, String selectedCategory) {
+        List<String> categories = new ArrayList<>();
+        if (categoryArray != null) {
+            for (int i = 0; i < categoryArray.length(); i++) {
+                Object raw = categoryArray.opt(i);
+                if (!(raw instanceof String)) continue;
+                String value = ((String) raw).trim();
+                if (!value.isEmpty() && !categories.contains(value)) categories.add(value);
+            }
+        }
+        String selected = selectedCategory == null ? "" : selectedCategory.trim();
+        if (running == null) return new RiverState("", 0, 0, NEUTRAL, NO_PAUSES, vaultId, categories, selected);
         long start = timestamp(running.opt("start"));
-        if (start == 0) return IDLE;
+        if (start == 0) return new RiverState("", 0, 0, NEUTRAL, NO_PAUSES, vaultId, categories, selected);
         Object rawName = running.opt("name");
         String name = rawName instanceof String ? (String) rawName : "";
         long pausedAt = timestamp(running.opt("pausedAt"));
@@ -55,7 +81,7 @@ public final class RiverState {
             }
         }
         return new RiverState(name, start, pausedAt, parseColor(running.opt("color")),
-                used == pauses.length ? pauses : Arrays.copyOf(pauses, used), vaultId);
+                used == pauses.length ? pauses : Arrays.copyOf(pauses, used), vaultId, categories, selected);
     }
 
     static long timestamp(Object value) {

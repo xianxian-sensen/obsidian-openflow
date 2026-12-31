@@ -95,6 +95,12 @@
 - 通知栏与胶囊里的动作走 `ActionReceiver` / `BallService`，同样是先 `read()` 校验再 `enqueue()`。
 - 授权失败、文件缺失、spool 未授权等错误文案直接来自 `RiverStore` 的中文异常信息。
 
+### 独立开始卡片
+
+- 空闲且知识库 / Spool 已授权时展示，位于当前段卡片下方。
+- 结构：标题 + 说明、名称输入框（`bg_input`，圆角 `flow_radius_md`、`flow_fill` 底 + `flow_hairline` 边）、分类 chips（`FlowUi.chip`，来自 `data.river.categories`）、主按钮「开始这段河流」。
+- 提交后进入「待同步」状态：当前段卡片标签变为 `待同步`，说明行追加「等待 Obsidian 接收开始请求」，按钮区照常显示暂停 / 停止。
+
 ### 联动入口
 
 - 首页当前段卡片下方：居中文字链「在 Obsidian 中打开」，点击 `action=panel`。
