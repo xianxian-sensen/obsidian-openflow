@@ -82,6 +82,27 @@ public final class SettingsScreen {
         addCardRow(systemCard, testRow.view, false);
         root.addView(systemCard);
 
+        // ===== Obsidian 联动 =====
+        addSection(root, c.getString(R.string.settings_section_obsidian), 18);
+        LinearLayout obsidianCard = rowCard();
+        addCardRow(obsidianCard, new LinkRow(R.drawable.ic_open_external,
+                c.getString(R.string.obsidian_open_panel), c.getString(R.string.obsidian_open_panel_desc),
+                new Runnable() { @Override public void run() { host.openInObsidian("panel"); } }).view, true);
+        addCardRow(obsidianCard, new LinkRow(R.drawable.ic_river,
+                c.getString(R.string.obsidian_open_river), c.getString(R.string.obsidian_open_river_desc),
+                new Runnable() { @Override public void run() { host.openInObsidian("river"); } }).view, false);
+        addCardRow(obsidianCard, new LinkRow(R.drawable.ic_today,
+                c.getString(R.string.obsidian_open_action), c.getString(R.string.obsidian_open_action_desc),
+                new Runnable() { @Override public void run() { host.openInObsidian("action"); } }).view, false);
+        addCardRow(obsidianCard, new LinkRow(R.drawable.ic_report,
+                c.getString(R.string.obsidian_open_report), c.getString(R.string.obsidian_open_report_desc),
+                new Runnable() { @Override public void run() { host.openInObsidian("report"); } }).view, false);
+        addCardRow(obsidianCard, new LinkRow(R.drawable.ic_file,
+                c.getString(R.string.obsidian_open_today), c.getString(R.string.obsidian_open_today_desc),
+                new Runnable() { @Override public void run() { host.openInObsidian("today"); } }).view, false);
+        root.addView(obsidianCard);
+        root.addView(note(c.getString(R.string.settings_obsidian_note)), noteLp());
+
         // ===== 外观 =====
         addSection(root, c.getString(R.string.settings_section_appearance), 18);
         LinearLayout lookCard = FlowUi.card(c);
@@ -288,6 +309,45 @@ public final class SettingsScreen {
         String mode = host.themeMode();
         for (Map.Entry<String, TextView> entry : themeChips.entrySet()) {
             FlowUi.bindChip(entry.getValue(), entry.getKey().equals(mode));
+        }
+    }
+
+    /** 联动入口：图标 + 标题/说明 + 右侧外链箭头，整行可点。 */
+    private final class LinkRow {
+        final LinearLayout view;
+
+        LinkRow(int iconRes, String titleText, String descText, final Runnable action) {
+            view = FlowUi.row(c);
+            view.setPadding(FlowUi.dp(c, 8), FlowUi.dp(c, 10), FlowUi.dp(c, 8), FlowUi.dp(c, 10));
+            FlowUi.selectable(view);
+            view.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { action.run(); }
+            });
+
+            ImageView icon = FlowUi.icon(c, iconRes, R.dimen.flow_icon_sm, R.color.flow_accent);
+            icon.setPadding(FlowUi.dp(c, 7), FlowUi.dp(c, 7), FlowUi.dp(c, 7), FlowUi.dp(c, 7));
+            icon.setLayoutParams(new LinearLayout.LayoutParams(FlowUi.dp(c, 28), FlowUi.dp(c, 28)));
+            icon.setImageResource(iconRes);
+            GradientDrawable bg = new GradientDrawable();
+            bg.setShape(GradientDrawable.OVAL);
+            bg.setColor(c.getColor(R.color.flow_fill));
+            icon.setBackground(bg);
+            view.addView(icon);
+
+            LinearLayout texts = FlowUi.column(c);
+            LinearLayout.LayoutParams textLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            textLp.setMarginStart(FlowUi.dp(c, 8));
+            view.addView(texts, textLp);
+
+            texts.addView(FlowUi.baseTextCompat(c, titleText, R.dimen.flow_font_body, R.color.flow_text, true));
+            TextView desc = FlowUi.baseTextCompat(c, descText, R.dimen.flow_font_micro, R.color.flow_muted, false);
+            LinearLayout.LayoutParams descLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            descLp.topMargin = FlowUi.dp(c, 3);
+            texts.addView(desc, descLp);
+
+            ImageView arrow = FlowUi.icon(c, R.drawable.ic_open_external, R.dimen.flow_icon_sm, R.color.flow_faint);
+            arrow.setImageResource(R.drawable.ic_open_external);
+            view.addView(arrow);
         }
     }
 

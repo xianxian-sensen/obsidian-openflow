@@ -36,6 +36,9 @@ public interface ScreenHost {
 
     void openAppNotificationSettings();
 
+    /** 通过 obsidian://openflow 协议唤起插件的某个视图（panel / river / action / report / today）。 */
+    void openInObsidian(String action);
+
     void sendTestNotification();
 
     void setThemeMode(String mode);

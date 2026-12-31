@@ -117,6 +117,24 @@
     <string name="settings_test_desc">验证通知渠道与权限是否可用</string>
     <string name="action_send">发送</string>
 
+
+    <!-- Obsidian 联动 -->
+    <string name="settings_section_obsidian">Obsidian 联动</string>
+    <string name="settings_obsidian_note">通过 obsidian://openflow 协议唤起插件视图，需要已安装 Obsidian 并启用 OpenFlow 插件（1.7.6 及以上）。</string>
+    <string name="obsidian_open_panel">打开插件面板</string>
+    <string name="obsidian_open_panel_desc">在 Obsidian 中唤出 OpenFlow 主面板</string>
+    <string name="obsidian_open_river">打开河流视图</string>
+    <string name="obsidian_open_river_desc">直接切到 TimeRiver 河流页</string>
+    <string name="obsidian_open_action">打开行动页</string>
+    <string name="obsidian_open_action_desc">查看今天的任务与打卡</string>
+    <string name="obsidian_open_report">打开报表</string>
+    <string name="obsidian_open_report_desc">查看统计与回顾</string>
+    <string name="obsidian_open_today">打开今日日记</string>
+    <string name="obsidian_open_today_desc">跳到今天的日笔记</string>
+    <string name="home_open_obsidian">在 Obsidian 中打开</string>
+    <string name="toast_obsidian_missing">未找到 Obsidian，请先安装并启用 OpenFlow 插件</string>
+    <string name="toast_obsidian_open_failed">无法唤起 Obsidian</string>
+
     <!-- 提示 -->
     <string name="toast_auth_ok">授权成功</string>
     <string name="toast_op_queued">已写入 spool：%1$s</string>
@@ -144,5 +162,5 @@
     <string name="notification_state_paused">已暂停</string>
     <string name="capsule_paused_tag">已暂停</string>
 
-    <string name="ui_version">1.2.1</string>
+    <string name="ui_version">1.2.2</string>
 </resources>

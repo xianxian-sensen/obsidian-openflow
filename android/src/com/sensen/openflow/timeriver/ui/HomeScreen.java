@@ -112,6 +112,18 @@ public final class HomeScreen {
         btnSecondary.setLayoutParams(secLp);
         heroActions.addView(btnSecondary);
 
+        // ===== 在 Obsidian 中打开 =====
+        TextView openObsidian = FlowUi.baseTextCompat(c, c.getString(R.string.home_open_obsidian), R.dimen.flow_font_small, R.color.flow_accent, true);
+        openObsidian.setGravity(Gravity.CENTER);
+        openObsidian.setPadding(0, FlowUi.dp(c, 10), 0, FlowUi.dp(c, 10));
+        FlowUi.selectable(openObsidian);
+        openObsidian.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { host.openInObsidian("panel"); }
+        });
+        LinearLayout.LayoutParams openLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        openLp.topMargin = FlowUi.dp(c, 6);
+        root.addView(openObsidian, openLp);
+
         // ===== 连接状态 =====
         addSection(root, c.getString(R.string.home_section_status));
 

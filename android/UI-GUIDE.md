@@ -95,6 +95,12 @@
 - 通知栏与胶囊里的动作走 `ActionReceiver` / `BallService`，同样是先 `read()` 校验再 `enqueue()`。
 - 授权失败、文件缺失、spool 未授权等错误文案直接来自 `RiverStore` 的中文异常信息。
 
+### 联动入口
+
+- 首页当前段卡片下方：居中文字链「在 Obsidian 中打开」，点击 `action=panel`。
+- 设置页「Obsidian 联动」分区：`LinkRow`（图标 + 标题/说明 + 外链箭头，整行可点），依次为插件面板 / 河流 / 行动页 / 报表 / 今日日记。
+- 所有入口统一走 `ScreenHost.openInObsidian(action)`，宿主拼出 `obsidian://openflow?action=…` 并 startActivity。
+
 ## 4. 明暗主题
 
 - `FlowTheme` 把 `system / light / dark` 写入 `flow_ui` SharedPreferences；`FlowActivity.attachBaseContext()` 用 `createConfigurationContext` 覆盖 `uiMode`，使 `values-night` 生效。

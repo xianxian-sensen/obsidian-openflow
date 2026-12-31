@@ -5,6 +5,7 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -389,6 +390,22 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
             startActivity(i);
         } catch (Exception e) {
             toast(getString(R.string.toast_need_notice));
+        }
+    }
+
+    @Override public void openInObsidian(String action) {
+        String target = (action == null || action.trim().isEmpty()) ? "panel" : action.trim();
+        Uri uri = Uri.parse("obsidian://openflow").buildUpon()
+                .appendQueryParameter("action", target)
+                .build();
+        Intent intent = new Intent(Intent.ACTION_VIEW, uri);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            startActivity(intent);
+        } catch (ActivityNotFoundException e) {
+            toast(getString(R.string.toast_obsidian_missing));
+        } catch (Exception e) {
+            toast(getString(R.string.toast_obsidian_open_failed));
         }
     }
 

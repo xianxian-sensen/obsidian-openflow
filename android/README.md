@@ -19,6 +19,13 @@
 - 通知栏与胶囊动作都经 `ActionReceiver` / `BallService` 校验当前快照后，只向 `spool/` 写一个批次；`MainActivity` 的按钮走同一条 `RiverStore.enqueue()` 路径。
 - App 只读取 `data.json` 的 `river.running` 快照；不修改河流 Markdown、任务文件或 `data.json`（`SettingsActivity` 现在作为跳转到「设置」页签的兼容入口）。
 
+## Obsidian 联动
+
+- 首页「在 Obsidian 中打开」与设置页「Obsidian 联动」通过自定义协议唤起插件视图：
+  `obsidian://openflow?action=panel|river|action|report|today`
+- 对应插件版本：1.7.6（`src/main.js` 的 `handleProtocol` 负责按 `action` 路由）。
+- 唤起失败（未安装 Obsidian 或没有应用处理该协议）时给出提示，不影响 App 内功能。
+
 ## 构建
 
 需要 Android SDK `android.jar`、`aapt2`、`d8`、`zipalign`、`apksigner` 与 `javac`（无 Gradle / 无 AndroidX）。
