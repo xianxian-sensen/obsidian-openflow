@@ -38,11 +38,12 @@ function eventsForDay(day,sources,run,now=Date.now()){
    events.push({...entry,planned:entry.kind==='plan',start:Math.max(0,start),end:Math.min(1440,end),sourceDay:source.day,clipped:start<0||end>1440});
   }
  }
- if(run?.start&&now>run.start){
+ const runEnd=Math.min(now,run?.pausedAt || now);
+ if(run?.start&&runEnd>run.start){
   const base=moment(day,'YYYY-MM-DD').startOf('day').valueOf(),next=moment(shift(day,1),'YYYY-MM-DD').startOf('day').valueOf();
-  if(run.start<next&&now>base){
+  if(run.start<next&&runEnd>base){
    const at=ms=>{const m=new Date(ms);return m.getHours()*60+m.getMinutes()+m.getSeconds()/60;};
-   const start=run.start<=base?0:at(run.start),end=now>=next?1440:at(now);
+   const start=run.start<=base?0:at(run.start),end=runEnd>=next?1440:at(runEnd);
    events.push({start,end:Math.max(start+0.1,end),text:run.name,category:run.category||'',sourceDay:moment(run.start).format('YYYY-MM-DD'),running:true});
   }
  }

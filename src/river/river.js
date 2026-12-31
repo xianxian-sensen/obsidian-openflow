@@ -36,8 +36,8 @@ const DEFAULT_SETTINGS = {
   selectedCategory: '',
   capsuleEnabled: true,
   capsulePosition: null,
-  running: null, // { name, color, start, date, category }
-  paused: null,  // { name, color } —— 暂停后等继续，前一段已经记掉了
+  running: null, // { name, color, start, date, category, pausedAt?, pauses?: [[from, to], ...] }
+  paused: null,  // 兼容旧版快照：旧段已经写入，继续时才开新段
 
   /* 番茄钟 */
   pomoPresets: [15, 25, 40, 60], // 常用番茄时间（分钟），长按可改
@@ -165,12 +165,18 @@ function fmtDuration(ms) {
   return m === 0 ? `${h} 小时` : `${h} 小时 ${m} 分`;
 }
 
-/** 结算一段：够长才写成一行；tooShort 说明这段不算 */
+/** 有效时长：按结算时间裁剪暂停区间，不把停表时段算进去。 */
+function activeRunMs(run, end) {
+  if (!run?.start) return 0;
+  const overlap = (from, to) => Math.max(0, Math.min(end, to) - Math.max(run.start, from));
+  const paused = (run.pauses || []).reduce((sum, [from, to]) => sum + overlap(from, to), 0);
+  return Math.max(0, end - run.start - paused - (run.pausedAt ? overlap(run.pausedAt, end) : 0));
+}
+
 function finishSegment(run, now, minMs) {
-  if (!run || !run.start) return { written: null, tooShort: true };
-  const elapsed = now - run.start;
-  if (elapsed < minMs) return { written: null, tooShort: true };
-  return { written: { start: run.start, end: now, text: run.name, category: run.category || '' }, tooShort: false };
+  const durationMs = activeRunMs(run, now);
+  if (durationMs <= 0 || durationMs < minMs) return { written: null, tooShort: true };
+  return { written: { start: run.start, end: now, text: run.name, category: run.category || '', durationMs }, tooShort: false };
 }
 
 /** 在「河流」小节末尾插一行；小节不存在就补在文件最后 */
@@ -303,7 +309,7 @@ function statusKey(status, extra) {
     'mode:' + (x.mode || ''),
     'day:' + (x.day || ''),
     'stamp:' + (x.stamp || ''),
-    'run:' + (status && status.run ? `${status.run.name}:${status.run.category || ''}@${Math.floor(status.run.start / 60000)}` : '-'),
+    'run:' + (status && status.run ? `${status.run.name}:${status.run.category || ''}@${Math.floor(status.run.start / 60000)}:${status.run.pausedAt || 0}:${status.run.pauses?.length || 0}` : '-'),
     'paused:' + (status && status.paused ? status.paused.name : '-'),
     'gap:' + (status && status.gap ? Math.floor(status.gap.minutes) : '-'),
     'pomo:' + (x.pomo || '-'),
@@ -400,6 +406,8 @@ class RiverLogPlugin {
         if (this._unloaded) return;
         try {
           await this.recover();
+          await this.importSpool();
+          if (!this._spoolTimer) this._spoolTimer = window.setInterval(() => this.importSpool().catch((e) => console.error('[time-river] spool import', e)), 5 * 60 * 1000);
           if (this._unloaded) return;
           this.registerEvent(this.app.vault.on('modify', (f) => this.onDailyFileMaybe(f)));
           this.registerEvent(this.app.vault.on('create', (f) => this.onDailyFileMaybe(f)));
@@ -420,6 +428,7 @@ class RiverLogPlugin {
     this._capsule = null; this._capsuleTimer = null;
     this._stopUiTicker(); this._stopPomoTicker();
     if (this._refreshTimer) window.clearTimeout(this._refreshTimer);
+    if (this._spoolTimer) window.clearInterval(this._spoolTimer);
     this.app.workspace.detachLeavesOfType(VIEW_TYPE);
     this.app.workspace.detachLeavesOfType(Timeline.TYPE);
   }
@@ -513,14 +522,51 @@ class RiverLogPlugin {
     const tick = () => {
       if (document.visibilityState === 'hidden' || !this._capsule) return;
       const r = this.settings.running, p = this.settings.paused, timer = this.settings.pomo;
-      const state = r ? 'running' : p ? 'paused' : timer ? 'pomo' : 'idle';
-      const label = r ? `${r.name} · ${fmtClock(Date.now() - r.start)}` : p ? `${p.name} · 已暂停` : timer ? `${timer.task || '番茄钟'} · ${pomoClock(pomoRemainMs(timer, Date.now()))}${timer.paused ? ' · 暂停' : ''}` : '';
+      const state = r ? (r.pausedAt ? 'paused' : 'running') : p ? 'paused' : timer ? 'pomo' : 'idle';
+      const label = r ? `${r.name} · ${fmtClock(activeRunMs(r, Date.now()))}${r.pausedAt ? ' · 已暂停' : ''}` : p ? `${p.name} · 已暂停` : timer ? `${timer.task || '番茄钟'} · ${pomoClock(pomoRemainMs(timer, Date.now()))}${timer.paused ? ' · 暂停' : ''}` : '';
       this._capsule.dataset.state = state;
       this._capsule.setText(label);
       this._capsule.style.setProperty('--river-capsule-color', r?.color || p?.color || 'var(--interactive-accent)');
     };
     tick();
     if (!this._capsuleTimer) this._capsuleTimer = window.setInterval(tick, 1000);
+  }
+
+  /* ----- spool 外部 App 信箱 ----- */
+  async importSpool() {
+    const adapter = this.app?.vault?.adapter;
+    if (!adapter || typeof adapter.list !== 'function') return 0;
+    const dir = '.obsidian/plugins/openflow/spool';
+    try { if (!(await adapter.exists(dir)) && adapter.mkdir) await adapter.mkdir(dir); } catch (_) { return 0; }
+    let listed;
+    try { listed = await adapter.list(dir); } catch (_) { return 0; }
+    const files = (listed?.files || []).filter((p) => /\\.json$/i.test(p)).sort();
+    let consumed = 0;
+    for (const path of files) {
+      let batch;
+      try { batch = JSON.parse(await adapter.read(path)); } catch (e) { console.error('[time-river] invalid spool batch', path, e); continue; }
+      if (!batch || batch.v !== 1 || !Array.isArray(batch.ops) || !Array.isArray(batch.records)) continue;
+      const queue = batch.ops.map((op) => ({ kind: 'op', at: Number(op.at), value: op }))
+        .concat(batch.records.map((record) => ({ kind: 'record', at: Number(record.start), value: record })))
+        .filter((item) => Number.isFinite(item.at) && item.at > 0).sort((a, b) => a.at - b.at);
+      let ok = true;
+      for (const item of queue) {
+        if (item.kind !== 'op') continue; // records are deliberately not accepted until record merge is implemented
+        const op = item.value;
+        const run = this.settings.running;
+        const expected = op.expectedStart == null ? null : Number(op.expectedStart);
+        const expectedPaused = op.expectedPausedAt == null ? 0 : Number(op.expectedPausedAt);
+        if (expected != null && (!run || Number(run.start) !== expected)) { ok = false; break; }
+        if (!run || (expectedPaused > 0 && Number(run.pausedAt || 0) !== expectedPaused)
+          || (expectedPaused === 0 && op.op === 'pause' && Number(run.pausedAt || 0) !== 0)) { ok = false; break; }
+        if (op.op === 'stop') await this.stopCurrent(item.at, { fromSpool: true });
+        else if (op.op === 'pause') await this.pauseCurrent({ fromSpool: true, at: item.at });
+        else if (op.op === 'resume') await this.resumePaused({ fromSpool: true, at: item.at });
+        else { ok = false; break; }
+      }
+      if (ok) { try { await adapter.remove(path); consumed++; } catch (e) { console.error('[time-river] spool ack failed', e); } }
+    }
+    return consumed;
   }
 
   /* ----- 外部入口 ----- */
@@ -644,16 +690,17 @@ class RiverLogPlugin {
     if (!box || document.visibilityState === 'hidden' || !box.isConnected || (box.isShown && !box.isShown())) return;
     const now = Date.now();
     const run = this.settings.running;
+    const elapsed = activeRunMs(run, now);
     const el = box.querySelector('.river-timer');
-    if (el && run) el.setText(fmtClock(now - run.start));
+    if (el && run) el.setText(fmtClock(elapsed));
     const totalEl = box.querySelector('.river-total-live');
     if (totalEl && typeof box._riverBaseMin === 'number') {
-      const extra = run ? (now - run.start) / 60000 : 0;
+      const extra = activeRunMs(run, now) / 60000;
       totalEl.setText(fmtDurMin(box._riverBaseMin + extra));
     }
     if (run) {
       const dur = box.querySelector('.river-log.is-running .river-log-dur');
-      if (dur) dur.setText(fmtDurMin((now - run.start) / 60000));
+      if (dur) dur.setText(fmtDurMin(activeRunMs(run, now) / 60000));
     }
     const p = this.settings.pomo;
     if (p && !p.paused) {
@@ -788,7 +835,7 @@ class RiverLogPlugin {
     if (!text) return;
     const now = Date.now();
     const run = this.settings.running;
-    if (run && run.name === text && (run.category || '') === category) return; // 同一件事，接着跑
+    if (run && run.name === text && (run.category || '') === category) return this.resumePaused(); // 同一件事，继续原段
 
     const prev = run ? JSON.parse(JSON.stringify(run)) : null;
     const minMs = this.settings.minSeconds * 1000;
@@ -805,7 +852,7 @@ class RiverLogPlugin {
       const done = finishSegment(run, now, minMs);
       if (done.tooShort) {
         // 打错/点错：这么短不算一段，并进新的
-        this.settings.running = make(run.start);
+        this.settings.running = { ...make(run.pausedAt ? now : run.start), ...(!run.pausedAt && run.pauses ? { pauses: run.pauses } : {}) };
       } else {
         pending = done.written;
         this.settings.running = make(now);
@@ -813,15 +860,16 @@ class RiverLogPlugin {
     } else {
       this.settings.running = make(now);
     }
-    this.settings.paused = null; // 开始新的，暂停状态作废
+    this.settings.paused = null; // 清除旧版暂停快照
 
     // 界面先动，再落盘
     await this.saveSettings();
     this.refreshPanels();
 
     if (pending) {
-      await this.writeLine(pending.start, pending.end, pending.text, undefined, pending.category);
-      const line = entryLine(pending.start, pending.end, pending.text, undefined, pending.category);
+      const minutes = pending.durationMs / 60000;
+      if (!await this.writeLine(pending.start, pending.end, pending.text, undefined, pending.category, false, minutes)) return;
+      const line = entryLine(pending.start, pending.end, pending.text, minutes, pending.category);
       const dayKey = moment(pending.start).format('YYYY-MM-DD');
       this.pushUndo(`切到「${text}」`, async () => {
         this.settings.running = prev;
@@ -829,7 +877,7 @@ class RiverLogPlugin {
         await this.removeLine(line, dayKey);
         this.refreshPanels();
       });
-      new Notice(`已记 ${pending.text} · ${fmtDuration(pending.end - pending.start)}${otherDayHint(pending.start)}`);
+      new Notice(`已记 ${pending.text} · ${fmtDuration(pending.durationMs)}${otherDayHint(pending.start)}`);
       this.refreshPanels();
     }
   }
@@ -883,7 +931,7 @@ class RiverLogPlugin {
     }
     const now = Date.now();
     const cut = Number(endMs) > 0 ? Math.min(Number(endMs), now) : now;
-    const stopAt = Math.max(run.start + 1000, cut);
+    const stopAt = cut;
     const prev = JSON.parse(JSON.stringify(run));
     const done = finishSegment(run, stopAt, this.settings.minSeconds * 1000);
 
@@ -898,9 +946,10 @@ class RiverLogPlugin {
       return;
     }
 
-    const { start, end, text } = done.written;
-    await this.writeLine(start, end, text, undefined, run.category);
-    const line = entryLine(start, end, text, undefined, run.category);
+    const { start, end, text, durationMs } = done.written;
+    const minutes = durationMs / 60000;
+    if (!await this.writeLine(start, end, text, undefined, run.category, false, minutes)) return;
+    const line = entryLine(start, end, text, minutes, run.category);
     const dayKey = moment(start).format('YYYY-MM-DD');
     this.pushUndo('结束这一段', async () => {
       this.settings.running = prev;
@@ -908,57 +957,40 @@ class RiverLogPlugin {
       await this.removeLine(line, dayKey);
       this.refreshPanels();
     });
-    new Notice(`已记 ${text} · ${fmtDuration(end - start)}${otherDayHint(start)}`);
+    new Notice(`已记 ${text} · ${fmtDuration(durationMs)}${otherDayHint(start)}`);
     this.refreshPanels();
   }
 
-  /** 暂停：把已经跑的那段结算掉，记下名字等以后继续 */
+  /** 暂停当前计时；时间戳保留在同一段里，落盘时扣除暂停时长。 */
   async pauseCurrent(opts) {
     const run = this.settings.running;
-    if (!run) return;
+    if (!run || run.pausedAt) return;
     const fromPomo = !!(opts && opts.fromPomo);
-    const now = Date.now();
-    const prev = JSON.parse(JSON.stringify(run));
-    const done = finishSegment(run, now, this.settings.minSeconds * 1000);
-    if (done.tooShort) {
-      new Notice('太短，先不记');
-      return;
-    }
-    const { start, end, text } = done.written;
-    this.settings.running = null;
-    this.settings.paused = { name: run.name, category: run.category, color: run.color, date: moment(now).format('YYYY-MM-DD') };
-    if (!fromPomo) this.pauseLinkedPomo(run.name); // 计时页暂停了，番茄也停表
+    const at = Number(opts && opts.at);
+    const now = Number.isFinite(at) && at > 0 ? Math.min(at, Date.now()) : Date.now();
+    this.settings.running = { ...run, pausedAt: now };
+    if (!fromPomo) this.pauseLinkedPomo(run.name);
     await this.saveSettings();
-    this.refreshPanels();
-    await this.writeLine(start, end, text, undefined, run.category);
-    const line = entryLine(start, end, text, undefined, run.category);
-    const dayKey = moment(start).format('YYYY-MM-DD');
-    this.pushUndo('暂停这一段', async () => {
-      this.settings.running = prev;
-      this.settings.paused = null;
-      await this.saveSettings();
-      await this.removeLine(line, dayKey);
-      this.refreshPanels();
-    });
-    new Notice(`已暂停 ${text} · 记了 ${fmtDuration(end - start)}${otherDayHint(start)}`);
     this.refreshPanels();
   }
 
-  /** 继续：从暂停的东西重新开一段 */
+  /** 继续同一段计时，并累计暂停时长。 */
   async resumePaused(opts) {
-    const p = this.settings.paused;
-    if (!p) return;
-    const fromPomo = !!(opts && opts.fromPomo);
-    const now = Date.now();
-    this.settings.paused = null;
-    this.settings.running = {
-      name: p.name,
-      category: p.category,
-      color: p.color || colorForEntry(p.name),
-      start: now,
-      date: moment(now).format('YYYY-MM-DD')
-    };
-    if (!fromPomo) this.resumeLinkedPomo(p.name); // 计时页继续了，番茄也接着走
+    const run = this.settings.running;
+    const legacy = !run && this.settings.paused;
+    if (!run?.pausedAt && !legacy) return;
+    const at = Number(opts && opts.at);
+    const now = Number.isFinite(at) && at > 0 ? Math.min(at, Date.now()) : Date.now();
+    if (legacy) {
+      // 旧版已写过暂停前的一段，不改写历史也不重复记账。
+      this.settings.running = { name: legacy.name, category: legacy.category, color: legacy.color,
+        start: now, date: moment(now).format('YYYY-MM-DD') };
+      this.settings.paused = null;
+    } else {
+      const { pausedAt, ...rest } = run;
+      this.settings.running = { ...rest, pauses: [...(run.pauses || []), [pausedAt, Math.max(now, pausedAt)]] };
+    }
+    if (!opts?.fromPomo) this.resumeLinkedPomo(this.settings.running.name);
     await this.saveSettings();
     this.refreshPanels();
   }
@@ -977,10 +1009,11 @@ class RiverLogPlugin {
       await this.recoverPomo(pomo);
     }
     const run = this.settings.running;
-    if (!run || !run.start) return;
+    if (!run || !run.start || run.pausedAt) return;
     const runDate = run.date || moment(run.start).format('YYYY-MM-DD');
-    if (runDate === todayKey()) {
-      if (Date.now() - run.start > STALE_MS) {
+    // 跨日暂停后恢复的仍是同一段，不按原开始日自动截断。
+    if (runDate === todayKey() || run.pauses?.length) {
+      if (activeRunMs(run, Date.now()) > STALE_MS) {
         new StaleSessionModal(this.app, this, run).open();
       }
       return;
@@ -988,8 +1021,9 @@ class RiverLogPlugin {
 
     const endOfDay = moment(runDate, 'YYYY-MM-DD').endOf('day').valueOf();
     const end = Math.min(endOfDay, Date.now());
-    if (end - run.start >= this.settings.minSeconds * 1000) {
-      await this.writeLine(run.start, end, run.name, runDate, run.category);
+    const done = finishSegment(run, end, this.settings.minSeconds * 1000);
+    if (!done.tooShort) {
+      await this.writeLine(run.start, end, run.name, runDate, run.category, false, done.written.durationMs / 60000);
     }
     this.settings.running = null;
     await this.saveSettings();
@@ -1029,8 +1063,9 @@ class RiverLogPlugin {
     const end = Math.max(start + 1000, Math.min(endMs || Date.now(), Date.now()));
     this.settings.running = null;
     await this.saveSettings();
-    if (end - start >= this.settings.minSeconds * 1000) {
-      await this.writeLine(start, end, run.name, moment(start).format('YYYY-MM-DD'), run.category);
+    const done = finishSegment(run, end, this.settings.minSeconds * 1000);
+    if (!done.tooShort) {
+      await this.writeLine(start, end, run.name, moment(start).format('YYYY-MM-DD'), run.category, false, done.written.durationMs / 60000);
     }
     new Notice(`已记 ${run.name} ${fmtHM(start)}–${fmtHM(end)}`);
     this.refreshPanels();
@@ -1196,8 +1231,9 @@ class RiverLogPlugin {
     p.start = p.end - (p.totalMs || left);
     this._startPomoTicker();
     await this.saveSettings();
-    // 番茄继续，河流也另起一段（计时页的「继续」）
-    if (p.phase === 'focus' && this.settings.paused && this.settings.paused.name === p.task) {
+    // 同名河流继续原段；也兼容旧版已经结算的暂停快照。
+    if (p.phase === 'focus' && this.settings.pomoStopRiver !== false &&
+        (this.pomoLinkedRun(p.task)?.pausedAt || this.settings.paused?.name === p.task)) {
       await this.resumePaused({ fromPomo: true });
     }
     this.refreshPanels();
@@ -1505,11 +1541,11 @@ class RiverLogPlugin {
     }
   }
 
-  async writeLine(startMs, endMs, text, dateStr, category, approximate = false) {
+  async writeLine(startMs, endMs, text, dateStr, category, approximate = false, durMin) {
     if (endMs <= startMs) return;
     // 行属于「它开始的那一天」：23:50 开始、00:30 结束，要写进昨天
     const date = dateStr || moment(startMs).format('YYYY-MM-DD');
-    const line = entryLine(startMs, endMs, text, undefined, category, approximate);
+    const line = entryLine(startMs, endMs, text, durMin, category, approximate);
     try {
       const { file, fresh } = await this.ensureDailyFile(date);
       await this.appendToSection(file, line, fresh, date);
@@ -2023,12 +2059,12 @@ function collectSegments(status) {
   if (status.run) {
     const base = dayStartMs();
     const start = (status.run.start - base) / 60000;
-    const end = (status.now - base) / 60000;
+    const end = (Math.min(status.run.pausedAt || status.now, status.now) - base) / 60000;
     if (end > start) {
       segs.push({
         start: Math.max(0, start),
         end: Math.min(end, 1440),
-        min: end - start,
+        min: activeRunMs(status.run, status.now) / 60000,
         text: status.run.name,
         category: status.run.category || '',
         color: status.run.color || colorForEntry(status.run.name),
@@ -2096,7 +2132,7 @@ async function renderRiverUI(container, plugin, opts) {
   const segs = collectSegments(status);
   const totalMin = segs.reduce((a, s) => a + (s.min != null ? s.min : s.end - s.start), 0);
   // 已结束部分的分钟数：每秒 tick 拿着它加运行中那段，不用重建整页
-  const runMin = status.run ? (status.now - status.run.start) / 60000 : 0;
+  const runMin = activeRunMs(status.run, status.now) / 60000;
   container._riverBaseMin = Math.max(0, totalMin - runMin);
 
   if (tab === 'reports' && !compact) {
@@ -2131,16 +2167,16 @@ async function renderRiverUI(container, plugin, opts) {
     cur.style.background = `linear-gradient(135deg, ${color}, ${darken(color, 0.34)})`;
     const top = cur.createDiv({ cls: 'river-cur-top' });
     top.createSpan({ cls: 'river-cur-ic', text: run.emoji || '⏳' });
-    top.createSpan({ text: run.name });
-    cur.createDiv({ cls: 'river-timer', text: fmtClock(status.now - run.start) });
+    top.createSpan({ text: run.pausedAt ? `${run.name} · 已暂停` : run.name });
+    cur.createDiv({ cls: 'river-timer', text: fmtClock(activeRunMs(run, status.now)) });
     const bot = cur.createDiv({ cls: 'river-cur-bot' });
     bot.createSpan({ text: `${fmtHM(run.start)} 开始${run.category ? ` · ${run.category}` : ''}` });
     const btns = bot.createDiv({ cls: 'river-cur-btns' });
-    const pauseBtn = btns.createEl('button', { cls: 'river-stop is-ghost', text: '暂停' });
-    pauseBtn.onclick = async (e) => { e.stopPropagation(); await plugin.pauseCurrent(); };
+    const pauseBtn = btns.createEl('button', { cls: 'river-stop is-ghost', text: run.pausedAt ? '继续' : '暂停' });
+    pauseBtn.onclick = async (e) => { e.stopPropagation(); await (run.pausedAt ? plugin.resumePaused() : plugin.pauseCurrent()); };
     const stop = btns.createEl('button', { cls: 'river-stop', text: '结束' });
     stop.onclick = async (e) => { e.stopPropagation(); await plugin.stopCurrent(); };
-    if (status.now - run.start > STALE_MS) {
+    if (!run.pausedAt && activeRunMs(run, status.now) > STALE_MS) {
       cur.createDiv({ cls: 'river-cur-warn', text: '跑了半天，是不是忘了点下一件事' });
     }
   } else if (paused) {
@@ -2271,8 +2307,8 @@ async function renderRiverUI(container, plugin, opts) {
       bar.style.background = run.color || '#64748b';
       const main = row.createDiv({ cls: 'river-log-main' });
       main.createDiv({ cls: 'river-log-name', text: `${run.emoji || ''} ${run.name}`.trim() });
-      main.createDiv({ cls: 'river-log-time', text: `${fmtHM(run.start)} 起 · 计时中` });
-      row.createDiv({ cls: 'river-log-dur', text: fmtDurMin((status.now - run.start) / 60000) });
+      main.createDiv({ cls: 'river-log-time', text: `${fmtHM(run.start)} 起 · ${run.pausedAt ? '已暂停' : '计时中'}` });
+      row.createDiv({ cls: 'river-log-dur', text: fmtDurMin(activeRunMs(run, status.now) / 60000) });
     }
     status.entries.slice().reverse().forEach((e) => {
       if (e.kind !== 'time' && e.kind !== 'point') {
@@ -2404,7 +2440,7 @@ async function renderReportPane(container, plugin) {
   const status = { entries, run: isToday ? plugin.settings.running : null, now: Date.now() };
   const segs = collectSegments(status);
   const totalMin = segs.reduce((a, x) => a + (x.min != null ? x.min : x.end - x.start), 0);
-  const runMin = status.run ? (status.now - status.run.start) / 60000 : 0;
+  const runMin = activeRunMs(status.run, status.now) / 60000;
   container._riverBaseMin = Math.max(0, totalMin - runMin);
 
   /* 日期 + 翻页 */
@@ -2778,16 +2814,16 @@ class RiverPanelView extends ItemView {
     const now = Date.now();
     const run = this.plugin.settings.running;
     const el = this.contentEl.querySelector('.river-timer');
-    if (el && run) el.setText(fmtClock(now - run.start));
+    if (el && run) el.setText(fmtClock(activeRunMs(run, now)));
 
     const totalEl = this.contentEl.querySelector('.river-total-live');
     if (totalEl && typeof this.contentEl._riverBaseMin === 'number') {
-      const extra = run ? (now - run.start) / 60000 : 0;
+      const extra = activeRunMs(run, now) / 60000;
       totalEl.setText(fmtDurMin(this.contentEl._riverBaseMin + extra));
     }
     if (run) {
       const dur = this.contentEl.querySelector('.river-log.is-running .river-log-dur');
-      if (dur) dur.setText(fmtDurMin((now - run.start) / 60000));
+      if (dur) dur.setText(fmtDurMin(activeRunMs(run, now) / 60000));
     }
 
     const p = this.plugin.settings.pomo;
@@ -2862,7 +2898,7 @@ class RiverBlock extends MarkdownRenderChild {
     const now = Date.now();
     const run = this.plugin.settings.running;
     const el = this.containerEl.querySelector('.river-timer');
-    if (el && run) el.setText(fmtClock(now - run.start));
+    if (el && run) el.setText(fmtClock(activeRunMs(run, now)));
     const p = this.plugin.settings.pomo;
     if (p && !p.paused) {
       const t = pomoClock(pomoRemainMs(p, now));
@@ -3038,7 +3074,7 @@ class StaleSessionModal extends Modal {
     contentEl.createEl('h3', { text: '这段还在跑' });
     contentEl.createDiv({
       cls: 'river-modal-range',
-      text: `「${this.run.name}」从 ${fmtHM(this.run.start)} 跑到刚才，已经 ${fmtDuration(Date.now() - this.run.start)}`
+      text: `「${this.run.name}」从 ${fmtHM(this.run.start)} 跑到刚才，已经 ${fmtDuration(activeRunMs(this.run, Date.now()))}`
     });
     contentEl.createDiv({ cls: 'river-times-sep', text: '是忘了切下一件事吗？' });
 

@@ -42,15 +42,35 @@ test('胶囊仅活动中出现，复用节点、可隐藏并在卸载时清理',
  r.settings.capsuleEnabled=false;r.updateCapsule();assert.equal(node.isConnected,false);assert.equal(r._capsuleTimer,null);
  r.settings.capsuleEnabled=true;r.updateCapsule();r.onunload();assert.equal(document.querySelector('.openflow-river-capsule'),null);
 });
-test('分类经过开始、暂停、继续、结束仍保留，撤销匹配同一原文',async()=>{
- const r=Object.create(River.prototype);r.settings={categories:[],minSeconds:0,selectedCategory:'学习'};r.undoStack=[];
- r.saveSettings=async()=>{};r.refreshPanels=()=>{};r.pauseLinkedPomo=()=>{};r.resumeLinkedPomo=()=>{};r.stopLinkedPomo=()=>{};
- const lines=[];r.writeLine=async(s,e,t,d,c)=>{lines.push(I.entryLine(s,e,t,undefined,c));return true;};
- await r.startWith('读书','学习');assert.equal(r.settings.running.category,'学习');r.settings.running.start-=60000;
- await r.pauseCurrent();assert.equal(r.settings.paused.category,'学习');
- await r.resumePaused();assert.equal(r.settings.running.category,'学习');r.settings.running.start-=60000;
- await r.stopCurrent();assert.equal(r.settings.running,null);assert.equal(lines.length,2);
- for(const line of lines)assert.equal(I.parseSection(section([line]),'河流')[0].category,undefined);
+test('暂停不写记录；恢复同一段，结束时扣除所有暂停，撤销匹配原文',async()=>{
+ const r=Object.create(River.prototype);r.settings={categories:[],minSeconds:60,selectedCategory:'学习'};r.undoStack=[];
+ r.saveSettings=async()=>{};r.refreshPanels=()=>{};
+ const start=new Date('2026-12-12T09:00:00').getTime();let now=start;
+ const realNow=Date.now;Date.now=()=>now;
+ const lines=[];r.ensureDailyFile=async day=>{assert.equal(day,'2026-12-12');return {file:{}};};
+ r.appendToSection=async (_file,line)=>{lines.push(line);};r.app={vault:{read:async()=>section(lines)}};
+ let removed;r.removeLine=async line=>{removed=line;};
+ try {
+  await r.startWith('读书','学习');
+  now+=30000;await r.pauseCurrent();assert.equal(r.settings.running.pausedAt,now);
+  now+=90000;await r.pauseCurrent();assert.equal(r.settings.running.pausedAt,start+30000);
+  assert.equal(lines.length,0);
+  r.settings=JSON.parse(JSON.stringify(r.settings));await r.resumePaused();
+  assert.equal(r.settings.running.category,'学习');assert.equal(r.settings.running.start,start);
+  now+=90000;await r.pauseCurrent();now+=150000;
+  await r.stopCurrent();assert.equal(r.settings.running,null);assert.equal(lines.length,1);
+  assert.match(lines[0],/@9:00-9:06\s+读书 2m/);
+  assert.equal(I.entryMin(I.parseSection(section(lines),'河流')[0]),2);
+  await r.undoStack[0].fn();assert.equal(removed,lines[0]);assert.equal(r.settings.running.pausedAt,start+210000);
+ } finally {Date.now=realNow;}
+});
+
+test('在历史截止时间收尾时，仅扣除截止前的暂停；最低记录时长按有效时间判断',()=>{
+ const start=600000;
+ const run={name:'读书',start,pauses:[[start+30000,start+150000],[start+240000,start+300000]],pausedAt:start+360000};
+ assert.equal(I.finishSegment(run,start+120000,60000).tooShort,true);
+ assert.equal(I.finishSegment(run,start+180000,60000).written.durationMs,60000);
+ assert.equal(I.finishSegment(run,start+480000,60000).written.durationMs,180000);
 });
 test('月历只记时间点时也保留次数，时长仍为零',async()=>{
  const r=Object.create(River.prototype);r.monthStamp=()=>'';r.readDay=async day=>({entries:day.endsWith('-12')?[{kind:'point',startMin:600,text:'出门'}]:[]});
