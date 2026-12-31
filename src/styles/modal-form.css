@@ -1,0 +1,403 @@
+/* Shared form modal shell (schedule / create / edit / fields / relation / goals).
+ * Scoped to .flow-form-modal so existing modals are unaffected until they opt in. */
+.modal.flow-form-modal-host {
+  width: min(680px, calc(100vw - 32px));
+  max-width: 680px;
+  padding: 0;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.modal.flow-form-modal-host .modal-title,
+.modal.flow-form-modal-host .flow-form-host-title {
+  display: none;
+}
+.modal.flow-form-modal-host .modal-close-button {
+  top: 18px;
+  right: 18px;
+  z-index: 2;
+}
+.flow-form-modal {
+  --flow-form-bg: var(--background-primary, #fff);
+  --flow-form-soft: var(--background-secondary, #f4f4f6);
+  --flow-form-text: var(--text-normal, #242629);
+  --flow-form-muted: var(--text-muted, #8a8a94);
+  --flow-form-border: var(--background-modifier-border, #e6e6ea);
+  --flow-form-accent: var(--flow-accent, var(--interactive-accent, #86c5a8));
+  --flow-form-on-accent: var(--text-on-accent, #fff);
+  box-sizing: border-box;
+  padding: 24px 26px 20px;
+  color: var(--flow-form-text);
+  font-family: var(--font-interface);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.flow-form-modal *,
+.flow-form-modal *::before,
+.flow-form-modal *::after {
+  box-sizing: border-box;
+}
+.flow-form-header {
+  min-height: 28px;
+  padding-right: 30px;
+  margin-bottom: 16px;
+}
+.flow-form-title {
+  margin: 0;
+  color: var(--flow-form-text);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.2px;
+}
+.flow-form-subtitle {
+  margin: 4px 0 0;
+  color: var(--flow-form-muted);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.flow-form-divider {
+  height: 1px;
+  margin: 0 0 18px;
+  background: var(--flow-form-border);
+}
+.flow-form-section {
+  margin: 0 0 18px;
+}
+.flow-form-section-title {
+  margin: 0 0 10px;
+  color: var(--flow-form-text);
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.flow-form-row {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0;
+}
+.flow-form-label {
+  min-width: 0;
+  color: var(--flow-form-muted);
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.flow-form-label-empty {
+  visibility: hidden;
+}
+.flow-form-control {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.flow-form-datetime-control {
+  flex-wrap: nowrap;
+}
+.flow-form-input,
+.flow-form-select {
+  height: 40px;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--flow-form-soft);
+  color: var(--flow-form-text);
+  font: inherit;
+  line-height: 1.4;
+  box-shadow: none;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.flow-form-select {
+  padding-right: 32px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--flow-form-muted) 50%), linear-gradient(135deg, var(--flow-form-muted) 50%, transparent 50%);
+  background-position: calc(100% - 17px) 17px, calc(100% - 12px) 17px;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+.flow-form-input:focus,
+.flow-form-select:focus,
+.flow-form-segment:focus-visible,
+.flow-form-btn:focus-visible,
+.flow-form-shortcut:focus-visible,
+.flow-form-pill-input:focus-visible,
+.flow-form-pill-clear:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--flow-form-accent) 45%, transparent);
+  outline-offset: 1px;
+}
+.flow-form-input:focus,
+.flow-form-select:focus {
+  border-color: var(--flow-form-accent);
+  outline: none;
+}
+.flow-form-input:disabled,
+.flow-form-select:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.flow-form-input::placeholder {
+  color: var(--flow-form-muted);
+  opacity: 0.8;
+}
+.flow-form-hint {
+  flex-basis: 100%;
+  margin: 2px 0 0;
+  color: var(--flow-form-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.flow-form-datetime-row {
+  margin: 10px 0;
+}
+.flow-form-pill {
+  flex: 1 1 140px;
+  min-width: 0;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px 0 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--flow-form-soft);
+}
+.flow-form-pill-date {
+  flex: 1.5 1 140px;
+}
+.flow-form-pill-time {
+  flex: 0.8 1 86px;
+}
+.flow-form-pill:focus-within {
+  border-color: var(--flow-form-accent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--flow-form-accent) 28%, transparent);
+}
+.flow-form-pill-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--flow-form-text);
+  font: inherit;
+  line-height: 1.4;
+  box-shadow: none;
+}
+.flow-form-pill-input::-webkit-calendar-picker-indicator {
+  opacity: 0.55;
+  cursor: pointer;
+}
+.flow-form-pill-clear {
+  flex: 0 0 22px;
+  width: 22px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--flow-form-muted);
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.flow-form-pill-clear:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--flow-form-text) 8%, transparent);
+  color: var(--flow-form-text);
+}
+.flow-form-pill-clear:disabled {
+  opacity: 0.32;
+  cursor: default;
+}
+.flow-form-shortcut {
+  flex: 0 0 auto;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--flow-form-soft);
+  color: var(--flow-form-text);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: none;
+}
+.flow-form-shortcut:hover {
+  border-color: var(--flow-form-border);
+  background: var(--flow-form-soft);
+}
+.flow-form-segmented {
+  width: 100%;
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--flow-form-soft);
+}
+.flow-form-segment {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 34px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--flow-form-muted);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.2;
+  cursor: pointer;
+  box-shadow: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.flow-form-segment:hover {
+  color: var(--flow-form-text);
+}
+.flow-form-segment.is-active {
+  background: var(--flow-form-bg);
+  color: var(--flow-form-text);
+  font-weight: 650;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+.flow-form-footer {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--flow-form-border);
+}
+.flow-form-footer-left {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.flow-form-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.flow-form-btn {
+  min-height: 40px;
+  height: auto;
+  padding: 8px 18px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.3;
+  cursor: pointer;
+  box-shadow: none;
+  white-space: nowrap;
+}
+.flow-form-btn-small {
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.flow-form-btn-neutral {
+  background: var(--flow-form-soft);
+  color: var(--flow-form-text);
+}
+.flow-form-btn-neutral:hover {
+  border-color: var(--flow-form-border);
+}
+.flow-form-btn-primary {
+  background: var(--flow-form-accent);
+  color: var(--flow-form-on-accent);
+  font-weight: 600;
+}
+.flow-form-btn-primary:hover {
+  filter: brightness(0.96);
+}
+.flow-form-btn-ghost {
+  background: transparent;
+  color: var(--flow-form-muted);
+  padding-inline: 8px;
+}
+.flow-form-btn-ghost:hover {
+  color: var(--flow-form-text);
+  background: color-mix(in srgb, var(--flow-form-text) 7%, transparent);
+}
+.flow-form-btn-danger {
+  background: transparent;
+  color: var(--text-error, #c0504d);
+}
+.flow-form-btn-danger:hover {
+  background: color-mix(in srgb, var(--text-error, #c0504d) 10%, transparent);
+}
+.flow-form-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.flow-form-error {
+  min-height: 18px;
+  margin: 8px 0 0;
+  color: var(--text-error, #c0504d);
+  font-size: 12px;
+  line-height: 1.5;
+}
+@media (max-width: 600px) {
+  .modal.flow-form-modal-host {
+    width: calc(100vw - 16px);
+    max-width: none;
+    border-radius: 14px;
+  }
+  .flow-form-modal {
+    padding: 20px 16px 16px;
+  }
+  .flow-form-title {
+    font-size: 19px;
+  }
+  .flow-form-row {
+    grid-template-columns: 68px minmax(0, 1fr);
+    gap: 10px;
+  }
+  .flow-form-pill-date {
+    flex-basis: 112px;
+  }
+  .flow-form-pill-time {
+    flex-basis: 76px;
+  }
+  .flow-form-shortcut {
+    padding: 0 11px;
+  }
+  .flow-form-footer {
+    align-items: center;
+  }
+  .flow-form-footer-left {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .flow-form-actions {
+    width: 100%;
+  }
+  .flow-form-actions .flow-form-btn {
+    flex: 1 1 0;
+  }
+}
