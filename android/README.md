@@ -1,5 +1,7 @@
 # TimeRiver · OpenFlow 伴生河流 App
 
+版本变更见 [../CHANGELOG.md](../CHANGELOG.md)。
+
 按《OpenFlow-河流-App协作规范》搭建的 Android companion app，包名 `com.sensen.openflow.timeriver`，`minSdk 26`、`targetSdk 34`。
 界面遵循 OpenFlow 插件的 `--flow-*` 设计令牌（mint 主题、浅色 / 深色两套资源），详见 [UI-GUIDE.md](UI-GUIDE.md)。
 

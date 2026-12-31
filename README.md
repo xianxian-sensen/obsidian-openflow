@@ -6,7 +6,7 @@
 >
 > 与 FLO.W 官方及原作者无关，不含原版的账号、授权、付费激活、在线更新或云同步。原版 FLO.W 的版权与商标归其作者所有，本仓库不包含原版源码，也不提供原版功能的授权。项目以 MIT 许可证发布，见 [LICENSE](LICENSE)。
 
-本地优先的知识工作系统插件：任务写入本地 Markdown，插件数据也保存在本地，不联网、不注册。仓库地址 <https://github.com/xianxian-sensen/obsidian-openflow>。
+本地优先的知识工作系统插件：任务写入本地 Markdown，插件数据也保存在本地，不联网、不注册。仓库地址 <https://github.com/xianxian-sensen/obsidian-openflow>。更新日志见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 任务系统 2.0（2026-12-12）
 
