@@ -378,7 +378,7 @@ class RiverLogPlugin {
 
     this.addCommand({ id: 'open-panel', name: '打开河流面板', callback: () => this.openPanel() });
     this.addCommand({ id: 'quick-switch', name: '开始 / 切换（打字）…', callback: () => new QuickStartModal(this.app, this).open() });
-    this.addCommand({ id: 'stop-current', name: '结束当前活动', callback: () => this.stopCurrent() });
+    this.addCommand({ id: 'stop-current', name: '停止当前活动', callback: () => this.stopCurrent() });
     this.addCommand({ id: 'pomodoro', name: '番茄钟', callback: () => this.openPomodoro() });
     this.addCommand({ id: 'history', name: '回顾往日', callback: () => this.openHistory() });
     this.addCommand({ id: 'add-entry', name: '补记一段…', callback: () => this.openAddModal() });
@@ -435,6 +435,7 @@ class RiverLogPlugin {
     this._stopUiTicker(); this._stopPomoTicker();
     if (this._refreshTimer) window.clearTimeout(this._refreshTimer);
     if (this._spoolTimer) window.clearInterval(this._spoolTimer);
+    if (this._panelModal) { try { this._panelModal.close(); } catch (e) { /* ignore */ } this._panelModal = null; }
     this.app.workspace.detachLeavesOfType(VIEW_TYPE);
     this.app.workspace.detachLeavesOfType(Timeline.TYPE);
   }
@@ -660,14 +661,21 @@ class RiverLogPlugin {
   /* ----- 面板 ----- */
 
   async openPanel() {
+    const mobile = Platform.isMobileApp || Platform.isMobile;
+    // 手机端不占主视图：用全屏 Modal 打开，关掉就回到原来的笔记
+    if (mobile) {
+      if (this._panelModal && this._panelModal.isOpen) return this._panelModal.refresh();
+      this._panelModal = new RiverPanelModal(this.app, this);
+      this._panelModal.open();
+      return;
+    }
     const found = this.app.workspace.getLeavesOfType(VIEW_TYPE);
     if (found.length) {
       this.app.workspace.revealLeaf(found[0]);
       return;
     }
-    const mobile = Platform.isMobileApp || Platform.isMobile;
     let leaf = null;
-    if (!mobile && this.app.workspace.getRightLeaf) leaf = this.app.workspace.getRightLeaf(false);
+    if (this.app.workspace.getRightLeaf) leaf = this.app.workspace.getRightLeaf(false);
     if (!leaf) leaf = this.app.workspace.getLeaf(true);
     await leaf.setViewState({ type: VIEW_TYPE, active: true });
     this.app.workspace.revealLeaf(leaf);
@@ -779,6 +787,9 @@ class RiverLogPlugin {
     for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE)) {
       if (leaf.containerEl?.isShown && !leaf.containerEl.isShown()) continue;
       if (leaf.view && typeof leaf.view.refresh === 'function') leaf.view.refresh();
+    }
+    if (this._panelModal && this._panelModal.isOpen) {
+      try { this._panelModal.refresh(); } catch (e) { console.error('[time-river] modal refresh', e); }
     }
     if (this._embeds && this._embeds.length) this.refreshEmbedded();
     // 日记里的 ```river 内嵌块由 Obsidian 在文件变化后自己重绘
@@ -894,7 +905,8 @@ class RiverLogPlugin {
     if (run) {
       const done = finishSegment(run, now, minMs);
       if (done.tooShort) {
-        // 打错/点错：这么短不算一段，并进新的
+        // 打错/点错：这么短不算一段，并进新的；同样提示一次，和「停止」保持一致
+        new Notice(`${run.name} 太短，没记`);
         this.settings.running = { ...make(run.pausedAt ? now : run.start), ...(!run.pausedAt && run.pauses ? { pauses: run.pauses } : {}) };
       } else {
         pending = done.written;
@@ -2217,7 +2229,7 @@ async function renderRiverUI(container, plugin, opts) {
     const btns = bot.createDiv({ cls: 'river-cur-btns' });
     const pauseBtn = btns.createEl('button', { cls: 'river-stop is-ghost', text: run.pausedAt ? '继续' : '暂停' });
     pauseBtn.onclick = async (e) => { e.stopPropagation(); await (run.pausedAt ? plugin.resumePaused() : plugin.pauseCurrent()); };
-    const stop = btns.createEl('button', { cls: 'river-stop', text: '结束' });
+    const stop = btns.createEl('button', { cls: 'river-stop', text: '停止' });
     stop.onclick = async (e) => { e.stopPropagation(); await plugin.stopCurrent(); };
     if (!run.pausedAt && activeRunMs(run, status.now) > STALE_MS) {
       cur.createDiv({ cls: 'river-cur-warn', text: '跑了半天，是不是忘了点下一件事' });
@@ -2824,6 +2836,51 @@ function renderPomoPane(container, plugin) {
 
 /* ---------------- 面板视图 ---------------- */
 
+/** 手机端的河流面板：全屏 Modal，关闭后回到打开前的笔记，不占用主视图 */
+class RiverPanelModal extends Modal {
+  constructor(app, plugin) {
+    super(app);
+    this.plugin = plugin;
+    this._seq = 0;
+    this._lastKey = '';
+    this._hostEl = null;
+    this._tickTimer = null;
+  }
+
+  onOpen() {
+    this.modalEl.addClass('river-panel-modal');
+    this.titleEl.setText('Time River');
+    const closeBtn = this.titleEl.createEl('button', { cls: 'river-panel-modal-close', text: '关闭' });
+    closeBtn.setAttribute('aria-label', '关闭河流面板');
+    closeBtn.onclick = () => this.close();
+    this._hostEl = this.contentEl.createDiv({ cls: 'river-panel-modal-host' });
+    this.plugin._openViews = (this.plugin._openViews || 0) + 1;
+    if (this.plugin._startUiTicker) this.plugin._startUiTicker();
+    this._tickTimer = window.setInterval(() => this.tick(), 1000);
+    void this.refresh();
+  }
+
+  onClose() {
+    if (this._tickTimer) window.clearInterval(this._tickTimer);
+    this._tickTimer = null;
+    if (this.plugin._panelModal === this) this.plugin._panelModal = null;
+    this.plugin._openViews = Math.max(0, (this.plugin._openViews || 1) - 1);
+    if (!this.plugin._openViews && this.plugin._stopUiTicker) this.plugin._stopUiTicker();
+    this.contentEl.empty();
+  }
+
+  tick() {
+    if (!this._hostEl) return;
+    RiverPanelView.prototype.tick.call({ contentEl: this._hostEl, plugin: this.plugin });
+  }
+
+  refresh() {
+    if (!this._hostEl) return Promise.resolve();
+    const host = { contentEl: this._hostEl, plugin: this.plugin };
+    return RiverPanelView.prototype.refresh.call(host);
+  }
+}
+
 class RiverPanelView extends ItemView {
   constructor(leaf, plugin) {
     super(leaf);
@@ -3081,7 +3138,7 @@ class QuickStartModal extends Modal {
     });
     const category = categoryInput(contentEl, this.plugin, this.plugin.settings.selectedCategory);
     const row = contentEl.createDiv({ cls: 'river-modal-actions' });
-    const stopBtn = row.createEl('button', { text: '结束当前' });
+    const stopBtn = row.createEl('button', { text: '停止当前' });
     const ok = row.createEl('button', { cls: 'mod-cta', text: '开始' });
 
     const submit = async () => {
@@ -3122,14 +3179,14 @@ class StaleSessionModal extends Modal {
     contentEl.createDiv({ cls: 'river-times-sep', text: '是忘了切下一件事吗？' });
 
     const row = contentEl.createDiv({ cls: 'river-times' });
-    row.createSpan({ cls: 'river-times-sep', text: '结束在' });
+    row.createSpan({ cls: 'river-times-sep', text: '停止在' });
     const input = row.createEl('input', { type: 'time', cls: 'river-time-input' });
     input.value = msToTimeStr(Date.now());
 
     const actions = contentEl.createDiv({ cls: 'river-modal-actions' });
     const keep = actions.createEl('button', { text: '继续跑' });
     const stopAt = actions.createEl('button', { text: '按上面的时间' });
-    const stopNow = actions.createEl('button', { cls: 'mod-cta', text: '结束在现在' });
+    const stopNow = actions.createEl('button', { cls: 'mod-cta', text: '停止在现在' });
 
     keep.onclick = () => this.close();
     stopNow.onclick = async () => { this.close(); await this.plugin.finishStale(this.run, Date.now()); };

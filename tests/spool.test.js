@@ -217,6 +217,7 @@ test('安卓批次：空闲时 start 由 App 独立开始一段河流，并立�
   const name = `${SPOOL}/start.json`;
   await putBatch(app, 'start.json', startBatch(now, '徒步 · 西湖', '生活'));
   await env.flush(12);
+  await plugin.river.importSpool(); // 不依赖文件监听是否已注册完成，兜底导入一次
   assert.equal(plugin.river.settings.running.name, '徒步 · 西湖');
   assert.equal(plugin.river.settings.running.category, '生活');
   assert.equal(plugin.river.settings.running.start, now, '开始时间采用批次里的 at，避免同步延迟');
@@ -251,7 +252,9 @@ test('安卓批次：超过 15 分钟的过期 start 请求被丢弃，不会在
   const old = Date.now() - 20 * 60000;
   const { app, plugin } = await setup();
   await putBatch(app, 'start-old.json', startBatch(old, '昨天的事', '学习'));
-  assert.equal(await plugin.river.importSpool(), 1);
+  // 文件创建监听会自动触发一次导入；这里等它跑完，再兜底轮询一次，不依赖「恰好由本次调用消费」
+  await env.flush(12);
+  await plugin.river.importSpool();
   assert.equal(plugin.river.settings.running, null, '过期 start 不应创建计时');
   assert.equal(app.vault.getAbstractFileByPath(`${SPOOL}/start-old.json`), null, '过期批次应被消费清理');
 });

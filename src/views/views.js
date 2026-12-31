@@ -172,6 +172,16 @@ async function buildCtx(plugin, view, tab) {
         }
         return new QuickCreateModal(p, type).open();
       },
+      createTaskTitle(title) {
+        const t = String(title || '').trim();
+        if (!t) { p.notify('请输入任务标题'); return Promise.resolve(null); }
+        return p.guard(async () => {
+          const file = await p.core.createObject('Task', t);
+          const path = file && file.path ? file.path : '';
+          p.notify('已新建任务：' + t);
+          return path;
+        });
+      },
       createBase() { return this.createAndOpen(() => p.core.createBase()); },
       createCanvas() { return this.createAndOpen(() => p.core.createCanvas()); },
       createAndOpen(create) {

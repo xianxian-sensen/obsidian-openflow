@@ -318,13 +318,47 @@ function todayPane(ctx) {
       h('span', { class: 'flow-action-beta', text: '（Beta）' }),
       h('button', { class: 'flow-core-help-button flow-action-list-help', type: 'button', 'aria-label': '清单说明', title: '按状态与日期分组：逾期、进行中、待处理、待开始、未排期', html: ACTION_ICONS.help, onClick: () => ctx.actions && ctx.actions.notify && ctx.actions.notify('今日行动显示当前待行动事项；选择往日日期后可查看当日计划内事项及完成情况。点分组标签可折叠。') })),
     h('div', { class: 'flow-action-toolbar-date' }, actionDatePicker(ctx, selectedDate, todayKey)),
-    h('div', { class: 'flow-action-toolbar-end' },
-      h('button', { class: 'flow-core-text-button flow-core-text-button-link flow-action-checkin-summary', type: 'button', text: '新建任务', onClick: () => ctx.actions?.create?.('Task') })));
+    h('div', { class: 'flow-action-toolbar-end' }));
+  const quickCreate = taskQuickCreate(ctx);
   const body = h('div', { class: 'flow-action-pane-body' });
   const missed = missedReminders(ctx);
   if (missed) body.appendChild(missed);
   body.appendChild(checklist(ctx, records, { isProject, emptyText: filterLabel ? `「${filterLabel}」下没有${isProject ? '项目' : '任务'}。` : '' }));
-  return h('section', { class: 'flow-report-actions-section flow-action-pane' }, toolbar, filterBar, body);
+  return h('section', { class: 'flow-report-actions-section flow-action-pane' }, quickCreate, toolbar, filterBar, body);
+}
+
+/* ---------------- 今日行动 · 顶部单行新建任务（与未来规划的新建日程对齐） ---------------- */
+function taskCreateRequest(ctx, title) {
+  const actions = ctx.actions || {};
+  const notify = actions.notify || (() => {});
+  const text = String(title || '').trim();
+  if (!text) { notify('请输入任务标题'); return null; }
+  if (typeof actions.createTaskTitle === 'function') {
+    try {
+      const ret = actions.createTaskTitle(text);
+      return Promise.resolve(ret).then(() => { if (ctx.rerender) ctx.rerender(); }, err => notify((err && err.message) || '新建任务失败'));
+    } catch (err) { notify((err && err.message) || '新建任务失败'); return null; }
+  }
+  // 宿主还没有 createTaskTitle 时的兜底：打开完整的新建任务表单
+  if (typeof actions.create === 'function') actions.create('Task');
+  return null;
+}
+function taskQuickCreate(ctx) {
+  const input = h('input', { class: 'flow-action-agenda-create-input flow-action-task-create-input', type: 'text', placeholder: '新建任务：输入标题后回车', 'aria-label': '任务标题' });
+  const submit = () => {
+    const text = (input.value || '').trim();
+    if (!text) { input.focus(); return; }
+    input.value = '';
+    taskCreateRequest(ctx, text);
+  };
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); submit(); }
+    else if (e.key === 'Escape') { e.preventDefault(); input.value = ''; }
+  });
+  return h('div', { class: 'flow-action-log-create flow-action-task-create' },
+    h('div', { class: 'flow-action-agenda-create' },
+      input,
+      h('button', { class: 'flow-core-button-neutral flow-core-button-compact', type: 'button', text: '新建', onClick: submit })));
 }
 
 /* ---------------- A-06：未来规划 · 新建日程 ---------------- */

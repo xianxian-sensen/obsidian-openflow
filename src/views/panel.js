@@ -536,7 +536,8 @@ function capturePanel(ctx) {
   const heading = browsing
     ? `${displayMonth.getFullYear()} 年 ${displayMonth.getMonth() + 1} 月`
     : `${selected.getMonth() + 1}月${selected.getDate()}日`;
-  const collapsed = state.captureCalendarCollapsed === true;
+  // 速记先写再说：日历默认折叠，需要翻看日期时再展开
+  const collapsed = state.captureCalendarCollapsed !== false;
   const shiftMonth = n => { state.captureMonthOffset = monthOffset + n; if (ctx.rerender) ctx.rerender(); };
   const controls = h('div', { class: 'flow-quick-capture-calendar-controls' },
     h('button', {
@@ -696,9 +697,10 @@ function capturePanel(ctx) {
   list.appendChild(h('div', { class: 'flow-quick-capture-timeline-footer' }));
 
   const main = h('div', { class: 'flow-quick-capture-main' }, side,
-    h('div', { class: 'flow-quick-capture-col-main' }, composer, list));
+    h('div', { class: 'flow-quick-capture-col-main' }, list));
   const view = h('div', { class: 'flow-unified-panel-surface flow-quick-capture-view' },
-    frozen, h('div', { class: 'flow-quick-capture-scroll' }, main));
+    frozen, h('div', { class: 'flow-quick-capture-scroll' },
+      h('div', { class: 'flow-quick-capture-top' }, composer), main));
   return view;
 }
 
@@ -1117,7 +1119,9 @@ function riverPanel(ctx) {
 function render(root, ctx, opts = {}) {
   const state = ctx.state || (ctx.state = {});
   const LABELS = { 动作: 'dock', 速记: 'capture', 收藏: 'recent', 创作: 'creation', 河流: 'river', 打卡: 'checkin' };
-  const rawTab = state.tab || opts.tab || ctx.tab || 'dock';
+  // 页签记忆：先看本次会话，再看 data.json 里上次停在哪一页（重启后接着停在那儿）
+  const savedTab = ctx.plugin && ctx.plugin.data && ctx.plugin.data.panelTab;
+  const rawTab = state.tab || opts.tab || ctx.tab || savedTab || 'dock';
   const tab = TABS.some(t => t[0] === rawTab) ? rawTab : (LABELS[rawTab] || 'dock');
   const riverHost = ctx.plugin && ctx.plugin.river;
   if (riverHost) riverHost.unmountGroup('panel');
@@ -1138,7 +1142,15 @@ function render(root, ctx, opts = {}) {
     role: 'tab',
     'aria-selected': id === tab ? 'true' : 'false',
     type: 'button',
-    onClick: () => { state.tab = id; if (ctx.rerender) ctx.rerender(); else render(root, ctx, Object.assign({}, opts, { tab: id })); },
+    onClick: () => {
+      state.tab = id;
+      if (ctx.plugin && ctx.plugin.data && ctx.plugin.data.panelTab !== id) {
+        ctx.plugin.data.panelTab = id;
+        if (typeof ctx.plugin.guard === 'function') ctx.plugin.guard(() => ctx.plugin.saveData());
+        else ctx.plugin.saveData && ctx.plugin.saveData();
+      }
+      if (ctx.rerender) ctx.rerender(); else render(root, ctx, Object.assign({}, opts, { tab: id }));
+    },
   }, h('span', { class: 'flow-unified-panel-tab-label', text: label })));
   const tabList = h('div', { class: 'flow-unified-panel-tabs', role: 'tablist', 'aria-label': 'FLO.W 面板切换' }, tabButtons);
   const tabRow = h('div', { class: 'flow-unified-panel-tabrow' }, tabList);

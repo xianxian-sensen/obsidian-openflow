@@ -35,3 +35,27 @@
 .openflow-goal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
 .openflow-help-modal .openflow-help-body p{margin:0 0 8px;color:var(--text-normal);font-size:13px;line-height:1.7}
 .openflow-help-modal h3{margin-bottom:10px}
+
+/* 命令面板唤起的单行输入弹窗（记录一行 / 新建任务） */
+.modal.flow-line-prompt {
+  width: min(460px, calc(100vw - 32px));
+}
+.flow-line-prompt-input {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: var(--flow-radius-sm, 8px);
+  border: 1px solid var(--flow-border, var(--background-modifier-border));
+  background: var(--flow-fill-soft, var(--background-primary));
+  color: var(--flow-text, var(--text-normal));
+  font-size: var(--flow-font-body, 14px);
+}
+.flow-line-prompt-input:focus {
+  outline: none;
+  border-color: var(--flow-accent, var(--interactive-accent));
+}
+.flow-line-prompt-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}

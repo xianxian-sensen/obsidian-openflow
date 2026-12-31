@@ -21,7 +21,8 @@ function draw(now, state = {}, current = null) {
   const root = document.createElement('div');
   const ctx = {
     now: new Date(now),
-    state: Object.assign({ tab: 'capture' }, state),
+    // 日历回归用例默认展开日历；「默认折叠」由专门的用例覆盖
+    state: Object.assign({ tab: 'capture', captureCalendarCollapsed: false }, state),
     app: { captures: [] },
     settings: { dailyFolder: '日记' },
     records: [], current,
@@ -82,4 +83,26 @@ test('速记卡：月末翻月不会溢出到下个月（3 月 31 日翻到 2 �
   // 2026 年 2 月只有 28 天，锚点收敛到 28 号而不是溢出到 3 月 3 日
   assert.ok(v.days.includes(28));
   assert.equal(v.weeks.length, 6);
+});
+
+test('速记页：日历默认折叠，输入框排在日历上方', () => {
+  const root = document.createElement('div');
+  const ctx = {
+    now: new Date('2026-12-31T12:00:00'),
+    state: { tab: 'capture' }, // 不显式设置 captureCalendarCollapsed
+    app: { captures: [] },
+    settings: { dailyFolder: '日记' },
+    records: [], current: null,
+    mobile: true,
+    actions: {},
+  };
+  render(root, ctx, { tab: 'capture' });
+  // 默认折叠：不渲染月网格，但日历头还在（可再展开）
+  assert.equal(root.querySelector('.flow-quick-capture-calendar-grid'), null);
+  assert.ok(root.querySelector('.flow-quick-capture-calendar.is-collapsed'));
+  const composer = root.querySelector('.flow-quick-capture-composer');
+  const calendar = root.querySelector('.flow-quick-capture-calendar');
+  assert.ok(composer && calendar);
+  // 输入框在日历之前（上方）
+  assert.ok(composer.compareDocumentPosition(calendar) & Node.DOCUMENT_POSITION_FOLLOWING);
 });

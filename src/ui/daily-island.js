@@ -275,6 +275,7 @@ function activeKind(plugin) {
 function createIsland(plugin) {
   const nav = document.createElement('nav');
   nav.className = ISLAND_CLASS;
+  nav.__flowIslandPlugin = plugin; // 标记归属，避免不同插件实例（如测试台里的前后两个）互相复用节点
   nav.setAttribute('aria-label', '当日页面切换');
   for (const [kind, label] of ITEMS) {
     const btn = document.createElement('button');
@@ -377,7 +378,12 @@ function onItem(plugin, kind) {
     else if (kind === 'tasks') await openActionAt(plugin, date);
     refreshDailyIsland(plugin);
     // 个别宿主的 activeLeaf 在切页后稍晚才更新，补一次延迟刷新。
-    try { window.setTimeout(() => { try { refreshDailyIsland(plugin); } catch (_) { /* ignore */ } }, 200); } catch (_) { /* ignore */ }
+    try {
+      window.setTimeout(() => {
+        if (!plugin || plugin.unloading) return;
+        try { refreshDailyIsland(plugin); } catch (_) { /* ignore */ }
+      }, 200);
+    } catch (_) { /* ignore */ }
   });
 }
 
@@ -388,6 +394,8 @@ function refreshDailyIsland(plugin) {
   }
   const kind = activeKind(plugin);
   let nav = document.querySelector('.' + ISLAND_CLASS);
+  // 不是本插件实例画的节点就丢掉重建（旧实例残留的定时器可能在文档上留下它的灵动岛）
+  if (nav && nav.__flowIslandPlugin !== plugin) { nav.remove(); nav = null; }
   if (!kind) {
     if (nav) nav.remove();
     return null;
