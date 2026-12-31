@@ -59,15 +59,15 @@ test('安卓批次：暂停 → 继续 → 停止，插件端逐条解析并写�
   const p1 = now - 180 * minute;
   const p2 = now - 120 * minute;
   const p3 = now - 30 * minute;
-  const { app, plugin } = await setup({
-    running: { name: '深度阅读 · 设计系统', color: '#177CB0', category: '学习', start },
-  });
-  // date 是插件自己按 start 算的；模拟桌面端开始时的落盘形态
-  plugin.river.settings.running = { name: '深度阅读 · 设计系统', color: '#177CB0', category: '学习', start, date: new Date(start).toISOString().slice(0, 10) };
+  const { app, plugin } = await setup({ categories: ['学习'], minSeconds: 60 });
+  // 等 onLayoutReady 里的 recover/监听注册都完成，再装入要模拟的当前计时
+  await env.waitFor(() => plugin.river._layoutReady, '河流布局就绪');
+  plugin.river.settings.running = { name: '深度阅读 · 设计系统', color: '#177CB0', category: '学习', start, date: M.dayKey(new Date(start)) };
 
   // 1) 暂停：expectedPausedAt 为 null
   await putBatch(app, batchName(p1), batch('pause', p1, start, null));
   await env.flush(12);
+  await plugin.river.importSpool();
   assert.equal(plugin.river.settings.running.pausedAt, p1);
   assert.equal(app.vault.getAbstractFileByPath(`${SPOOL}/${batchName(p1)}`), null, '已消费批次应被删除');
   assert.equal(app.__savedData.data.river.running.pausedAt, p1, '落盘形状应为 data.river.running.pausedAt');
@@ -75,6 +75,7 @@ test('安卓批次：暂停 → 继续 → 停止，插件端逐条解析并写�
   // 2) 继续：expectedPausedAt 是同一个暂停时间
   await putBatch(app, batchName(p2), batch('resume', p2, start, p1));
   await env.flush(12);
+  await plugin.river.importSpool();
   assert.equal(plugin.river.settings.running.pausedAt, undefined);
   assert.deepEqual(plugin.river.settings.running.pauses, [[p1, p2]]);
 
@@ -84,7 +85,7 @@ test('安卓批次：暂停 → 继续 → 停止，插件端逐条解析并写�
   await plugin.river.importSpool(); // 串行队列：等自动导入把日记行写完（新文件有 900ms 延迟）
   assert.equal(plugin.river.settings.running, null);
 
-  const day = new Date(start).toISOString().slice(0, 10);
+  const day = M.dayKey(new Date(start));
   const file = app.vault.getAbstractFileByPath(`记录/河流/${day.slice(0, 4)}/${day.slice(0, 7)}.md`);
   assert.ok(file, '停止后应写入当天的河流记录');
   const text = await app.vault.read(file);

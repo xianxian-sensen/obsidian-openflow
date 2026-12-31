@@ -1626,11 +1626,13 @@ test('河流页签挂在面板里，能开始一段并写进日记的 🌊 河�
   const river = plugin.river;
   await river.startWith('写测试');
   assert.ok(river.settings.running && river.settings.running.name === '写测试', '开始后应有 running 状态');
-  river.settings.running.start = Date.now() - 8 * 60000; // 假装已经做了 8 分钟
+  const start = Date.now() - 8 * 60000; // 假装已经做了 8 分钟
+  river.settings.running.start = start;
   await river.stopCurrent();
   await env.flush();
 
-  const path = river.riverPath(M.dayKey());
+  // 行属于开始的那一天；跨本地午夜运行时仍以开始日为准
+  const path = river.riverPath(M.dayKey(new Date(start)));
   const file = app.vault.getAbstractFileByPath(path);
   assert.ok(file, '结束一段后应创建/找到当天河流记录：' + path);
   const text = await app.vault.read(file);
