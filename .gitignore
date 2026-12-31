@@ -2,8 +2,11 @@ node_modules/
 /main.js
 *.log
 design/gaps/
+android/build/
 design/preview/audit-*.html
 design/preview/vault-*.html
 design/preview/fix2-*.html
 design/preview/d-*.html
 design/preview/d-*.png
+
+android/debug.keystore

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TimeRiver</string>
+    <string name="notification_channel_timer">计时中</string>
+    <string name="notification_channel_alert">提醒</string>
+    <string name="notification_channel_nudge">轻提醒</string>
+</resources>
