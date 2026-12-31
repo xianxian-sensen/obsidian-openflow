@@ -1,57 +1,463 @@
 package com.sensen.openflow.timeriver;
 
 import android.Manifest;
-import android.app.*;
-import android.content.*;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.graphics.Color;
-import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
-import android.os.*;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
-import android.view.*;
-import android.graphics.PixelFormat;
-import android.widget.*;
+import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import com.sensen.openflow.timeriver.core.OpLog;
 import com.sensen.openflow.timeriver.core.RiverState;
 import com.sensen.openflow.timeriver.core.RiverStore;
+import com.sensen.openflow.timeriver.svc.BallService;
+import com.sensen.openflow.timeriver.svc.TimerService;
+import com.sensen.openflow.timeriver.ui.FlowActivity;
+import com.sensen.openflow.timeriver.ui.FlowTheme;
+import com.sensen.openflow.timeriver.ui.FlowUi;
+import com.sensen.openflow.timeriver.ui.HistoryScreen;
+import com.sensen.openflow.timeriver.ui.HomeScreen;
+import com.sensen.openflow.timeriver.ui.ScreenHost;
+import com.sensen.openflow.timeriver.ui.SettingsScreen;
 
-/** TimeRiver MVP: reads data.json, writes only spool batches, and mirrors the active state. */
-public final class MainActivity extends Activity {
+/** TimeRiver 主界面：底部三页（河流 / 记录 / 设置），只读 data.json，动作只写 spool。 */
+public final class MainActivity extends FlowActivity implements ScreenHost {
+
+    public static final String EXTRA_TAB = "tab";
     private static final int VAULT = 70, SPOOL = 71, NOTICE = 72;
+    private static final int NOTIFICATION_TEST_ID = 99;
+    private static final String CHANNEL_ALERT = "alert";
+    private static final String UI_PREFS = "flow_ui";
+    private static final String KEY_BALL_ENABLED = "ball_enabled";
+
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private RiverStore store; private RiverState state = RiverState.IDLE; private String pending;
-    private TextView status; private LinearLayout actions; private View capsule; private WindowManager wm;
-    private final Runnable poll = new Runnable() { public void run() { refresh(); handler.postDelayed(this, 2000); } };
-    @Override public void onCreate(Bundle b) { super.onCreate(b); store = new RiverStore(this); wm=getSystemService(WindowManager.class); build(); startTimerService(); }
-    private void startTimerService() { Intent i = new Intent(this, com.sensen.openflow.timeriver.svc.TimerService.class); try { if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i); } catch (SecurityException ignored) { } }
-    @Override protected void onResume() { super.onResume(); refresh(); handler.removeCallbacks(poll); handler.post(poll); }
-    @Override protected void onPause() { handler.removeCallbacks(poll); hideCapsule(); super.onPause(); }
-    private void build() {
-        ScrollView scroll=new ScrollView(this); LinearLayout root=new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setPadding(dp(20),dp(24),dp(20),dp(20)); scroll.addView(root);
-        TextView title=text(root,"TimeRiver",28); title.setTextColor(0xff177cb0); text(root,"OpenFlow 伴生河流 · 只读状态，spool 写动作",14);
-        status=text(root,"正在检查授权…",18); actions=new LinearLayout(this); actions.setOrientation(LinearLayout.VERTICAL); root.addView(actions);
-        Button vault=button(root,"授权 OpenFlow 知识库（只读）",v->pick(false)); Button spool=button(root,"授权 openflow/spool（读写）",v->pick(true));
-        Button notice=button(root,"开启系统通知",v->requestNotice()); Button overlay=button(root,"开启悬浮窗",v->openOverlay()); Button preview=button(root,"显示悬浮胶囊",v->showCapsule());
-        setContentView(scroll); refresh();
+
+    private RiverStore store;
+    private RiverState state = RiverState.IDLE;
+    private boolean vaultOk, spoolOk;
+    private boolean loading = true;
+    private boolean loadedOnce = false;
+    private boolean refreshing = false;
+    private boolean resumed = false;
+    private boolean opPending = false;
+    private boolean ballRequested = false;
+    private boolean historyDirty = true;
+    private int tab = 0;
+
+    private FrameLayout content;
+    private TextView headerTitle;
+    private TextView headerSubtitle;
+    private ImageView btnTheme;
+    private LinearLayout[] navItems;
+    private HomeScreen home;
+    private HistoryScreen history;
+    private SettingsScreen settings;
+
+    private final Runnable poll = new Runnable() {
+        @Override public void run() {
+            refresh();
+            if (resumed) handler.postDelayed(this, 2000);
+        }
+    };
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        applySystemBars();
+        store = new RiverStore(this);
+        vaultOk = store.hasVault();
+        spoolOk = store.hasSpool();
+
+        setContentView(R.layout.activity_main);
+        content = findViewById(R.id.content);
+        headerTitle = findViewById(R.id.header_title);
+        headerSubtitle = findViewById(R.id.header_subtitle);
+        btnTheme = findViewById(R.id.btn_theme);
+        navItems = new LinearLayout[]{
+                findViewById(R.id.nav_river),
+                findViewById(R.id.nav_history),
+                findViewById(R.id.nav_settings)};
+        for (int i = 0; i < navItems.length; i++) {
+            final int index = i;
+            navItems[i].setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { selectTab(index); }
+            });
+        }
+        btnTheme.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                boolean night = FlowTheme.isNight(MainActivity.this);
+                FlowTheme.setMode(MainActivity.this, night ? FlowTheme.MODE_LIGHT : FlowTheme.MODE_DARK);
+                recreate();
+            }
+        });
+        paintThemeButton();
+
+        home = new HomeScreen(this, this);
+        history = new HistoryScreen(this, this);
+        settings = new SettingsScreen(this, this);
+
+        tab = getIntent().getIntExtra(EXTRA_TAB, 0);
+        if (tab < 0 || tab > 2) tab = 0;
+        showTab(tab);
+
+        startTimerService();
+        refresh();
     }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        int target = intent.getIntExtra(EXTRA_TAB, -1);
+        if (target >= 0 && target <= 2) selectTab(target);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        resumed = true;
+        refreshPermissions();
+        paintThemeButton();
+        home.update();
+        if (tab == 1 && historyDirty) {
+            history.update();
+            historyDirty = false;
+        }
+        if (tab == 2) settings.update();
+        handler.removeCallbacks(poll);
+        handler.post(poll);
+    }
+
+    @Override
+    protected void onPause() {
+        resumed = false;
+        handler.removeCallbacks(poll);
+        super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        handler.removeCallbacks(poll);
+        super.onDestroy();
+    }
+
+    private void paintThemeButton() {
+        btnTheme.setImageResource(FlowTheme.isNight(this) ? R.drawable.ic_sun : R.drawable.ic_moon);
+        btnTheme.setImageTintList(android.content.res.ColorStateList.valueOf(FlowUi.color(this, R.color.flow_icon)));
+    }
+
+    private void startTimerService() {
+        Intent i = new Intent(this, TimerService.class);
+        try {
+            if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
+        } catch (Exception ignored) {
+            // 系统限制后台启动时忽略；界面仍可用。
+        }
+    }
+
+    // ---------- 页面切换 ----------
+    public void selectTab(int index) {
+        if (index < 0 || index > 2) return;
+        tab = index;
+        showTab(tab);
+    }
+
+    private void showTab(int index) {
+        content.removeAllViews();
+        View page;
+        if (index == 0) {
+            page = home.view();
+            headerTitle.setText(R.string.app_name);
+            headerSubtitle.setText(FlowUi.dateLine());
+            home.update();
+        } else if (index == 1) {
+            page = history.view();
+            headerTitle.setText(R.string.nav_history);
+            headerSubtitle.setText(R.string.history_subtitle);
+            history.update();
+            historyDirty = false;
+        } else {
+            page = settings.view();
+            headerTitle.setText(R.string.nav_settings);
+            headerSubtitle.setText(R.string.settings_subtitle);
+            settings.update();
+        }
+        content.addView(page, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        for (int i = 0; i < navItems.length; i++) navItems[i].setSelected(i == index);
+    }
+
+    // ---------- 状态读取 ----------
+    private void refreshPermissions() {
+        vaultOk = store.hasVault();
+        spoolOk = store.hasSpool();
+    }
+
     private void refresh() {
-        new Thread(() -> { RiverState s; try{s=store.hasVault()?store.read():RiverState.IDLE;}catch(Exception e){s=RiverState.IDLE;} final RiverState got=s; runOnUiThread(()->render(got)); }).start();
+        if (refreshing) return;
+        refreshing = true;
+        loading = !loadedOnce;
+        new Thread(new Runnable() {
+            @Override public void run() {
+                final boolean v = store.hasVault();
+                final boolean s = store.hasSpool();
+                RiverState snapshot = null;
+                try {
+                    if (v) snapshot = store.read();
+                } catch (Exception ignored) {
+                    // 读取失败保留上一次已确认的快照，界面显示旧状态而不是闪回空闲。
+                }
+                final RiverState got = snapshot;
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        refreshing = false;
+                        loadedOnce = true;
+                        loading = false;
+                        vaultOk = v;
+                        spoolOk = s;
+                        if (got != null) state = got;
+                        else if (!v) state = RiverState.IDLE;
+                        applyState();
+                    }
+                });
+            }
+        }, "timeriver-read").start();
     }
-    private void render(RiverState s) { state=s; boolean active=s.start>0; String p=store.hasSpool()?"spool 已授权":"spool 未授权"; String v=store.hasVault()?"知识库已授权":"知识库未授权"; status.setText(v+" · "+p+"\n"+(active?s.name+" · "+clock(s.elapsed(System.currentTimeMillis())):("空闲"))+(s.pausedAt>0?" · 已暂停":"")); actions.removeAllViews();
-        if(active && store.hasSpool()) { if(s.pausedAt>0) action("继续", "resume"); else action("暂停", "pause"); action("停止", "stop"); }
-        if(active && Settings.canDrawOverlays(this)) showCapsule(); else hideCapsule();
+
+    private void applyState() {
+        home.update();
+        if (tab == 1 && historyDirty) {
+            history.update();
+            historyDirty = false;
+        }
+        if (tab == 2) settings.update();
+        syncBall();
     }
-    private void action(String label,String op){ Button b=new Button(this); b.setText(label); b.setOnClickListener(v->enqueue(op)); actions.addView(b); }
-    private void enqueue(String op) { if(state.start==0)return; new Thread(()->{try{String f=store.enqueue(op,System.currentTimeMillis(),state); pending=f; runOnUiThread(()->{toast("已排队："+op); render(state);});}catch(Exception e){runOnUiThread(()->toast(e.getMessage()));}}).start(); }
-    private void pick(boolean spool){ startActivityForResult(store.picker(spool),spool?SPOOL:VAULT); }
-    @Override protected void onActivityResult(int r,int c,Intent d){super.onActivityResult(r,c,d);if(c!=RESULT_OK)return;try{store.accept(r==SPOOL,d);refresh();}catch(Exception e){toast(e.getMessage());}}
-    private void requestNotice(){if(Build.VERSION.SDK_INT>=33)requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},NOTICE);else startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName()));}
-    private void openOverlay(){try{startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName())));}catch(Exception e){toast("请到系统设置开启悬浮窗");}}
-    private void showCapsule(){if(capsule!=null||!Settings.canDrawOverlays(this)||state.start==0)return; TextView v=new TextView(this);v.setTextColor(Color.WHITE);v.setGravity(Gravity.CENTER);v.setPadding(dp(14),0,dp(14),0);v.setBackground(round(state.color));v.setOnClickListener(x->hideCapsule());WindowManager.LayoutParams p=new WindowManager.LayoutParams(-2,dp(42),WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,PixelFormat.TRANSLUCENT);p.gravity=Gravity.TOP|Gravity.CENTER_HORIZONTAL;p.y=dp(8);try{wm.addView(v,p);capsule=v;}catch(Exception e){}}
-    private void hideCapsule(){if(capsule!=null){try{wm.removeView(capsule);}catch(Exception e){}capsule=null;}}
-    private GradientDrawable round(int c){GradientDrawable g=new GradientDrawable();g.setColor(c);g.setCornerRadius(dp(24));return g;}
-    private TextView text(LinearLayout r,String s,int z){TextView t=new TextView(this);t.setText(s);t.setTextSize(z);t.setPadding(0,dp(8),0,dp(8));r.addView(t);return t;}
-    private Button button(LinearLayout r,String s,View.OnClickListener l){Button b=new Button(this);b.setText(s);b.setOnClickListener(l);r.addView(b);return b;}
-    private int dp(int x){return Math.round(x*getResources().getDisplayMetrics().density);} private void toast(String s){Toast.makeText(this,s==null?"操作失败":s,Toast.LENGTH_LONG).show();}
-    private String clock(long ms){long sec=Math.max(0,ms/1000),h=sec/3600,m=(sec%3600)/60,s=sec%60;return h>0?String.format("%d:%02d:%02d",h,m,s):String.format("%02d:%02d",m,s);}
+
+    private void syncBall() {
+        boolean shouldShow = state.start > 0 && ballEnabled() && canDrawOverlays();
+        if (shouldShow) {
+            if (!ballRequested) {
+                try {
+                    startService(new Intent(this, BallService.class));
+                    ballRequested = true;
+                } catch (Exception e) {
+                    ballRequested = false;
+                }
+            }
+        } else if (ballRequested) {
+            ballRequested = false;
+            try {
+                stopService(new Intent(this, BallService.class));
+            } catch (Exception ignored) { }
+        }
+    }
+
+    // ---------- ScreenHost ----------
+    @Override public RiverState state() { return state; }
+
+    @Override public boolean loading() { return loading; }
+
+    @Override public boolean hasVault() { return vaultOk; }
+
+    @Override public boolean hasSpool() { return spoolOk; }
+
+    @Override public boolean hasNoticePermission() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            return checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+        }
+        NotificationManager nm = getSystemService(NotificationManager.class);
+        return nm != null && nm.areNotificationsEnabled();
+    }
+
+    @Override public boolean canDrawOverlays() {
+        return Settings.canDrawOverlays(this);
+    }
+
+    @Override public boolean capsuleShowing() {
+        return ballRequested && ballEnabled() && canDrawOverlays() && state.start > 0;
+    }
+
+    @Override public boolean ballEnabled() {
+        return getSharedPreferences(UI_PREFS, MODE_PRIVATE).getBoolean(KEY_BALL_ENABLED, true);
+    }
+
+    @Override public void setBallEnabled(boolean enabled) {
+        getSharedPreferences(UI_PREFS, MODE_PRIVATE).edit().putBoolean(KEY_BALL_ENABLED, enabled).apply();
+        if (!enabled) {
+            ballRequested = false;
+            try {
+                stopService(new Intent(this, BallService.class));
+            } catch (Exception ignored) { }
+        }
+        syncBall();
+    }
+
+    @Override public String themeMode() {
+        return FlowTheme.mode(this);
+    }
+
+    @Override public void enqueueOp(String op) {
+        if (state.start == 0) {
+            toast(getString(R.string.toast_no_state));
+            return;
+        }
+        if (opPending) return;
+        if (!spoolOk) {
+            toast(getString(R.string.toast_spool_missing));
+            selectTab(2);
+            return;
+        }
+        opPending = true;
+        final RiverState snapshot = state;
+        final String action = op;
+        new Thread(new Runnable() {
+            @Override public void run() {
+                try {
+                    long now = System.currentTimeMillis();
+                    final String file = store.enqueue(action, now, snapshot);
+                    OpLog.add(MainActivity.this, file, action, snapshot, now);
+                    runOnUiThread(new Runnable() {
+                        @Override public void run() {
+                            opPending = false;
+                            historyDirty = true;
+                            toast(getString(R.string.toast_op_queued, FlowUi.batchShort(file)));
+                            refresh();
+                        }
+                    });
+                } catch (final Exception e) {
+                    runOnUiThread(new Runnable() {
+                        @Override public void run() {
+                            opPending = false;
+                            toast(e.getMessage());
+                            refresh();
+                        }
+                    });
+                }
+            }
+        }, "timeriver-op").start();
+    }
+
+    @Override public void pickFolder(boolean spool) {
+        if (spool && !store.hasVault()) {
+            toast(getString(R.string.toast_need_vault));
+            return;
+        }
+        try {
+            startActivityForResult(store.picker(spool), spool ? SPOOL : VAULT);
+        } catch (Exception e) {
+            toast(e.getMessage());
+        }
+    }
+
+    @Override public void requestNotice() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTICE);
+        } else {
+            openAppNotificationSettings();
+        }
+    }
+
+    @Override public void openOverlay() {
+        try {
+            Intent i = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()));
+            startActivity(i);
+        } catch (Exception e) {
+            try {
+                startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION));
+            } catch (Exception ignored) {
+                toast(getString(R.string.toast_need_overlay));
+            }
+        }
+    }
+
+    @Override public void openAppNotificationSettings() {
+        try {
+            Intent i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+            startActivity(i);
+        } catch (Exception e) {
+            toast(getString(R.string.toast_need_notice));
+        }
+    }
+
+    @Override public void sendTestNotification() {
+        if (!hasNoticePermission()) {
+            toast(getString(R.string.toast_need_notice));
+            requestNotice();
+            return;
+        }
+        NotificationManager nm = getSystemService(NotificationManager.class);
+        if (nm == null) return;
+        NotificationChannel channel = new NotificationChannel(CHANNEL_ALERT,
+                getString(R.string.notification_channel_alert), NotificationManager.IMPORTANCE_DEFAULT);
+        channel.setDescription("TimeRiver 测试与提醒");
+        nm.createNotificationChannel(channel);
+
+        Intent open = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent pi = PendingIntent.getActivity(this, 3, open,
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        Notification n = new Notification.Builder(this, CHANNEL_ALERT)
+                .setSmallIcon(R.drawable.ic_river)
+                .setColor(getColor(R.color.flow_accent))
+                .setContentTitle(getString(R.string.test_notice_title))
+                .setContentText(getString(R.string.test_notice_text))
+                .setContentIntent(pi)
+                .setAutoCancel(true)
+                .build();
+        nm.notify(NOTIFICATION_TEST_ID, n);
+        toast(getString(R.string.toast_notice_sent));
+    }
+
+    @Override public void setThemeMode(String mode) {
+        FlowTheme.setMode(this, mode);
+        recreate();
+    }
+
+    @Override public void toast(String message) {
+        String text = message == null || message.trim().isEmpty() ? getString(R.string.toast_operation_failed) : message;
+        android.widget.Toast.makeText(getApplicationContext(), text, android.widget.Toast.LENGTH_SHORT).show();
+    }
+
+    @Override public void refreshNow() {
+        refresh();
+    }
+
+    // ---------- 授权结果 ----------
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != VAULT && requestCode != SPOOL) return;
+        if (resultCode != RESULT_OK || data == null) return;
+        try {
+            store.accept(requestCode == SPOOL, data);
+            toast(getString(R.string.toast_auth_ok));
+        } catch (Exception e) {
+            toast(e.getMessage());
+        }
+        refreshPermissions();
+        home.update();
+        if (tab == 2) settings.update();
+        refresh();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == NOTICE) {
+            home.update();
+            if (tab == 2) settings.update();
+        }
+    }
 }

@@ -1,10 +1,206 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Flow 组件样式：字号 / 字重 / 颜色全部引用 @dimen/flow_* 与 @color/flow_* 令牌。
+  布局只写 android:style="@style/Flow.Xxx"，不直接写硬编码色值。
+-->
 <resources>
-    <style name="AppTheme" parent="android:style/Theme.DeviceDefault.Light.NoActionBar">
-        <item name="android:fontFamily">sans</item>
-        <item name="android:colorAccent">#177CB0</item>
-        <item name="android:navigationBarColor">#F7F8FA</item>
-        <item name="android:statusBarColor">#F7F8FA</item>
-        <item name="android:windowLightStatusBar">true</item>
+
+    <!-- ========== 文本 ========== -->
+    <style name="Flow.Text" parent="">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textColor">@color/flow_text</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:lineSpacingMultiplier">1.35</item>
+    </style>
+
+    <style name="Flow.Text.Title">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">@dimen/flow_font_title</item>
+        <item name="android:textColor">@color/flow_text</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <style name="Flow.Text.Header">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">@dimen/flow_font_header</item>
+        <item name="android:textColor">@color/flow_text</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:letterSpacing">-0.01</item>
+    </style>
+
+    <style name="Flow.Text.Body">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textSize">@dimen/flow_font_body</item>
+        <item name="android:textColor">@color/flow_text</item>
+        <item name="android:lineSpacingMultiplier">1.4</item>
+    </style>
+
+    <style name="Flow.Text.Small">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textSize">@dimen/flow_font_small</item>
+        <item name="android:textColor">@color/flow_muted</item>
+    </style>
+
+    <style name="Flow.Text.Micro">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textSize">@dimen/flow_font_micro</item>
+        <item name="android:textColor">@color/flow_muted</item>
+    </style>
+
+    <style name="Flow.Text.Section">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">@dimen/flow_font_small</item>
+        <item name="android:textColor">@color/flow_muted</item>
+    </style>
+
+    <style name="Flow.Text.Display">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textSize">@dimen/flow_font_display</item>
+        <item name="android:textColor">@color/flow_text</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <style name="Flow.Text.Timer">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textSize">@dimen/flow_font_timer</item>
+        <item name="android:textColor">@color/flow_text</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:letterSpacing">-0.02</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <!-- ========== 容器 ========== -->
+    <style name="Flow.Card" parent="">
+        <item name="android:background">@drawable/bg_card</item>
+        <item name="android:padding">@dimen/flow_card_pad</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+
+    <style name="Flow.CardFlat" parent="">
+        <item name="android:background">@drawable/bg_card_inset</item>
+        <item name="android:padding">@dimen/flow_card_pad_compact</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+
+    <!-- ========== 按钮 ========== -->
+    <style name="Flow.Button" parent="">
+        <item name="android:layout_height">@dimen/flow_btn_h</item>
+        <item name="android:gravity">center</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">@dimen/flow_font_body</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+
+    <style name="Flow.Button.Primary" parent="Flow.Button">
+        <item name="android:background">@drawable/ripple_btn_primary</item>
+        <item name="android:textColor">@color/flow_on_primary</item>
+        <item name="android:minHeight">@dimen/flow_btn_h</item>
+    </style>
+
+    <style name="Flow.Button.Secondary" parent="Flow.Button">
+        <item name="android:background">@drawable/ripple_btn_secondary</item>
+        <item name="android:textColor">@color/flow_text</item>
+        <item name="android:minHeight">@dimen/flow_btn_h</item>
+    </style>
+
+    <style name="Flow.Button.Small" parent="Flow.Button">
+        <item name="android:layout_height">@dimen/flow_btn_h_sm</item>
+        <item name="android:minHeight">@dimen/flow_btn_h_sm</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:textSize">@dimen/flow_font_small</item>
+        <item name="android:background">@drawable/ripple_chip</item>
+        <item name="android:textColor">@color/flow_text</item>
+    </style>
+
+    <style name="Flow.Button.Small.Accent" parent="Flow.Button.Small">
+        <item name="android:background">@drawable/ripple_chip_accent</item>
+        <item name="android:textColor">@color/flow_accent</item>
+    </style>
+
+    <style name="Flow.IconButton" parent="">
+        <item name="android:layout_width">36dp</item>
+        <item name="android:layout_height">36dp</item>
+        <item name="android:padding">8dp</item>
+        <item name="android:scaleType">centerInside</item>
+        <item name="android:background">@drawable/ripple_circle</item>
+        <item name="android:contentDescription">@string/cd_toggle_theme</item>
+    </style>
+
+    <!-- ========== 芯片 / 标签 ========== -->
+    <style name="Flow.Chip" parent="">
+        <item name="android:layout_height">@dimen/flow_chip_h</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingStart">10dp</item>
+        <item name="android:paddingEnd">10dp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">@dimen/flow_font_small</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:textColor">@color/flow_text</item>
+        <item name="android:background">@drawable/ripple_chip</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+
+    <style name="Flow.Chip.Active">
+        <item name="android:textColor">@color/flow_accent</item>
+        <item name="android:background">@drawable/ripple_chip_active</item>
+    </style>
+
+    <style name="Flow.Tag" parent="">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">@dimen/flow_font_micro</item>
+        <item name="android:paddingStart">6dp</item>
+        <item name="android:paddingEnd">6dp</item>
+        <item name="android:paddingTop">3dp</item>
+        <item name="android:paddingBottom">3dp</item>
+        <item name="android:textColor">@color/flow_muted</item>
+        <item name="android:background">@drawable/bg_tag</item>
+        <item name="android:singleLine">true</item>
+    </style>
+
+    <style name="Flow.Tag.Accent">
+        <item name="android:textColor">@color/flow_accent</item>
+        <item name="android:background">@drawable/bg_tag_accent</item>
+    </style>
+
+    <!-- ========== 列表行 ========== -->
+    <style name="Flow.Row" parent="">
+        <item name="android:minHeight">@dimen/flow_row_h</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingStart">@dimen/flow_gutter</item>
+        <item name="android:paddingEnd">@dimen/flow_gutter</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:background">?android:attr/selectableItemBackground</item>
+    </style>
+
+    <!-- ========== 底部导航 ========== -->
+    <style name="Flow.NavItem" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:gravity">center</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:background">?android:attr/selectableItemBackground</item>
+    </style>
+
+    <style name="Flow.NavIcon" parent="">
+        <item name="android:layout_width">22dp</item>
+        <item name="android:layout_height">22dp</item>
+        <item name="android:scaleType">centerInside</item>
+        <item name="android:tint">@color/nav_item_tint</item>
+    </style>
+
+    <style name="Flow.NavLabel" parent="">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">@dimen/flow_font_micro</item>
+        <item name="android:layout_marginTop">2dp</item>
+        <item name="android:textColor">@color/nav_item_tint</item>
     </style>
 </resources>

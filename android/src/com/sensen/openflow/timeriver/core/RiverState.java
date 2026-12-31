@@ -3,7 +3,9 @@ package com.sensen.openflow.timeriver.core;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
 /** A snapshot of OpenFlow's running segment, including its completed pause intervals. */
 public final class RiverState {
@@ -69,6 +71,29 @@ public final class RiverState {
         String hex = (String) value;
         if (!hex.matches("#[0-9a-fA-F]{6}")) return NEUTRAL;
         return 0xff000000 | Integer.parseInt(hex.substring(1), 16);
+    }
+
+    /**
+     * Active intervals clipped to [from, to), using the same pause clipping as elapsed().
+     * Used by the in-app "today river" strip; returns [start, end] pairs in epoch milliseconds.
+     */
+    public long[][] activeIntervals(long from, long to) {
+        if (start == 0 || to <= from) return new long[0][0];
+        long end = pausedAt == 0 ? to : Math.min(to, pausedAt);
+        long begin = Math.max(start, from);
+        if (end <= begin) return new long[0][0];
+        List<long[]> out = new ArrayList<>();
+        long cursor = begin;
+        for (int i = 0; i + 1 < pauses.length && cursor < end; i += 2) {
+            long pauseFrom = Math.max(pauses[i], begin);
+            long pauseTo = Math.min(pauses[i + 1], end);
+            if (pauseTo <= cursor) continue;
+            if (pauseFrom >= end) break;
+            if (pauseFrom > cursor) out.add(new long[]{cursor, pauseFrom});
+            cursor = Math.max(cursor, pauseTo);
+        }
+        if (cursor < end) out.add(new long[]{cursor, end});
+        return out.toArray(new long[out.size()][]);
     }
 
     /** Elapsed active time, using the same interval clipping as OpenFlow's activeRunMs. */

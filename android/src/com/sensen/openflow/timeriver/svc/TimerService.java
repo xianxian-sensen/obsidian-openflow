@@ -1,24 +1,172 @@
 package com.sensen.openflow.timeriver.svc;
 
-import android.app.*;
-import android.content.*;
-import android.os.*;
-import android.provider.Settings;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Intent;
+import android.os.Build;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+import android.text.TextUtils;
+import android.widget.RemoteViews;
+
 import com.sensen.openflow.timeriver.MainActivity;
 import com.sensen.openflow.timeriver.R;
 import com.sensen.openflow.timeriver.core.RiverState;
 import com.sensen.openflow.timeriver.core.RiverStore;
+import com.sensen.openflow.timeriver.ui.FlowUi;
 
-/** Background mirror: reads confirmed data.json and updates one ongoing notification. */
+/**
+ * 后台镜像：读取已确认的 data.json，刷新一条常驻通知。
+ * 通知外观沿用插件令牌（药丸按钮、主题色圆点、等宽计时），并提供暂停 / 继续 / 停止三个动作，
+ * 动作通过 ActionReceiver 只写一个 spool 批次。
+ */
 public final class TimerService extends Service {
-    private static final int ID = 17; private static final String CHANNEL = "timer";
-    private final Handler handler = new Handler(Looper.getMainLooper()); private RiverStore store;
-    private final Runnable tick = new Runnable(){ public void run(){ update(); handler.postDelayed(this,2000); } };
-    @Override public void onCreate(){ super.onCreate(); store=new RiverStore(this); NotificationManager nm=getSystemService(NotificationManager.class); nm.createNotificationChannel(new NotificationChannel(CHANNEL,"计时中",NotificationManager.IMPORTANCE_LOW)); startForeground(ID, notification(RiverState.IDLE)); }
-    @Override public int onStartCommand(Intent i,int flags,int id){ handler.removeCallbacks(tick); handler.post(tick); return START_STICKY; }
-    private void update(){ new Thread(()->{ RiverState s; try{s=store.hasVault()?store.read():RiverState.IDLE;}catch(Exception e){s=RiverState.IDLE;} final RiverState got=s; handler.post(()->{ NotificationManager nm=getSystemService(NotificationManager.class); nm.notify(ID,notification(got)); }); }).start(); }
-    private Notification notification(RiverState s){ Intent open=new Intent(this,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP); PendingIntent pi=PendingIntent.getActivity(this,1,open,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT); Notification.Builder b=new Notification.Builder(this,CHANNEL).setSmallIcon(R.drawable.ic_river).setContentTitle("TimeRiver").setContentIntent(pi).setOngoing(s.start>0).setOnlyAlertOnce(true); if(s.start>0){b.setContentText(s.name+" · "+clock(s.elapsed(System.currentTimeMillis())));b.setUsesChronometer(true);b.setWhen(System.currentTimeMillis()-s.elapsed(System.currentTimeMillis()));}else b.setContentText("空闲"); return b.build(); }
-    private String clock(long ms){long x=Math.max(0,ms/1000),h=x/3600,m=(x%3600)/60,s=x%60;return h>0?String.format("%d:%02d:%02d",h,m,s):String.format("%02d:%02d",m,s);}
-    @Override public void onDestroy(){handler.removeCallbacks(tick);super.onDestroy();}
-    @Override public android.os.IBinder onBind(Intent i){return null;}
+
+    private static final int ID = 17;
+    private static final String CHANNEL = "timer";
+
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private RiverStore store;
+    private NotificationManager nm;
+    private boolean reading = false;
+    private boolean destroyed = false;
+
+    private final Runnable tick = new Runnable() {
+        @Override public void run() {
+            if (destroyed) return;
+            update();
+            handler.postDelayed(this, 2000);
+        }
+    };
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        store = new RiverStore(this);
+        nm = getSystemService(NotificationManager.class);
+        if (nm != null) {
+            NotificationChannel channel = new NotificationChannel(CHANNEL,
+                    getString(R.string.notification_channel_timer), NotificationManager.IMPORTANCE_LOW);
+            channel.setDescription("当前河流的计时与暂停 / 停止操作");
+            channel.setShowBadge(false);
+            channel.setSound(null, null);
+            channel.enableVibration(false);
+            nm.createNotificationChannel(channel);
+        }
+        startForeground(ID, buildNotification(RiverState.IDLE));
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        handler.removeCallbacks(tick);
+        handler.post(tick);
+        return START_STICKY;
+    }
+
+    private void update() {
+        if (reading) return;
+        reading = true;
+        new Thread(new Runnable() {
+            @Override public void run() {
+                RiverState snapshot = RiverState.IDLE;
+                try {
+                    snapshot = store.hasVault() ? store.read() : RiverState.IDLE;
+                } catch (Exception ignored) {
+                    // 读取失败保留通知上的上一帧没有意义，直接显示空闲，下一次轮询恢复。
+                }
+                final RiverState got = snapshot;
+                handler.post(new Runnable() {
+                    @Override public void run() {
+                        reading = false;
+                        if (destroyed || nm == null) return;
+                        nm.notify(ID, buildNotification(got));
+                    }
+                });
+            }
+        }, "timeriver-notify").start();
+    }
+
+    private Notification buildNotification(RiverState s) {
+        Intent open = new Intent(this, MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        PendingIntent contentIntent = PendingIntent.getActivity(this, 1, open,
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+
+        Notification.Builder b = new Notification.Builder(this, CHANNEL)
+                .setSmallIcon(R.drawable.ic_river)
+                .setColor(getColor(R.color.flow_accent))
+                .setContentIntent(contentIntent)
+                .setOnlyAlertOnce(true)
+                .setShowWhen(false)
+                .setCategory(Notification.CATEGORY_STOPWATCH)
+                .setVisibility(Notification.VISIBILITY_PUBLIC);
+        if (Build.VERSION.SDK_INT >= 31) {
+            b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
+        }
+
+        if (s.start == 0) {
+            b.setContentTitle(getString(R.string.notification_title_idle))
+                    .setContentText(getString(R.string.notification_idle_desc))
+                    .setOngoing(false);
+            return b.build();
+        }
+
+        boolean paused = s.pausedAt > 0;
+        String name = TextUtils.isEmpty(s.name) ? getString(R.string.history_unnamed) : s.name;
+        String stateText = paused
+                ? getString(R.string.notification_state_paused) + " · " + getString(R.string.home_paused_at, FlowUi.clockOfDay(s.pausedAt))
+                : getString(R.string.notification_state_running) + " · " + getString(R.string.home_started_at, FlowUi.clockOfDay(s.start));
+        String time = FlowUi.formatClock(s.elapsed(System.currentTimeMillis()));
+
+        int textColor = getColor(R.color.flow_text);
+        int metaColor = getColor(R.color.flow_notify_meta);
+
+        RemoteViews compact = new RemoteViews(getPackageName(), R.layout.notification_timer_compact);
+        compact.setTextViewText(R.id.note_name, name);
+        compact.setTextViewText(R.id.note_state, stateText);
+        compact.setTextViewText(R.id.note_time, time);
+        compact.setTextColor(R.id.note_name, textColor);
+        compact.setTextColor(R.id.note_state, metaColor);
+        compact.setTextColor(R.id.note_time, textColor);
+
+        RemoteViews expanded = new RemoteViews(getPackageName(), R.layout.notification_timer_expanded);
+        expanded.setTextViewText(R.id.note_name, name);
+        expanded.setTextViewText(R.id.note_state, stateText);
+        expanded.setTextViewText(R.id.note_time, time);
+        expanded.setTextColor(R.id.note_name, textColor);
+        expanded.setTextColor(R.id.note_state, metaColor);
+        expanded.setTextColor(R.id.note_time, textColor);
+        expanded.setTextViewText(R.id.note_primary, getString(paused ? R.string.action_resume : R.string.action_pause));
+        expanded.setOnClickPendingIntent(R.id.note_primary, opIntent(paused ? "resume" : "pause", paused ? 102 : 101));
+        expanded.setOnClickPendingIntent(R.id.note_stop, opIntent("stop", 103));
+
+        b.setCustomContentView(compact)
+                .setCustomBigContentView(expanded)
+                .setOngoing(true);
+        return b.build();
+    }
+
+    private PendingIntent opIntent(String op, int requestCode) {
+        Intent intent = new Intent(this, ActionReceiver.class)
+                .setAction(ActionReceiver.ACTION_OP)
+                .putExtra(ActionReceiver.EXTRA_OP, op);
+        return PendingIntent.getBroadcast(this, requestCode, intent,
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
+    @Override
+    public void onDestroy() {
+        destroyed = true;
+        handler.removeCallbacks(tick);
+        super.onDestroy();
+    }
+
+    @Override
+    public IBinder onBind(Intent intent) {
+        return null;
+    }
 }

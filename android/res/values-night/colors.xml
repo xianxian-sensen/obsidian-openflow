@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Flow 设计令牌 · 深色（对齐插件 .obsidian-sim.theme-dark）
+  覆盖同名语义色，布局与代码无需感知明暗。
+-->
+<resources>
+    <color name="flow_bg">#151517</color>
+    <color name="flow_surface">#1E1E20</color>
+    <color name="flow_fill">#2E2E32</color>
+    <color name="flow_fill_soft">#29292D</color>
+    <color name="flow_fill_hover">#38383C</color>
+    <color name="flow_fill_card">#2E2E32</color>
+    <color name="flow_hairline">#303034</color>
+    <color name="flow_hairline_soft">#2C2C2F</color>
+    <color name="flow_border">#38383C</color>
+
+    <color name="flow_text">#DCDCDE</color>
+    <color name="flow_muted">#A1A1A8</color>
+    <color name="flow_notify_meta">#E4E4E8</color>
+    <color name="flow_faint">#77777D</color>
+
+    <color name="flow_accent">#8CCDAA</color>
+    <color name="flow_accent_strong">#4ABD8D</color>
+    <color name="flow_accent_bright">#8CCDAA</color>
+    <color name="flow_accent_tint">#2C3A34</color>
+    <color name="flow_accent_soft">#2C3A34</color>
+    <color name="flow_on_accent">#0E1F18</color>
+    <color name="flow_primary">#8CCDAA</color>
+    <color name="flow_on_primary">#0E1F18</color>
+    <color name="flow_ripple">#33A8D8C0</color>
+    <color name="flow_ripple_light">#33FFFFFF</color>
+    <color name="flow_stage_start">#388CCDAA</color>
+    <color name="flow_stage_end">#184ABD8D</color>
+
+    <color name="flow_danger">#E08A85</color>
+    <color name="flow_danger_tint">#3A2422</color>
+    <color name="flow_warning">#D8B45A</color>
+    <color name="flow_warning_tint">#3A3323</color>
+    <color name="flow_ok">#8CCDAA</color>
+    <color name="flow_ok_tint">#2C3A34</color>
+
+    <color name="flow_capsule_bg">#F226262A</color>
+    <color name="flow_capsule_stroke">#1FFFFFFF</color>
+    <color name="flow_capsule_highlight">#1AFFFFFF</color>
+    <color name="flow_capsule_shadow">#66000000</color>
+    <color name="flow_capsule_active">#26FFFFFF</color>
+
+    <color name="flow_icon">#A1A1A8</color>
+    <color name="flow_on_accent_muted">#B3FFFFFF</color>
+    <color name="flow_switch_track_off">#2E2E32</color>
+    <color name="flow_switch_thumb_off">#DCDCDE</color>
+    <color name="flow_switch_thumb_stroke">#3E3E44</color>
+</resources>

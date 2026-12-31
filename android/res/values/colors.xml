@@ -1,2 +1,73 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources><color name="river_blue">#177CB0</color></resources>
+<!--
+  Flow 设计令牌 · 浅色（对齐插件 src/styles/imported.css 的 flow-* 令牌）
+  主题色：mint「薄荷」 rgb(140,205,170) / 文字 rgb(30,110,80)
+  明暗切换由 values-night/colors.xml 覆盖同名语义色完成，Java 与布局只引用语义名。
+-->
+<resources>
+    <!-- 表面 -->
+    <color name="flow_bg">#F4F4F6</color>
+    <color name="flow_surface">#FFFFFF</color>
+    <color name="flow_fill">#EFEFF1</color>
+    <color name="flow_fill_soft">#F2F2F4</color>
+    <color name="flow_fill_hover">#E8E8EB</color>
+    <color name="flow_fill_card">#F4F4F5</color>
+    <color name="flow_hairline">#E6E6E9</color>
+    <color name="flow_hairline_soft">#E9E9EC</color>
+    <color name="flow_border">#E5E5E7</color>
+
+    <!-- 文字 -->
+    <color name="flow_text">#353538</color>
+    <color name="flow_muted">#6F6F74</color>
+    <color name="flow_notify_meta">#4A4A50</color>
+    <color name="flow_faint">#9A9AA1</color>
+
+    <!-- 主题色 mint -->
+    <color name="flow_accent">#1E6E50</color>
+    <color name="flow_accent_strong">#4ABD8D</color>
+    <color name="flow_accent_bright">#8CCDAA</color>
+    <color name="flow_accent_tint">#E9F7F0</color>
+    <color name="flow_accent_soft">#E9F7F0</color>
+    <color name="flow_on_accent">#FFFFFF</color>
+    <color name="flow_primary">#8CCDAA</color>
+    <color name="flow_on_primary">#163226</color>
+    <color name="flow_ripple">#1F1E6E50</color>
+    <color name="flow_ripple_light">#33FFFFFF</color>
+    <color name="flow_stage_start">#268CCDAA</color>
+    <color name="flow_stage_end">#124ABD8D</color>
+
+    <!-- 状态 -->
+    <color name="flow_danger">#A3403C</color>
+    <color name="flow_danger_tint">#F9E9E8</color>
+    <color name="flow_warning">#8A6D1F</color>
+    <color name="flow_warning_tint">#FAF3E0</color>
+    <color name="flow_ok">#1E6E50</color>
+    <color name="flow_ok_tint">#E9F7F0</color>
+
+    <!-- 胶囊 / 玻璃 -->
+    <color name="flow_capsule_bg">#F2FFFFFF</color>
+    <color name="flow_capsule_stroke">#1F000000</color>
+    <color name="flow_capsule_highlight">#99FFFFFF</color>
+    <color name="flow_capsule_shadow">#33000000</color>
+    <color name="flow_capsule_active">#F2FFFFFF</color>
+
+    <!-- 图标 / 导航（状态着色器） -->
+    <color name="flow_icon">#6F6F74</color>
+    <color name="flow_on_accent_muted">#CCFFFFFF</color>
+    <color name="flow_switch_track_off">#EFEFF1</color>
+    <color name="flow_switch_thumb_off">#FFFFFF</color>
+    <color name="flow_switch_thumb_stroke">#D9D9DE</color>
+
+    <!-- 固定色板（不随明暗变化） -->
+    <color name="mint_50">#E9F7F0</color>
+    <color name="mint_200">#C6ECD9</color>
+    <color name="mint_300">#8FD8B6</color>
+    <color name="mint_400">#8CCDAA</color>
+    <color name="mint_500">#4ABD8D</color>
+    <color name="mint_700">#1E6E50</color>
+    <color name="river_blue">#177CB0</color>
+    <color name="white">#FFFFFF</color>
+    <color name="black">#000000</color>
+    <color name="transparent">#00000000</color>
+    <color name="launcher_bg">#1E6E50</color>
+</resources>

@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/flow_bg"
+    android:fitsSystemWindows="true">
+
+    <!-- 顶栏：标题 + 日期，右侧明暗切换 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/flow_header_h"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="@dimen/flow_gutter"
+        android:paddingEnd="10dp">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/header_title"
+                style="@style/Flow.Text.Header"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/app_name" />
+
+            <TextView
+                android:id="@+id/header_subtitle"
+                style="@style/Flow.Text.Small"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="@string/app_subtitle" />
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/btn_theme"
+            style="@style/Flow.IconButton"
+            android:src="@drawable/ic_moon"
+            android:tint="@color/flow_icon" />
+    </LinearLayout>
+
+    <!-- 页内容 -->
+    <FrameLayout
+        android:id="@+id/content"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <!-- 底部导航：河流 / 记录 / 设置（插件式悬浮 dock） -->
+    <LinearLayout
+        android:id="@+id/bottom_nav"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/flow_nav_h"
+        android:layout_marginStart="14dp"
+        android:layout_marginEnd="14dp"
+        android:layout_marginTop="6dp"
+        android:layout_marginBottom="10dp"
+        android:orientation="horizontal"
+        android:background="@drawable/bg_nav_dock"
+        android:elevation="6dp">
+
+        <LinearLayout
+            android:id="@+id/nav_river"
+            style="@style/Flow.NavItem">
+
+            <ImageView
+                style="@style/Flow.NavIcon"
+                android:src="@drawable/ic_river" />
+
+            <TextView
+                style="@style/Flow.NavLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/nav_river" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/nav_history"
+            style="@style/Flow.NavItem">
+
+            <ImageView
+                style="@style/Flow.NavIcon"
+                android:src="@drawable/ic_history" />
+
+            <TextView
+                style="@style/Flow.NavLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/nav_history" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/nav_settings"
+            style="@style/Flow.NavItem">
+
+            <ImageView
+                style="@style/Flow.NavIcon"
+                android:src="@drawable/ic_settings" />
+
+            <TextView
+                style="@style/Flow.NavLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/nav_settings" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

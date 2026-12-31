@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Flow 间距 / 圆角 / 字号令牌（对齐插件 flow-space-* / flow-radius-* / flow-font-*）
+     手机端仅对触控目标做必要放大，视觉密度保持与插件面板一致：14dp 页边距、
+     10dp 卡片圆角、13sp 正文、5~8dp 按钮圆角。 -->
+<resources>
+    <!-- 间距：pair 4 / sibling 8 / group 12 / section 16 -->
+    <dimen name="flow_space_pair">4dp</dimen>
+    <dimen name="flow_space_sibling">8dp</dimen>
+    <dimen name="flow_space_group">12dp</dimen>
+    <dimen name="flow_space_section">16dp</dimen>
+    <dimen name="flow_gutter">14dp</dimen>
+    <dimen name="flow_card_pad">14dp</dimen>
+    <dimen name="flow_card_pad_compact">10dp</dimen>
+
+    <!-- 圆角：sm 6 / md 10 / lg 16（插件卡片约 10px，按钮约 5px） -->
+    <dimen name="flow_radius_sm">6dp</dimen>
+    <dimen name="flow_radius_md">10dp</dimen>
+    <dimen name="flow_radius_lg">16dp</dimen>
+    <dimen name="flow_radius_pill">999dp</dimen>
+
+    <!-- 字号：全部沿用插件刻度（tiny 10 / micro 11 / small 12 / body 13 / title 14） -->
+    <dimen name="flow_font_tiny">10sp</dimen>
+    <dimen name="flow_font_micro">11sp</dimen>
+    <dimen name="flow_font_small">12sp</dimen>
+    <dimen name="flow_font_body">13sp</dimen>
+    <dimen name="flow_font_title">14sp</dimen>
+    <dimen name="flow_font_header">17sp</dimen>
+    <dimen name="flow_font_display_sm">18sp</dimen>
+    <dimen name="flow_font_display">22sp</dimen>
+    <dimen name="flow_font_display_lg">26sp</dimen>
+    <dimen name="flow_font_timer">32sp</dimen>
+
+    <!-- 控件尺寸：插件按钮 30px，手机端取 42dp 作为主操作触控高度 -->
+    <dimen name="flow_touch_target">40dp</dimen>
+    <dimen name="flow_btn_h">42dp</dimen>
+    <dimen name="flow_btn_h_sm">32dp</dimen>
+    <dimen name="flow_btn_h_compact">28dp</dimen>
+    <dimen name="flow_row_h">46dp</dimen>
+    <dimen name="flow_icon_sm">14dp</dimen>
+    <dimen name="flow_icon_md">18dp</dimen>
+    <dimen name="flow_icon_lg">22dp</dimen>
+    <dimen name="flow_header_h">56dp</dimen>
+    <dimen name="flow_nav_h">56dp</dimen>
+    <dimen name="flow_chip_h">30dp</dimen>
+    <dimen name="flow_ring_size">168dp</dimen>
+    <dimen name="flow_capsule_h">36dp</dimen>
+</resources>
