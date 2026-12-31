@@ -7,6 +7,7 @@
 const { h, svg, surface, fmtNum, dateCN, shortMD, dayKey, pad2, weekdayCN, isoWeek } = require('../ui/dom');
 const vm = require('../ui/vm');
 const M = require('../model');
+const { track } = require('../usage-log');
 const ACTIONS_DATA = require('./panel/actions-data.json');
 
 const TABS = [
@@ -1123,6 +1124,7 @@ function render(root, ctx, opts = {}) {
   const savedTab = ctx.plugin && ctx.plugin.data && ctx.plugin.data.panelTab;
   const rawTab = state.tab || opts.tab || ctx.tab || savedTab || 'dock';
   const tab = TABS.some(t => t[0] === rawTab) ? rawTab : (LABELS[rawTab] || 'dock');
+  track('view:panel:' + tab);
   const riverHost = ctx.plugin && ctx.plugin.river;
   if (riverHost) riverHost.unmountGroup('panel');
   root.textContent = '';

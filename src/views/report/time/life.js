@@ -2,6 +2,7 @@
 /* 时间 · 人生余额：今天/本周/本月/今年 + 人生时间线 + 年度跑道 + 6 张生活度量卡。 */
 const { h, fmtNum, shortMD } = require('../../../ui/dom');
 const u = require('./helpers');
+const { track } = require('../../../usage-log');
 
 const LIFE_DEFAULT_YEARS = 90;
 
@@ -13,6 +14,7 @@ function safeDate(value) {
 function addYears(date, years) { const d = new Date(date); d.setFullYear(d.getFullYear() + years); return d; }
 
 function render(ctx) {
+  track('view:report:time:life');
   const now = u.nowDate(ctx);
   const settings = ctx.settings || {};
   const birthday = safeDate(settings.birthday);

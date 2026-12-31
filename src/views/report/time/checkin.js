@@ -2,8 +2,10 @@
 /* 时间 · 打卡统计：范围条驱动卡片数值与趋势桶粒度（TM-00 / TM-CK-*）。 */
 const { h, fmtNum, shortMD } = require('../../../ui/dom');
 const u = require('./helpers');
+const { track } = require('../../../usage-log');
 
 function render(ctx) {
+  track('view:report:time:checkin');
   const now = u.nowDate(ctx);
   const allChecks = u.checksIn(ctx, null);
   const win = u.rangeWindow(ctx, allChecks, entry => entry.day);

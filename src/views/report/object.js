@@ -8,6 +8,7 @@
  * 范围状态走 shared.js 的报表级 ctx.state.reportRange（GAPS GL-02）。
  */
 const { h, fmtNum, countUp, dayKey } = require('../../ui/dom');
+const { track } = require('../../usage-log');
 const vm = require('../../ui/vm');
 const { getRangeSpec, rangeSwitch, rangeStart, rangeDates } = require('./shared');
 const { barsChart, yearHeatmap, pieChart, curveChart, DAY } = require('./charts');
@@ -588,6 +589,7 @@ function vizStack(ctx, cfg, records) {
 /* ------------------------------------------------------------------ */
 
 function render(root, ctx, opts = {}) {
+  track('view:report:' + ({ Task: 'tasks', Project: 'projects', Note: 'notes', Info: 'clippings' }[opts.type] || 'tasks'));
   const type = opts.type || 'Task';
   const cfg = TYPES[type] || TYPES.Task;
   const now = toDate(ctx.now) || new Date();

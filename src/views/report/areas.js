@@ -12,6 +12,7 @@
  * 样式全部来自 src/styles/imported.css，本文件只负责 DOM 与数据。
  */
 const { h, svg, fmtNum, shortMD } = require('../../ui/dom');
+const { track } = require('../../usage-log');
 const vm = require('../../ui/vm');
 const shared = require('./shared');
 
@@ -441,6 +442,7 @@ function sleepCard(ctx, stats, archivedStats) {
 // render
 // ---------------------------------------------------------------------------
 function render(root, ctx) {
+  track('view:report:areas');
   root.textContent = '';
   if (!ctx.state) ctx.state = {};
   HELP_CTX = ctx;

@@ -6,6 +6,7 @@ const { rewardOf, validPoints } = require('../rewards');
  */
 const { h, svg, surface, fmtNum, shortDateCN, mmdd, pad2, weekdayCN } = require('../ui/dom');
 const vm = require('../ui/vm');
+const { track } = require('../usage-log');
 
 const TABS = [
   ['overview', '总览', '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"></circle><circle cx="5" cy="19" r="2"></circle><circle cx="19" cy="19" r="2"></circle><path d="M12 7v5M12 12H5v5M12 12h7v5"></path></svg>'],
@@ -600,6 +601,7 @@ function render(root, ctx, opts = {}) {
   const state = ctx.state || (ctx.state = {});
   const raw = state.actionTab || opts.tab || ctx.tab || 'list';
   const tab = TABS.some(t => t[0] === raw) ? raw : 'list';
+  track('view:action:' + tab);
   root.textContent = '';
   const leaf = surface(root, ctx, 'flow-core-action');
   const cls = ['view-content', 'flow-core-report-root', 'is-report-header-v2', 'is-action-page', 'obs-view-content'];

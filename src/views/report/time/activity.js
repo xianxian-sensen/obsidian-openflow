@@ -2,6 +2,7 @@
 /* 时间 · 活跃时段：4 指标 / 每月分钟 / 最活跃时段 / 类型占比 / 连续活跃 / 最近 7 天 / 月历 / 两张热力图。 */
 const { h, fmtNum, shortMD } = require('../../../ui/dom');
 const u = require('./helpers');
+const { track } = require('../../../usage-log');
 const { heatBreakpoints, heatLevel } = require('../charts');
 
 const WEEK_LABELS = ['一', '二', '三', '四', '五', '六', '日'];
@@ -52,6 +53,7 @@ function matrixCell(aria, value, breakpoints, cls) {
 }
 
 function render(ctx) {
+  track('view:report:time:activity');
   const state = ctx.state || (ctx.state = {});
   const now = u.nowDate(ctx);
   const dayMap = u.activityDayMap(ctx);

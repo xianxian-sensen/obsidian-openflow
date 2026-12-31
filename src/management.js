@@ -1,5 +1,6 @@
 'use strict';
 const {Modal,Platform}=require('obsidian');const M=require('./model');const TM=require('./task-model');const {searchSelect}=require('./ui/search');
+const usageLog=require('./usage-log');
 function el(parent,tag,text){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;parent.appendChild(n);return n;}
 const {POINTS,receiptOf,points,rewardOf}=require('./rewards');
 const LABELS=TM.STATUS_LABELS;
@@ -16,7 +17,10 @@ function fieldsFor(type,input){
 
 class ManagementModal extends Modal{
  constructor(p,type='Task'){super(p.app);this.p=p;this.type=type==='Project'?'Project':'Task';this.status='';this.busy=false;}
- onOpen(){if(this.quick)this.editor();else this.render();}
+ onOpen(){
+  usageLog.track('modal:management');
+  if(this.quick)this.editor();else this.render();
+ }
  onClose(){this.contentEl.empty();}
  button(root,label,fn){const b=el(root,'button',label);b.type='button';b.onclick=async()=>{if(this.busy)return;this.busy=true;b.disabled=true;try{await fn();}catch(e){this.p.notify(e.message||String(e));}finally{this.busy=false;b.disabled=false;}};return b;}
  render(){

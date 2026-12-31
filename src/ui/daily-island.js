@@ -9,6 +9,7 @@
  */
 const { dayKey } = require('./dom');
 const M = require('../model');
+const { track } = require('../usage-log');
 
 const ISLAND_CLASS = 'flow-daily-island';
 
@@ -368,6 +369,7 @@ async function openActionAt(plugin, date) {
 }
 
 function onItem(plugin, kind) {
+  track('ui:island');
   try { if (plugin.islandDebug) plugin.islandDebug('click ' + kind); } catch (_) { /* ignore */ }
   return plugin.guard(async () => {
     const ctx = currentContext(plugin);

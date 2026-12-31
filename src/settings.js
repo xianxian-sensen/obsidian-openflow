@@ -5,6 +5,7 @@
 const { PluginSettingTab, Modal, setIcon } = require('obsidian');
 const { dayKey } = require('./model');
 const Diagnostics = require('./diagnostics');
+const usageLog = require('./usage-log');
 
 function el(parent, tag, text, cls) { const n = document.createElement(tag); if (tag === 'input') n.type = 'text'; if (text !== undefined) n.textContent = String(text); if (cls) n.className = cls; parent.appendChild(n); return n; }
 function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
@@ -199,6 +200,8 @@ class SettingsUI {
     this.field(advancedSettings, '模板文件夹', 'templatesFolder', 'text', '默认对象模板和自定义模板的目录');
     this.field(advancedSettings, '专注时长（分钟）', 'focusMinutes', 'number', '范围 5–180 分钟');
     this.field(advancedSettings, '启用行内任务导入', 'inlineTasksEnabled', 'checkbox', '允许从当前笔记或全库扫描 Markdown 复选框');
+    this.field(advancedSettings, '功能入口使用记录（仅本地）', 'usageLogEnabled', 'checkbox', '只记录入口名和时间，不读取笔记内容；关闭后不再记录与写入');
+    btn(advancedSettings, '清空入口使用记录', p, async () => { await usageLog.clear(p); p.notify('已清空入口使用记录'); });
     const themeOptions = [['mint', '薄荷绿'], ['obsidian', '跟随 Obsidian']];
     try { for (const preset of require('./ui/presets.json')) themeOptions.push([preset.id, preset.label]); } catch (_) { /* keep built-in options */ }
     this.field(advancedSettings, '界面主题', 'themeId', '', '选择 OpenFlow 的配色预设', themeOptions);

@@ -7,6 +7,7 @@
  */
 const { h, dayKey, shortMD } = require('../../../ui/dom');
 const u = require('./helpers');
+const { track } = require('../../../usage-log');
 
 const MAX_DAYS = 2000;
 
@@ -27,6 +28,7 @@ function minsToText(min) {
 }
 
 function render(ctx) {
+  track('view:report:time:river');
   const box = h('div', { class: 'flow-time-dash flow-river-dash flow-dash-page' });
   const river = ctx.plugin && ctx.plugin.river;
   if (!river) {

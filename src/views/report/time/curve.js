@@ -2,6 +2,7 @@
 /* 时间 · 人生曲线：感知曲线 / 双进度条 / 感知刻度尺（TM-LC-*）。 */
 const { h, svg } = require('../../../ui/dom');
 const u = require('./helpers');
+const { track } = require('../../../usage-log');
 
 function birthdayDate(value) {
   if (!value) return null;
@@ -10,6 +11,7 @@ function birthdayDate(value) {
 }
 
 function render(ctx) {
+  track('view:report:time:curve');
   const now = u.nowDate(ctx);
   const settings = ctx.settings || {};
   const birthday = birthdayDate(settings.birthday);

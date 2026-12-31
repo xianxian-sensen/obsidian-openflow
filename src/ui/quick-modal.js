@@ -10,6 +10,7 @@
  * 若在模块加载期就互相 require 会形成环。
  */
 const { Modal } = require('obsidian');
+const { track } = require('../usage-log');
 
 /** 把任意容器包装成面板渲染器的 host。 */
 function makeHost(contentEl, state) {
@@ -41,6 +42,7 @@ class QuickModal extends Modal {
   }
 
   async onOpen() {
+    track('modal:quick-capture');
     this.contentEl.classList.add('flow-quick-modal');
     const state = { tab: 'capture' };
     this.host = makeHost(this.contentEl, state);

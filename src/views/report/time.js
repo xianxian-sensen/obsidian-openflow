@@ -5,6 +5,7 @@
  * 各子视图拆分在 ./time/*.js，帮助图标统一走 ctx.actions.help（GL-01）。
  */
 const { h } = require('../../ui/dom');
+const { track } = require('../../usage-log');
 const helpers = require('./time/helpers');
 const checkin = require('./time/checkin');
 const riverView = require('./time/river');
@@ -27,6 +28,7 @@ const VIEWS = {
 const RANGE_VIEWS = new Set(['打卡统计', '河流']);
 
 function render(root, ctx) {
+  track('view:report:time');
   const state = ctx.state || (ctx.state = {});
   const view = VIEWS[state.timeView] ? state.timeView : '人生余额';
   state.timeView = view;

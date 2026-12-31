@@ -2,6 +2,7 @@
 /* 时间 · 字数统计：4 指标 / 每月净增（含负值）/ 当前总字数 / 每日净增月历 / 每年净增。 */
 const { h, fmtNum, shortMD } = require('../../../ui/dom');
 const u = require('./helpers');
+const { track } = require('../../../usage-log');
 
 function startOfWeek(now) { const d = u.startOfDay(now); return u.addDays(d, -((d.getDay() + 6) % 7)); }
 function yearStart(now) { return new Date(now.getFullYear(), 0, 1); }
@@ -29,6 +30,7 @@ function totalVaultWords(ctx) {
 }
 
 function render(ctx) {
+  track('view:report:time:words');
   const state = ctx.state || (ctx.state = {});
   const now = u.nowDate(ctx);
   const world = (ctx.app && ctx.app.wordDaily) || {};

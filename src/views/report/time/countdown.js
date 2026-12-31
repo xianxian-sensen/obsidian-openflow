@@ -2,6 +2,7 @@
 /* 时间 · 倒数纪念：将要 / 已经两栏 + 正序倒序 + 快速添加（TM-CD-*）。 */
 const { h } = require('../../../ui/dom');
 const u = require('./helpers');
+const { track } = require('../../../usage-log');
 
 function countdownDays(item, now) {
   const target = new Date(String(item.date) + 'T12:00:00');
@@ -15,6 +16,7 @@ function countdownDays(item, now) {
 }
 
 function render(ctx) {
+  track('view:report:time:countdown');
   const state = ctx.state || (ctx.state = {});
   const sort = state.countdownSort || 'asc';
   const now = u.nowDate(ctx);

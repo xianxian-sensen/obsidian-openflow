@@ -4,6 +4,7 @@ const { h, strokeIcon, surface, emptyState, fmtNum } = require('../ui/dom');
 const { themeVars } = require('../ui/color');
 const { fitInsets, rerenderView } = require('./views');
 const { id } = require('../rewards');
+const { track } = require('../usage-log');
 const SHOP = 'openflow-shop';
 const icons = {
   gift: ['M3 8h18v4H3zM5 12v9h14v-9M12 8v13', 'M12 8C5 8 6 2 9 3c2 0 3 5 3 5Zm0 0c7 0 6-6 3-5-2 0-3 5-3 5Z'],
@@ -238,6 +239,7 @@ class ShopView extends ItemView {
     this.renderedState = this.p.data.rewards;
     this.renderedTab = tab;
     this.renderedTheme = theme;
+    track('view:shop');
     host.empty();
     host.className = 'view-content openflow-host';
     const leaf = surface(host, ctx, SHOP);

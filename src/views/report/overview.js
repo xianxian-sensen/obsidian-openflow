@@ -4,6 +4,7 @@
  * 结构参照 design/dom/report-overview.html，样式来自 src/styles/imported.css。
  */
 const { h, svg, fmtNum, countUp, dateCN, shortMD, shortDateCN } = require('../../ui/dom');
+const { track } = require('../../usage-log');
 const shared = require('./shared');
 const vm = require('../../ui/vm');
 
@@ -368,6 +369,7 @@ function exploreCard(ctx) {
 // page
 // ---------------------------------------------------------------------------
 function render(root, ctx) {
+  track('view:report:overview');
   root.textContent = '';
   HELP_CTX = ctx;
   // 只在本地保留一个"重绘本页"的入口；ctx.rerender 属于整个报表视图，
