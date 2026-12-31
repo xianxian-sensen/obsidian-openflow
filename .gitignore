@@ -10,3 +10,5 @@ design/preview/d-*.html
 design/preview/d-*.png
 
 android/debug.keystore
+
+/styles.css

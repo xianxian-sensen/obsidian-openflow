@@ -394,6 +394,12 @@ class VaultAdapter {
 
   async mkdir(path) { await this.vault.createFolder(normalizePath(path)); }
 
+  async remove(path) {
+    const f = this.vault.getAbstractFileByPath(normalizePath(path));
+    if (!f) throw Error('File not found: ' + path);
+    await this.vault.delete(f);
+  }
+
   async rmdir(path, recursive) {
     const f = this.vault.getAbstractFileByPath(normalizePath(path));
     if (!(f instanceof TFolder)) throw Error('Folder not found: ' + path);

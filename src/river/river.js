@@ -409,6 +409,12 @@ class RiverLogPlugin {
           await this.importSpool();
           if (!this._spoolTimer) this._spoolTimer = window.setInterval(() => this.importSpool().catch((e) => console.error('[time-river] spool import', e)), 5 * 60 * 1000);
           if (this._unloaded) return;
+          this.registerEvent(this.app.vault.on('create', (f) => {
+            if (!f || typeof f.path !== 'string') return;
+            if (f.path.startsWith('.obsidian/plugins/openflow/spool/') && /\.json$/i.test(f.path)) {
+              this.importSpool().catch((e) => console.error('[time-river] spool import', e));
+            }
+          }));
           this.registerEvent(this.app.vault.on('modify', (f) => this.onDailyFileMaybe(f)));
           this.registerEvent(this.app.vault.on('create', (f) => this.onDailyFileMaybe(f)));
           if (this.settings.pomo && !this.settings.pomo.paused) this._startPomoTicker();
@@ -533,19 +539,28 @@ class RiverLogPlugin {
   }
 
   /* ----- spool 外部 App 信箱 ----- */
-  async importSpool() {
+  /** 串行化：文件监听与定时轮询可能同时触发，不能把同一批操作应用两次。 */
+  importSpool() {
+    const run = () => this.importSpoolOnce();
+    this._spoolChain = (this._spoolChain || Promise.resolve()).then(run, run);
+    return this._spoolChain;
+  }
+
+  async importSpoolOnce() {
     const adapter = this.app?.vault?.adapter;
     if (!adapter || typeof adapter.list !== 'function') return 0;
     const dir = '.obsidian/plugins/openflow/spool';
     try { if (!(await adapter.exists(dir)) && adapter.mkdir) await adapter.mkdir(dir); } catch (_) { return 0; }
     let listed;
     try { listed = await adapter.list(dir); } catch (_) { return 0; }
-    const files = (listed?.files || []).filter((p) => /\\.json$/i.test(p)).sort();
+    const files = (listed?.files || []).filter((p) => /\.json$/i.test(p)).sort();
     let consumed = 0;
     for (const path of files) {
       let batch;
       try { batch = JSON.parse(await adapter.read(path)); } catch (e) { console.error('[time-river] invalid spool batch', path, e); continue; }
       if (!batch || batch.v !== 1 || !Array.isArray(batch.ops) || !Array.isArray(batch.records)) continue;
+      // 记录合并尚未实现：带 records 的批次原样保留，不能被当作已消费删掉
+      if (batch.records.length) continue;
       const queue = batch.ops.map((op) => ({ kind: 'op', at: Number(op.at), value: op }))
         .concat(batch.records.map((record) => ({ kind: 'record', at: Number(record.start), value: record })))
         .filter((item) => Number.isFinite(item.at) && item.at > 0).sort((a, b) => a.at - b.at);
@@ -1528,7 +1543,7 @@ class RiverLogPlugin {
       let end = lines.length;
       for (let i = start + 1; i < lines.length; i++) if (/^##\s+/.test(lines[i])) { end = i; break; }
       let sec = lines.slice(start, end);
-      let pos = sec.findIndex(x => /^####\\s+/.test(x));
+      let pos = sec.findIndex(x => /^####\s+/.test(x));
       if (pos < 0) sec.push(`#### 🌊`, line); else sec.splice(sec.length, 0, line);
       lines.splice(start, end - start, ...sec);
       return lines.join('\n');
