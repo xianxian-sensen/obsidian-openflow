@@ -6,7 +6,7 @@
 >
 > 与 FLO.W 官方及原作者无关，不含原版的账号、授权、付费激活、在线更新或云同步。原版 FLO.W 的版权与商标归其作者所有，本仓库不包含原版源码，也不提供原版功能的授权。项目以 MIT 许可证发布，见 [LICENSE](LICENSE)。
 
-本地优先的知识工作系统插件：任务写入本地 Markdown，插件数据也保存在本地，不联网、不注册。仓库地址 <https://github.com/xianxian-sensen/obsidian-openflow>。更新日志见 [CHANGELOG.md](CHANGELOG.md)。
+本地优先的知识工作系统插件：任务写入本地 Markdown，插件数据也保存在本地，不联网、不注册。仓库地址 <https://github.com/xianxian-sensen/obsidian-openflow>。
 
 ## 任务系统 2.0（2026-12-12）
 
@@ -21,6 +21,24 @@
 - **日记**：改用原知识库的日记系统——`日记/年/月/YYYY-MM-DD.md`，标题＝周+农历+节气，正文 `📖 日记 / ✅ 待办 / 🌊 河流`；日记靠独立属性 `日记: true` 识别。速记直接追加到当天 `📖 日记`；不再生成 FLOW 的「日笔记（快速捕捉 / 今日打卡）」。设置里有「迁移旧日笔记到日记 / 只给旧日记补 日记: true」两个按钮，迁移只搬速记、不改日记正文。
 - **边界**：领域暂不启用、自动路由不启用、旧日记待办不迁移；启动只读索引，不铺系统目录、不搬笔记、不补属性。
 - 编辑标题与正文在 Obsidian 原生编辑器进行；Base 查询语法中的日期函数需在你的 Obsidian/Bases 版本上实际核对，生成文件按当天日期写入具体日期。
+
+## 1.7.8（丢弃过期开始请求）
+
+- spool 中超过 15 分钟的 `start` 批次直接丢弃，避免旧请求在之后意外开始计时；与 App 本地待同步 TTL 一致。
+
+## 1.7.7（App 独立开始）
+
+- spool 新增 `start` 操作：空闲时按批次里的 `at` 创建 `data.river.running`，记录分类并立即落盘；已有计时、暂停快照或名称为空时拒绝并保留批次。
+
+## 1.7.6（协议路由）
+
+- `obsidian://openflow` 支持 `action` 路由：`panel` / `river` / `action` / `report` / `shop` / `history` / `settings` / `today`，支持 `tab` 透传与 `do` 别名；带 `text` 时仍走快速捕捉。
+
+## 1.7.5（spool 解析修复）
+
+- 修复 spool 批次文件过滤正则过度转义导致批次永远匹配不到的问题。
+- 监听 vault `create` 即时导入 spool，导入经串行队列去重；带 `records` 的批次不再被跳过；忽略无效 `.json` 与 `.part`。
+- 恢复交接快照中遗漏的 `src/main.js`，忽略构建产物 `styles.css`；新增 `tests/spool.test.js` 7 项。
 
 ## 1.7.4（河流暂停）
 

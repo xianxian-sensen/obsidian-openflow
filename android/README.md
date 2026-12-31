@@ -1,7 +1,5 @@
 # TimeRiver · OpenFlow 伴生河流 App
 
-版本变更见 [../CHANGELOG.md](../CHANGELOG.md)。
-
 按《OpenFlow-河流-App协作规范》搭建的 Android companion app，包名 `com.sensen.openflow.timeriver`，`minSdk 26`、`targetSdk 34`。
 界面遵循 OpenFlow 插件的 `--flow-*` 设计令牌（mint 主题、浅色 / 深色两套资源），详见 [UI-GUIDE.md](UI-GUIDE.md)。
 
@@ -68,6 +66,15 @@ bash android/build.sh
 
 使用 Robolectric（native graphics，390×844dp @2x）离线渲染了浅色 / 深色、空闲 / 进行中 / 已暂停、记录页、设置页、展开胶囊与通知布局，并验证胶囊拖动手势与悬浮胶囊开关；截图在 [`docs/screenshots/`](docs/screenshots/)。
 尚未在 Android 真机上做视觉、触控、SAF 授权与悬浮窗验收。
+
+## 版本记录
+
+- 1.3.0（17）：稳定版修复——主题切换 / 重建后保留页签；未授权时隐藏独立开始卡片；读取失败用 vaultId 兜底；清理 TimerService 回调、未使用权限与空 BootReceiver；刷新对齐整秒；`build.sh` 支持 `RELEASE=1`。
+- 1.2.4（16）：计时显示改为每秒刷新（读 data.json 仍每 2 秒）；通知缓存快照，不再重复通知或读取失败闪回空闲。
+- 1.2.3（15）：首页「独立开始」，写 spool `start` 批次并显示待同步乐观计时。
+- 1.2.2（14）：「在 Obsidian 中打开」与设置页「Obsidian 联动」入口（`obsidian://openflow?action=…`）。
+- 1.2.1（13）：悬浮球开关持久化；通知高对比文字；胶囊可拖动并记忆位置；视觉对齐插件。
+- 1.2.0：首版三页签 UI、悬浮胶囊、通知栏、SAF 与 spool 写入。
 
 ## 后续接入顺序
 
