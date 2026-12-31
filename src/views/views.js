@@ -511,33 +511,48 @@ class QuickCreateModal extends Modal {
     this.title = ({ Task: '任务', Project: '项目', Note: '笔记', Area: '领域', Info: '剪藏' })[type] || '内容';
   }
   onOpen() {
-    this.contentEl.createEl('h3', { text: '新建' + this.title });
-    let value = '', reward = '';
-    new Setting(this.contentEl).setName('标题').addText(t => { t.setPlaceholder('输入标题'); t.onChange(v => { value = v; }); t.inputEl.focus(); });
-    if (this.type === 'Task') new Setting(this.contentEl).setName('完成奖励（积分，可选）').addText(t => {
-      t.setPlaceholder('不填则无奖励');
-      t.inputEl.inputMode = 'numeric';
-      t.inputEl.setAttribute('aria-label', '完成奖励（积分，可选）');
-      t.onChange(v => { reward = v; });
+    const p = this.p;
+    const form = modalForm.mount(this, { title: '新建' + this.title, className: 'openflow-quick-create-modal' });
+    const title = form.field(form.root, { label: '标题', placeholder: '输入标题', ariaLabel: '标题' });
+    title.input.focus();
+    let reward = null;
+    if (this.type === 'Task') reward = form.field(form.root, {
+      label: '完成奖励',
+      placeholder: '不填则无奖励',
+      inputMode: 'numeric',
+      ariaLabel: '完成奖励（积分，可选）',
     });
-    let area;
-    if (this.type === 'Note') {
-      area = this.contentEl.createEl('label', { text: '关联领域（可选）' }).createEl('select', { attr: { 'aria-label': '关联领域' } });
-      area.createEl('option', { value: '', text: '不关联' });
-      for (const item of this.p.core.files('Area')) area.createEl('option', { value: item.path, text: item.name });
-    }
-    new Setting(this.contentEl).addButton(b => b.setButtonText('创建').setCta().onClick(async () => {
-      if (!value.trim()) { this.p.notify('请输入标题'); return; }
-      if (this.busy) return;
-      this.busy = true;
-      const file = await this.p.guard(() => this.p.core.createObject(this.type, value.trim(), this.type === 'Task' ? { [R.POINTS]: R.points(reward) } : area?.value ? { '关联领域': ['[[' + area.value.slice(0, -3) + ']]'] } : {}));
-      if (!file) { this.busy = false; return; }
-      this.close();
-      await this.p.guard(async () => {
-        await this.p.openFile(file);
-        if (Platform.isMobile || this.p.app.isMobile) this.p.app.workspace.rightSplit?.collapse?.();
-      });
-    })).addButton(b => b.setButtonText('取消').onClick(() => this.close()));
+    let area = null;
+    if (this.type === 'Note') area = form.select(form.root, {
+      label: '关联领域（可选）',
+      ariaLabel: '关联领域',
+      options: [['', '不关联'], ...p.core.files('Area').map(item => [item.path, item.name])],
+    });
+    const footer = form.footer();
+    footer.addButton('取消', { variant: 'neutral', onClick: () => this.close() });
+    footer.addButton('创建', {
+      variant: 'primary',
+      onClick: async () => {
+        if (!title.input.value.trim()) { p.notify('请输入标题'); return; }
+        if (this.busy) return;
+        this.busy = true;
+        const file = await p.guard(() => p.core.createObject(
+          this.type,
+          title.input.value.trim(),
+          this.type === 'Task'
+            ? { [R.POINTS]: R.points(reward ? reward.input.value : '') }
+            : area && area.select.value
+              ? { '关联领域': ['[[' + area.select.value.slice(0, -3) + ']]'] }
+              : {},
+        ));
+        if (!file) { this.busy = false; return; }
+        this.close();
+        await p.guard(async () => {
+          await p.openFile(file);
+          if (Platform.isMobile || p.app.isMobile) p.app.workspace.rightSplit?.collapse?.();
+        });
+      },
+    });
   }
   onClose() { this.contentEl.empty(); }
 }
@@ -550,38 +565,49 @@ class WritingGoalModal extends Modal {
     this.words = Number(words) || 0;
   }
   onOpen() {
-    const { contentEl } = this;
-    contentEl.addClass('openflow-goal-modal');
-    contentEl.createEl('h3', { text: '编辑字数目标' });
-    contentEl.createEl('p', { text: '目标只影响这个面板的进度显示，不会写入笔记。', cls: 'openflow-theme-hint' });
+    const form = modalForm.mount(this, {
+      title: '编辑字数目标',
+      subtitle: '目标只影响这个面板的进度显示，不会写入笔记。',
+      className: 'openflow-goal-modal',
+    });
     const preset = (this.p.data.goals && this.p.data.goals[this.path] && this.p.data.goals[this.path].words) || 2000;
-    let value = String(preset);
-    const input = contentEl.createEl('input', { cls: 'flow-input', attr: { type: 'number', min: '100', step: '100', 'aria-label': '目标字数' } });
-    input.value = value;
-    const presetRow = contentEl.createDiv({ cls: 'openflow-goal-presets' });
+    const field = form.field(form.root, {
+      label: '目标字数',
+      type: 'number',
+      min: 100,
+      step: 100,
+      value: String(preset),
+      ariaLabel: '目标字数',
+    });
+    const input = field.input;
+    const presetRow = document.createElement('div');
+    presetRow.className = 'flow-form-preset-row openflow-goal-presets';
+    form.root.appendChild(presetRow);
     for (const n of [500, 1000, 1500, 2000, 3000]) {
-      const b = presetRow.createEl('button', { text: n + ' 字', cls: 'flow-core-button-neutral flow-core-button-compact' });
-      b.setAttribute('type', 'button');
-      b.onclick = () => { value = String(n); input.value = value; };
+      const b = modalForm.button(n + ' 字', {
+        variant: 'neutral',
+        small: true,
+        onClick: () => { input.value = String(n); },
+      });
+      presetRow.appendChild(b);
     }
-    const actions = contentEl.createDiv({ cls: 'sim-dialog-actions openflow-goal-actions' });
-    const save = actions.createEl('button', { text: '保存目标', cls: 'mod-cta' });
-    save.setAttribute('type', 'button');
-    save.onclick = async () => {
-      const n = Number(input.value);
-      if (!Number.isFinite(n) || n < 100) { this.p.notify('请输入不小于 100 的目标字数'); return; }
-      await this.p.guard(() => this.p.data.goals && 0);
-      this.p.data.goals = this.p.data.goals || {};
-      const prev = this.p.data.goals[this.path] || {};
-      this.p.data.goals[this.path] = { ...prev, words: n, setAt: prev.setAt || Date.now(), updatedAt: Date.now() };
-      await this.p.guard(() => this.p.saveData());
-      this.p.refreshViews();
-      this.p.notify('字数目标已调整为 ' + n + ' 字');
-      this.close();
-    };
-    const cancel = actions.createEl('button', { text: '取消' });
-    cancel.setAttribute('type', 'button');
-    cancel.onclick = () => this.close();
+    const footer = form.footer();
+    footer.addButton('取消', { variant: 'neutral', onClick: () => this.close() });
+    footer.addButton('保存目标', {
+      variant: 'primary',
+      onClick: async () => {
+        const n = Number(input.value);
+        if (!Number.isFinite(n) || n < 100) { this.p.notify('请输入不小于 100 的目标字数'); return; }
+        await this.p.guard(() => this.p.data.goals && 0);
+        this.p.data.goals = this.p.data.goals || {};
+        const prev = this.p.data.goals[this.path] || {};
+        this.p.data.goals[this.path] = { ...prev, words: n, setAt: prev.setAt || Date.now(), updatedAt: Date.now() };
+        await this.p.guard(() => this.p.saveData());
+        this.p.refreshViews();
+        this.p.notify('字数目标已调整为 ' + n + ' 字');
+        this.close();
+      },
+    });
     try { input.focus(); } catch (_) {}
   }
   onClose() { this.contentEl.empty(); }
@@ -593,35 +619,54 @@ class SprintModal extends Modal {
     this.p = plugin;
   }
   onOpen() {
-    const { contentEl } = this;
-    contentEl.addClass('openflow-goal-modal');
-    contentEl.createEl('h3', { text: '开始写作冲刺' });
-    contentEl.createEl('p', { text: '冲刺按当前文档的净增字数计算。', cls: 'openflow-theme-hint' });
-    let minutes = String(this.p.settings.focusMinutes || 25);
-    let target = '500';
-    const row = contentEl.createDiv({ cls: 'openflow-goal-fields' });
-    const minuteInput = row.createEl('input', { cls: 'flow-input', attr: { type: 'number', min: '1', max: '720', 'aria-label': '冲刺时长（分钟）' } });
-    minuteInput.value = minutes;
-    minuteInput.oninput = () => { minutes = minuteInput.value; };
-    const targetInput = row.createEl('input', { cls: 'flow-input', attr: { type: 'number', min: '1', 'aria-label': '目标字数' } });
-    targetInput.value = target;
-    targetInput.oninput = () => { target = targetInput.value; };
-    const presetRow = contentEl.createDiv({ cls: 'openflow-goal-presets' });
+    const form = modalForm.mount(this, {
+      title: '开始写作冲刺',
+      subtitle: '冲刺按当前文档的净增字数计算。',
+      className: 'openflow-goal-modal',
+    });
+    const minuteField = form.field(form.root, {
+      label: '冲刺时长（分钟）',
+      type: 'number',
+      min: 1,
+      max: 720,
+      value: String(this.p.settings.focusMinutes || 25),
+      ariaLabel: '冲刺时长（分钟）',
+    });
+    const targetField = form.field(form.root, {
+      label: '目标字数',
+      type: 'number',
+      min: 1,
+      value: '500',
+      ariaLabel: '目标字数',
+    });
+    const minuteInput = minuteField.input;
+    const targetInput = targetField.input;
+    const presetRow = document.createElement('div');
+    presetRow.className = 'flow-form-preset-row openflow-goal-presets';
+    form.root.appendChild(presetRow);
     for (const [m, t] of [[15, 300], [25, 500], [45, 1000]]) {
-      const b = presetRow.createEl('button', { text: `${m} 分钟 · ${t} 字`, cls: 'flow-core-button-neutral flow-core-button-compact' });
-      b.setAttribute('type', 'button');
-      b.onclick = () => { minutes = String(m); target = String(t); minuteInput.value = minutes; targetInput.value = target; };
+      const b = modalForm.button(`${m} 分钟 · ${t} 字`, {
+        variant: 'neutral',
+        small: true,
+        onClick: () => { minuteInput.value = String(m); targetInput.value = String(t); },
+      });
+      presetRow.appendChild(b);
     }
-    const actions = contentEl.createDiv({ cls: 'sim-dialog-actions openflow-goal-actions' });
-    const start = actions.createEl('button', { text: '开始冲刺', cls: 'mod-cta' });
-    start.setAttribute('type', 'button');
-    start.onclick = async () => {
-      try { await this.p.guard(() => this.p.core.startSprint(this.p.core.current() && this.p.core.current().path, Number(minutes), Number(target))); this.close(); }
-      catch (err) { this.p.notify((err && err.message) || '无法开始冲刺'); }
-    };
-    const cancel = actions.createEl('button', { text: '取消' });
-    cancel.setAttribute('type', 'button');
-    cancel.onclick = () => this.close();
+    const footer = form.footer();
+    footer.addButton('取消', { variant: 'neutral', onClick: () => this.close() });
+    footer.addButton('开始冲刺', {
+      variant: 'primary',
+      onClick: async () => {
+        try {
+          await this.p.guard(() => this.p.core.startSprint(
+            this.p.core.current() && this.p.core.current().path,
+            Number(minuteInput.value),
+            Number(targetInput.value),
+          ));
+          this.close();
+        } catch (err) { this.p.notify((err && err.message) || '无法开始冲刺'); }
+      },
+    });
   }
   onClose() { this.contentEl.empty(); }
 }
@@ -754,48 +799,58 @@ class FieldsModal extends Modal {
     this.opts = opts || {};
   }
   onOpen() {
-    const { contentEl } = this;
-    contentEl.addClass('openflow-field-modal');
-    contentEl.createEl('h3', { text: this.opts.title || '' });
-    if (this.opts.desc) contentEl.createEl('p', { text: this.opts.desc, cls: 'openflow-field-hint' });
+    const form = modalForm.mount(this, {
+      title: this.opts.title || '',
+      subtitle: this.opts.desc || '',
+      className: 'openflow-field-modal',
+    });
     const inputs = {};
     for (const f of this.opts.fields || []) {
-      const row = contentEl.createDiv({ cls: 'openflow-field-row' });
-      row.createEl('label', { text: f.label || f.key, cls: 'openflow-field-label' });
-      let input;
+      const label = f.label || f.key;
       if (f.type === 'static') {
-        input = row.createEl('span', { cls: 'openflow-field-value', text: f.value == null ? '' : String(f.value) });
+        const r = form.row(form.root, label);
+        const span = document.createElement('span');
+        span.className = 'flow-form-static';
+        span.textContent = f.value == null ? '' : String(f.value);
+        r.control.appendChild(span);
+        inputs[f.key] = span;
       } else if (f.type === 'select') {
-        input = row.createEl('select', { cls: 'dropdown' });
-        for (const opt of f.options || []) input.createEl('option', { value: opt[0], text: opt[1] });
+        const field = form.select(form.root, {
+          label,
+          ariaLabel: label,
+          options: f.options || [],
+          value: f.value,
+        });
+        inputs[f.key] = field.select;
       } else {
-        input = row.createEl('input', { cls: 'openflow-field-input' });
-        input.type = f.type === 'number' ? 'number' : 'text';
-        if (f.inputMode) input.inputMode = f.inputMode;
-        input.setAttribute('aria-label', f.label || f.key);
+        const field = form.field(form.root, {
+          label,
+          ariaLabel: label,
+          type: f.type === 'number' ? 'number' : 'text',
+          inputMode: f.inputMode,
+          value: f.value,
+        });
+        inputs[f.key] = field.input;
       }
-      if (f.value != null && f.type !== 'static') input.value = String(f.value);
-      inputs[f.key] = input;
     }
-    const error = contentEl.createEl('div', { cls: 'openflow-field-error' });
-    const actionsRow = contentEl.createDiv({ cls: 'openflow-field-actions' });
-    const ok = actionsRow.createEl('button', { text: '确定', cls: 'mod-cta' });
-    ok.type = 'button';
-    const cancel = actionsRow.createEl('button', { text: '取消' });
-    cancel.type = 'button';
-    cancel.onclick = () => this.close();
-    ok.onclick = async () => {
-      if (ok.disabled) return;
-      ok.disabled = true;
-      const values = {};
-      for (const [key, el] of Object.entries(inputs)) values[key] = String(el.value ?? el.textContent ?? '').trim();
-      try {
-        await this.opts.onSubmit(values);
-        this.close();
-      } catch (e) {
-        error.setText(e && e.message ? e.message : String(e));
-      } finally { ok.disabled = false; }
-    };
+    const error = form.error();
+    const footer = form.footer();
+    footer.addButton('取消', { variant: 'neutral', onClick: () => this.close() });
+    const ok = footer.addButton('确定', {
+      variant: 'primary',
+      onClick: async () => {
+        if (ok.disabled) return;
+        ok.disabled = true;
+        const values = {};
+        for (const [key, el] of Object.entries(inputs)) values[key] = String(el.value ?? el.textContent ?? '').trim();
+        try {
+          await this.opts.onSubmit(values);
+          this.close();
+        } catch (e) {
+          error.setText(e && e.message ? e.message : String(e));
+        } finally { ok.disabled = false; }
+      },
+    });
   }
   onClose() { this.contentEl.empty(); }
 }
@@ -971,11 +1026,12 @@ class RelationModal extends Modal {
   }
   onOpen() {
     const p = this.p;
-    const { contentEl } = this;
     const cur = p.core.current();
-    contentEl.addClass('openflow-relation-modal');
-    if (!cur) { contentEl.createEl('p', { text: '请先打开一篇 Markdown 笔记，再添加关联。' }); return; }
-    contentEl.createEl('h3', { text: (this.opts.title || '添加关联') });
+    const form = modalForm.mount(this, {
+      title: this.opts.title || '添加关联',
+      className: 'openflow-relation-modal',
+    });
+    if (!cur) { form.hint(form.root, '请先打开一篇 Markdown 笔记，再添加关联。'); return; }
     const types = this.opts.type ? [this.opts.type] : ['Note', 'Task', 'Project', 'Area', 'Info'];
     let list = [];
     if (this.opts.recents) {
@@ -984,9 +1040,14 @@ class RelationModal extends Modal {
       for (const type of types) for (const r of p.core.files(type) || []) list.push({ ...r, kind: type });
     }
     list = list.filter(r => r.path !== cur.path);
-    if (!list.length) { contentEl.createEl('p', { text: '还没有可关联的对象。' }); return; }
-    contentEl.createEl('p', { cls: 'openflow-field-hint', text: '输入名字筛选，点一项即关联（也支持键盘 ↑↓ 和回车）。' });
-    const picker = searchSelect(contentEl, {
+    if (!list.length) {
+      form.hint(form.root, '还没有可关联的对象。');
+      const emptyFooter = form.footer();
+      emptyFooter.addButton('取消', { variant: 'neutral', onClick: () => this.close() });
+      return;
+    }
+    form.hint(form.root, '输入名字筛选，点一项即关联（也支持键盘 ↑↓ 和回车）。');
+    const picker = searchSelect(form.root, {
       options: list.map(r => ({ value: r.path, label: r.name || r.path, hint: FIELD_LABELS[r.kind] || r.kind || '' })),
       placeholder: this.opts.type === 'Task' ? '搜索任务…' : (this.opts.recents ? '搜索最近打开…' : '搜索任务 / 项目 / 笔记…'),
       emptyText: '没有匹配的对象',
@@ -1000,10 +1061,8 @@ class RelationModal extends Modal {
         } catch (e) { p.notify(e.message || String(e)); }
       },
     });
-    const actions = contentEl.createDiv({ cls: 'openflow-field-actions' });
-    const cancel = actions.createEl('button', { text: '取消' });
-    cancel.type = 'button';
-    cancel.onclick = () => this.close();
+    const footer = form.footer();
+    footer.addButton('取消', { variant: 'neutral', onClick: () => this.close() });
     picker.focus();
   }
   onClose() { this.contentEl.empty(); }

@@ -4,6 +4,7 @@
  * 输入框回车即提交，Esc 或取消关闭。
  */
 const { Modal } = require('obsidian');
+const modalForm = require('./modal-form');
 
 class LinePromptModal extends Modal {
   constructor(plugin, opts) {
@@ -14,22 +15,25 @@ class LinePromptModal extends Modal {
   }
 
   onOpen() {
-    this.titleEl.setText(this.opts.title || '');
-    const contentEl = this.contentEl;
-    contentEl.addClass('flow-line-prompt');
-    const input = contentEl.createEl('input', {
-      type: 'text',
-      cls: 'flow-line-prompt-input',
-      attr: {
-        placeholder: this.opts.placeholder || '',
-        'aria-label': this.opts.title || '输入',
-      },
+    const form = modalForm.mount(this, {
+      title: this.opts.title || '',
+      className: 'flow-line-prompt flow-form-line-prompt',
+      modalClass: 'flow-form-compact-host flow-line-prompt',
     });
-    const row = contentEl.createDiv({ cls: 'flow-line-prompt-actions' });
-    const ok = row.createEl('button', { cls: 'mod-cta', text: this.opts.submitText || '确定' });
-    const cancel = row.createEl('button', { text: '取消' });
-    ok.onclick = () => { this.submit(input.value); };
-    cancel.onclick = () => { this.close(); };
+    const field = form.field(form.root, {
+      label: '',
+      fullWidth: true,
+      inputClass: 'flow-line-prompt-input',
+      placeholder: this.opts.placeholder || '',
+      ariaLabel: this.opts.title || '输入',
+    });
+    const input = field.input;
+    const footer = form.footer();
+    footer.addButton('取消', { variant: 'neutral', onClick: () => this.close() });
+    footer.addButton(this.opts.submitText || '确定', {
+      variant: 'primary',
+      onClick: () => { this.submit(input.value); },
+    });
     input.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); this.submit(input.value); }
       else if (e.key === 'Escape') { e.preventDefault(); this.close(); }

@@ -7,6 +7,10 @@
   border-radius: 16px;
   overflow: hidden;
 }
+.modal.flow-form-modal-host.flow-form-compact-host {
+  width: min(460px, calc(100vw - 32px));
+  max-width: 460px;
+}
 .modal.flow-form-modal-host .modal-title,
 .modal.flow-form-modal-host .flow-form-host-title {
   display: none;
@@ -84,6 +88,31 @@
   font-size: 13px;
   line-height: 1.4;
   overflow-wrap: anywhere;
+}
+.flow-form-row-full {
+  grid-template-columns: minmax(0, 1fr);
+}
+.flow-form-row-full .flow-form-label {
+  display: none;
+}
+.flow-form-static {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--flow-form-soft);
+  color: var(--flow-form-text);
+  font: inherit;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.flow-form-preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 2px 0 12px calc(84px + 12px);
 }
 .flow-form-label-empty {
   visibility: hidden;
@@ -505,6 +534,9 @@
     flex-basis: 112px;
   }
   .flow-form-modal .flow-task-path {
+    margin-left: calc(68px + 10px);
+  }
+  .flow-form-preset-row {
     margin-left: calc(68px + 10px);
   }
   .flow-form-pill-time {

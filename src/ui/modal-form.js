@@ -84,7 +84,7 @@ function mount(modal, opts = {}) {
 
   function row(parent, labelText, rowOpts = {}) {
     const wrap = div('flow-form-row', parent);
-    if (rowOpts.className) wrap.classList.add(...String(rowOpts.className).split(/\s+/).filter(Boolean));
+    if (rowOpts.className) wrap.classList.add(...String(rowOpts.className).split(/\s+/).filter(v => v && v !== 'flow-form-row'));
     const label = textEl('div', 'flow-form-label', labelText || '', wrap);
     if (rowOpts.hideLabel) label.classList.add('flow-form-label-empty');
     const control = div('flow-form-control', wrap);
@@ -92,7 +92,10 @@ function mount(modal, opts = {}) {
   }
 
   function field(parent, fieldOpts = {}) {
-    const r = row(parent, fieldOpts.label || '', { className: fieldOpts.rowClass });
+    const r = row(parent, fieldOpts.label || '', {
+      className: ['flow-form-row', fieldOpts.fullWidth ? 'flow-form-row-full' : '', fieldOpts.rowClass].filter(Boolean).join(' '),
+      hideLabel: !!fieldOpts.fullWidth,
+    });
     const input = document.createElement('input');
     input.className = 'flow-form-input';
     if (fieldOpts.inputClass) input.classList.add(...String(fieldOpts.inputClass).split(/\s+/).filter(Boolean));
