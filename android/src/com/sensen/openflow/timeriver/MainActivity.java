@@ -72,10 +72,16 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
     private HistoryScreen history;
     private SettingsScreen settings;
 
+    private int pollTicks = 0;
+
+    /** 每秒刷新一次界面（计时平滑走动），每两秒才读一次 data.json 做外部同步。 */
     private final Runnable poll = new Runnable() {
         @Override public void run() {
-            refresh();
-            if (resumed) handler.postDelayed(this, 2000);
+            if (!resumed) return;
+            if (tab == 0) home.update();
+            pollTicks++;
+            if (pollTicks % 2 == 0) refresh();
+            handler.postDelayed(this, 1000);
         }
     };
 
@@ -144,6 +150,7 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
         }
         if (tab == 2) settings.update();
         handler.removeCallbacks(poll);
+        pollTicks = 0;
         handler.post(poll);
     }
 

@@ -34,8 +34,21 @@ public final class TimerService extends Service {
     private NotificationManager nm;
     private boolean reading = false;
     private boolean destroyed = false;
+    private RiverState cached = RiverState.IDLE;
 
+    /** 每秒用缓存快照刷新计时文字；暂停或空闲时不重复通知。 */
     private final Runnable tick = new Runnable() {
+        @Override public void run() {
+            if (destroyed) return;
+            if (nm != null && cached.start > 0 && cached.pausedAt == 0) {
+                nm.notify(ID, buildNotification(cached));
+            }
+            handler.postDelayed(this, 1000);
+        }
+    };
+
+    /** 每两秒后台读一次 data.json，仅在状态变化时更新缓存并通知。 */
+    private final Runnable readLoop = new Runnable() {
         @Override public void run() {
             if (destroyed) return;
             update();
@@ -63,7 +76,9 @@ public final class TimerService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         handler.removeCallbacks(tick);
+        handler.removeCallbacks(readLoop);
         handler.post(tick);
+        handler.post(readLoop);
         return START_STICKY;
     }
 
@@ -73,21 +88,34 @@ public final class TimerService extends Service {
         new Thread(new Runnable() {
             @Override public void run() {
                 RiverState snapshot = RiverState.IDLE;
+                boolean readOk = false;
                 try {
-                    snapshot = store.hasVault() ? store.read() : RiverState.IDLE;
+                    if (store.hasVault()) {
+                        snapshot = store.read();
+                        readOk = true;
+                    }
                 } catch (Exception ignored) {
-                    // 读取失败保留通知上的上一帧没有意义，直接显示空闲，下一次轮询恢复。
+                    // 读取失败时保留上一帧通知，不要把进行中的计时闪回空闲。
                 }
                 final RiverState got = snapshot;
+                final boolean ok = readOk;
                 handler.post(new Runnable() {
                     @Override public void run() {
                         reading = false;
-                        if (destroyed || nm == null) return;
+                        if (destroyed || nm == null || !ok) return;
+                        if (sameSnapshot(cached, got)) return;
+                        cached = got;
                         nm.notify(ID, buildNotification(got));
                     }
                 });
             }
         }, "timeriver-notify").start();
+    }
+
+    private static boolean sameSnapshot(RiverState a, RiverState b) {
+        if (a == b) return true;
+        if (a == null || b == null) return false;
+        return a.start == b.start && a.pausedAt == b.pausedAt && TextUtils.equals(a.name, b.name);
     }
 
     private Notification buildNotification(RiverState s) {
