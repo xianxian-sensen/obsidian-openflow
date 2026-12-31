@@ -58,6 +58,8 @@ const KNOWN = [
   ['命令面板', [
     ['cmd:manage', '命令 · 管理任务、项目与领域'],
     ['cmd:quick-task', '命令 · 快速新建任务'],
+    ['cmd:quick-record', '命令 · 记录一行'],
+    ['cmd:new-task', '命令 · 新建任务'],
     ['cmd:task-setup', '命令 · 建立任务仪表盘与模板'],
     ['cmd:dashboard-task', '命令 · 打开任务总览'],
     ['cmd:dashboard-project', '命令 · 打开项目总览'],
