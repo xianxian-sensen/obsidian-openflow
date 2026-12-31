@@ -396,6 +396,88 @@
   height: 14px;
   flex: 0 0 14px;
 }
+.flow-form-modal .flow-task-path {
+  display: block;
+  margin: -4px 0 10px calc(84px + 12px);
+  color: var(--flow-form-muted);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.flow-form-advanced {
+  margin: 14px 0 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--flow-form-border);
+}
+.flow-form-advanced > summary {
+  cursor: pointer;
+  padding: 4px 0;
+  color: var(--flow-form-muted);
+  font-size: 12px;
+  line-height: 1.5;
+  user-select: none;
+}
+.flow-form-advanced[open] > summary {
+  margin-bottom: 4px;
+  color: var(--flow-form-text);
+  font-weight: 600;
+}
+.flow-form-picker {
+  width: 100%;
+  min-width: 0;
+}
+.flow-form-picker > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--flow-form-soft);
+  color: var(--flow-form-text);
+  font-size: 14px;
+  line-height: 1.4;
+  cursor: pointer;
+  overflow: hidden;
+}
+.flow-form-picker > summary::-webkit-details-marker {
+  display: none;
+}
+.flow-form-picker > summary::after {
+  content: "";
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-right: 1.5px solid var(--flow-form-muted);
+  border-bottom: 1.5px solid var(--flow-form-muted);
+  transform: rotate(45deg);
+}
+.flow-form-picker[open] > summary::after {
+  margin-top: 3px;
+  transform: rotate(225deg);
+}
+.flow-form-picker > .flow-search-select {
+  margin-top: 8px;
+}
+.flow-form-modal .flow-search-select-input {
+  height: 40px;
+  width: 100%;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--flow-form-soft);
+  color: var(--flow-form-text);
+  font: inherit;
+  box-shadow: none;
+}
+.flow-form-modal .flow-search-select-input:focus {
+  border-color: var(--flow-form-accent);
+  outline: none;
+}
 .flow-form-error {
   min-height: 18px;
   margin: 8px 0 0;
@@ -421,6 +503,9 @@
   }
   .flow-form-pill-date {
     flex-basis: 112px;
+  }
+  .flow-form-modal .flow-task-path {
+    margin-left: calc(68px + 10px);
   }
   .flow-form-pill-time {
     flex-basis: 76px;

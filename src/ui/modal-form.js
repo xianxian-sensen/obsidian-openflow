@@ -40,7 +40,7 @@ function button(label, opts = {}) {
   if (opts.ariaLabel) node.setAttribute('aria-label', opts.ariaLabel);
   if (opts.title) node.setAttribute('title', opts.title);
   if (opts.disabled) node.disabled = true;
-  if (typeof opts.onClick === 'function') node.addEventListener('click', opts.onClick);
+  if (typeof opts.onClick === 'function') node.onclick = opts.onClick;
   return node;
 }
 
@@ -167,8 +167,14 @@ function mount(modal, opts = {}) {
       return { pill, input, clear };
     };
 
-    const datePart = makePill('date', (fieldOpts.label || '') + '日期', fieldOpts.date);
-    const timePart = withTime ? makePill('time', (fieldOpts.label || '') + '时间', fieldOpts.time) : null;
+    const datePart = makePill(
+      'date',
+      fieldOpts.dateAriaLabel || ((fieldOpts.label || '') + '日期'),
+      fieldOpts.date,
+    );
+    const timePart = withTime
+      ? makePill('time', fieldOpts.timeAriaLabel || ((fieldOpts.label || '') + '时间'), fieldOpts.time)
+      : null;
     const todayBtn = document.createElement('button');
     todayBtn.type = 'button';
     todayBtn.className = 'flow-form-shortcut';
