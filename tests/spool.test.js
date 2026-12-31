@@ -200,3 +200,49 @@ test('同一天第二次写入不再重复追加 #### 小节标题', async () =>
   assert.match(text, /上午阅读/);
   assert.match(text, /下午写作/);
 });
+
+function startBatch(at, name, category) {
+  const rid = '22222222-3333-4444-8555-666666666666';
+  return JSON.stringify({
+    v: 1,
+    created: new Date(at).toISOString(),
+    ops: [{ op: 'start', at, rid, name, category }],
+    records: [],
+  });
+}
+
+test('安卓批次：空闲时 start 由 App 独立开始一段河流，并立即落盘到 data.river.running', async () => {
+  const now = Date.now();
+  const { app, plugin } = await setup();
+  const name = `${SPOOL}/start.json`;
+  await putBatch(app, 'start.json', startBatch(now, '徒步 · 西湖', '生活'));
+  await env.flush(12);
+  assert.equal(plugin.river.settings.running.name, '徒步 · 西湖');
+  assert.equal(plugin.river.settings.running.category, '生活');
+  assert.equal(plugin.river.settings.running.start, now, '开始时间采用批次里的 at，避免同步延迟');
+  assert.ok(plugin.river.settings.running.color, '应按分类生成颜色');
+  assert.equal(app.vault.getAbstractFileByPath(name), null, '已消费的 start 批次应删除');
+  assert.equal(app.__savedData.data.river.running.name, '徒步 · 西湖');
+  assert.ok(plugin.river.settings.categories.includes('生活'), '新分类应记入分类列表');
+});
+
+test('安卓批次：已有计时时 start 被拒绝并保留批次，不覆盖当前计时', async () => {
+  const now = Date.now();
+  const start = now - 30 * 60000;
+  const { app, plugin } = await setup({
+    running: { name: '写方案', color: '#177CB0', category: '学习', start, date: new Date(start).toISOString().slice(0, 10) },
+  });
+  await putBatch(app, 'start.json', startBatch(now, '徒步 · 西湖', '生活'));
+  assert.equal(await plugin.river.importSpool(), 0);
+  assert.equal(plugin.river.settings.running.name, '写方案');
+  assert.ok(app.vault.getAbstractFileByPath(`${SPOOL}/start.json`), '被拒绝的 start 批次应保留');
+});
+
+test('安卓批次：start 缺少名称时被拒绝并保留', async () => {
+  const now = Date.now();
+  const { app, plugin } = await setup();
+  await putBatch(app, 'start.json', startBatch(now, '   ', '生活'));
+  assert.equal(await plugin.river.importSpool(), 0);
+  assert.equal(plugin.river.settings.running, null);
+  assert.ok(app.vault.getAbstractFileByPath(`${SPOOL}/start.json`));
+});

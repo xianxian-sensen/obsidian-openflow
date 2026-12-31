@@ -569,6 +569,11 @@ class RiverLogPlugin {
         if (item.kind !== 'op') continue; // records are deliberately not accepted until record merge is implemented
         const op = item.value;
         const run = this.settings.running;
+        if (op.op === 'start') {
+          // 独立开始：只允许在空闲时由外部 App 发起，避免覆盖已有计时
+          if (!(await this.startFromSpool(op, item.at))) { ok = false; break; }
+          continue;
+        }
         const expected = op.expectedStart == null ? null : Number(op.expectedStart);
         const expectedPaused = op.expectedPausedAt == null ? 0 : Number(op.expectedPausedAt);
         if (expected != null && (!run || Number(run.start) !== expected)) { ok = false; break; }
@@ -582,6 +587,27 @@ class RiverLogPlugin {
       if (ok) { try { await adapter.remove(path); consumed++; } catch (e) { console.error('[time-river] spool ack failed', e); } }
     }
     return consumed;
+  }
+
+  /** spool start：App 在空闲时独立开始一段河流；已有计时或暂停快照时拒绝。 */
+  async startFromSpool(op, at) {
+    const name = String(op.name || '').trim();
+    if (!name) return false;
+    if (this.settings.running || this.settings.paused) return false;
+    const start = Number.isFinite(at) && at > 0 ? Math.floor(at) : Date.now();
+    const category = cleanCategory(op.category || '');
+    if (category) this.rememberCategory(category);
+    this.settings.running = {
+      name,
+      category,
+      color: colorForEntry(category || name),
+      start,
+      date: moment(start).format('YYYY-MM-DD')
+    };
+    this.settings.paused = null;
+    await this.saveSettings();
+    this.refreshPanels();
+    return true;
   }
 
   /* ----- 外部入口 ----- */
