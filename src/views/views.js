@@ -879,7 +879,7 @@ class ScheduleModal extends Modal {
     const modeOptions = [['off', '不提醒'], ...dayOptions.map(([days, label]) => [String(days), label])];
     const initialBasis = saved && (saved.basis === '计划开始' || saved.basis === '计划结束')
       ? saved.basis
-      : (startInit.date ? '计划开始' : '计划结束');
+      : (!startInit.date && endInit.date ? '计划结束' : '计划开始');
 
     const form = modalForm.mount(this, {
       title: '排期',
