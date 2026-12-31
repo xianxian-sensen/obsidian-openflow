@@ -70,7 +70,7 @@ public final class BallService extends Service {
                 capsule.bind(displayName(state), FlowUi.formatClock(state.elapsed(System.currentTimeMillis())),
                         state.pausedAt > 0, state.color, true);
             }
-            handler.postDelayed(this, 1000);
+            handler.postDelayed(this, Math.max(40L, 1000L - (System.currentTimeMillis() % 1000L)));
         }
     };
 

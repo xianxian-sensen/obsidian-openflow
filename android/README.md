@@ -23,7 +23,7 @@
 
 - 空闲且完成知识库 / Spool 授权后，首页显示「独立开始」卡片：填名称、选分类（分类来自 `data.river.categories`），点「开始这段河流」。
 - App 只写一个 `spool` 批次：`{ op: "start", at, rid, name, category }`，不改 `data.json`。
-- 插件 1.7.7 在空闲时消费该批次并创建 `data.river.running`；若已有计时或名称无效则拒绝并保留批次。
+- 插件 1.7.7+ 在空闲时消费该批次并创建 `data.river.running`；若已有计时或名称无效则拒绝并保留批次，超过 15 分钟的旧请求直接丢弃。
 - 提交后 App 先显示「待同步」的乐观计时，待 `data.json` 出现进行中的河流后自动切换为真实状态；15 分钟未同步会自动放弃本地假状态。
 - 待同步期间的暂停 / 继续 / 停止仍走原 spool 批次，插件按 `at` 排序后依次应用。
 
@@ -48,6 +48,20 @@ D8_JAR=/path/to/d8.jar \
 
 输出：`build/TimeRiver-debug.apk`（首次构建会在 `android/` 生成本地调试签名 `debug.keystore`，已加入 `.gitignore`）。
 
+## 发布签名
+
+调试包使用本地 `debug.keystore`，不能用于发布。稳定版用独立发布密钥，并且**签名必须与后续升级保持一致**：
+
+```bash
+RELEASE=1 KEYSTORE=/path/to/openflow-release.keystore \
+KS_PASS=*** KEY_ALIAS=openflow KEY_PASS=*** \
+bash android/build.sh
+# 产物：android/build/TimeRiver-release.apk
+```
+
+- 密钥库与密码不要提交到仓库（`.gitignore` 已忽略 `*.keystore`）。
+- 调试包与发布包签名不同，手机上不能互相覆盖安装：从调试包切到发布包需先卸载（会清空本机授权与操作回执）。
+
 ## 界面验证
 
 使用 Robolectric（native graphics，390×844dp @2x）离线渲染了浅色 / 深色、空闲 / 进行中 / 已暂停、记录页、设置页、展开胶囊与通知布局，并验证胶囊拖动手势与悬浮胶囊开关；截图在 [`docs/screenshots/`](docs/screenshots/)。
@@ -57,4 +71,4 @@ D8_JAR=/path/to/d8.jar \
 
 1. 真机验收 SAF 授权（vault 只读 + `spool/` 读写）与 `RiverStore` 的读写路径。
 2. 真机验收通知动作、胶囊悬浮窗与电池策略（厂商后台限制）。
-3. 后台提醒调度（打卡 / 倒数纪念）与 `BootReceiver` 恢复逻辑。
+3. 后台提醒调度（打卡 / 倒数纪念）与开机恢复逻辑。

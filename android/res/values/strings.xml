@@ -130,7 +130,7 @@
 
     <!-- Obsidian 联动 -->
     <string name="settings_section_obsidian">Obsidian 联动</string>
-    <string name="settings_obsidian_note">通过 obsidian://openflow 协议唤起插件视图，需要已安装 Obsidian 并启用 OpenFlow 插件（1.7.6 及以上）。</string>
+    <string name="settings_obsidian_note">通过 obsidian://openflow 协议唤起插件视图，需要已安装 Obsidian 并启用 OpenFlow 插件（1.7.7 及以上）。</string>
     <string name="obsidian_open_panel">打开插件面板</string>
     <string name="obsidian_open_panel_desc">在 Obsidian 中唤出 OpenFlow 主面板</string>
     <string name="obsidian_open_river">打开河流视图</string>
@@ -172,5 +172,5 @@
     <string name="notification_state_paused">已暂停</string>
     <string name="capsule_paused_tag">已暂停</string>
 
-    <string name="ui_version">1.2.4</string>
+    <string name="ui_version">1.3.0</string>
 </resources>

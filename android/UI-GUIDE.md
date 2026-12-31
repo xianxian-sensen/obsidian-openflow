@@ -160,7 +160,7 @@ android/
 └─ src/com/sensen/openflow/timeriver/
    ├─ MainActivity.java · SettingsActivity.java
    ├─ core/             RiverStore.java · RiverState.java · OpLog.java
-   ├─ svc/              TimerService.java · BallService.java · ActionReceiver.java · BootReceiver.java
+   ├─ svc/              TimerService.java · BallService.java · ActionReceiver.java
    └─ ui/               FlowUi.java · FlowTheme.java · FlowActivity.java · ScreenHost.java
                         HomeScreen.java · HistoryScreen.java · SettingsScreen.java
                         CapsuleView.java · DayRiverView.java · ToggleView.java

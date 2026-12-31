@@ -43,7 +43,7 @@ public final class TimerService extends Service {
             if (nm != null && cached.start > 0 && cached.pausedAt == 0) {
                 nm.notify(ID, buildNotification(cached));
             }
-            handler.postDelayed(this, 1000);
+            handler.postDelayed(this, Math.max(40L, 1000L - (System.currentTimeMillis() % 1000L)));
         }
     };
 
@@ -190,6 +190,7 @@ public final class TimerService extends Service {
     public void onDestroy() {
         destroyed = true;
         handler.removeCallbacks(tick);
+        handler.removeCallbacks(readLoop);
         super.onDestroy();
     }
 

@@ -133,6 +133,14 @@ public final class RiverStore {
         }
     }
 
+    /** 当前已授权知识库的 document id（无需读取 data.json），用于补齐本地乐观快照。 */
+    public String vaultId() {
+        synchronized (LOCK) {
+            Uri vault = storedTree(VAULT_KEY);
+            return vault == null ? null : DocumentsContract.getTreeDocumentId(vault);
+        }
+    }
+
     public boolean hasSpool() {
         synchronized (LOCK) {
             try { requireSpool(requireVault()); return true; }

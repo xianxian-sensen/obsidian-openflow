@@ -15,7 +15,12 @@ APKSIGNER="${APKSIGNER:-$BUILD_TOOLS/apksigner}"
 ZIPALIGN="${ZIPALIGN:-$BUILD_TOOLS/zipalign}"
 JAVAC="${JAVAC:-$(command -v javac)}"
 JAVA="${JAVA:-$(command -v java)}"
-KEYSTORE="${KEYSTORE:-$ROOT/debug.keystore}"
+RELEASE="${RELEASE:-0}"
+if [[ "$RELEASE" == "1" ]]; then
+  [[ -n "${KEYSTORE:-}" ]] || { echo "release 构建需要设置 KEYSTORE（发布签名密钥库路径）" >&2; exit 2; }
+else
+  KEYSTORE="${KEYSTORE:-$ROOT/debug.keystore}"
+fi
 
 OUT="$ROOT/build"
 rm -rf "$OUT"
@@ -60,13 +65,24 @@ PY
 
 if [[ -x "$ZIPALIGN" ]]; then "$ZIPALIGN" -f 4 "$OUT/unsigned.apk" "$OUT/aligned.apk"; else cp "$OUT/unsigned.apk" "$OUT/aligned.apk"; fi
 
-if [[ ! -f "$KEYSTORE" ]]; then
-  echo "▸ 生成本地调试签名"
-  keytool -genkeypair -keystore "$KEYSTORE" -storepass android -keypass android \
-    -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
-    -dname "CN=TimeRiver Debug,O=OpenFlow,C=CN" >/dev/null 2>&1
+if [[ "$RELEASE" == "1" ]]; then
+  [[ -f "$KEYSTORE" ]] || { echo "release 密钥库不存在：$KEYSTORE" >&2; exit 2; }
+  : "${KS_PASS:?release 构建需要设置 KS_PASS}"
+  : "${KEY_ALIAS:?release 构建需要设置 KEY_ALIAS}"
+  : "${KEY_PASS:?release 构建需要设置 KEY_PASS}"
+  OUT_APK="$OUT/TimeRiver-release.apk"
+  "$APKSIGNER" sign --ks "$KEYSTORE" --ks-pass env:KS_PASS --key-pass env:KEY_PASS \
+    --ks-key-alias "$KEY_ALIAS" --out "$OUT_APK" "$OUT/aligned.apk"
+else
+  if [[ ! -f "$KEYSTORE" ]]; then
+    echo "▸ 生成本地调试签名"
+    keytool -genkeypair -keystore "$KEYSTORE" -storepass android -keypass android \
+      -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+      -dname "CN=TimeRiver Debug,O=OpenFlow,C=CN" >/dev/null 2>&1
+  fi
+  OUT_APK="$OUT/TimeRiver-debug.apk"
+  "$APKSIGNER" sign --ks "$KEYSTORE" --ks-pass pass:android --key-pass pass:android \
+    --ks-key-alias androiddebugkey --out "$OUT_APK" "$OUT/aligned.apk"
 fi
-"$APKSIGNER" sign --ks "$KEYSTORE" --ks-pass pass:android --key-pass pass:android \
-  --ks-key-alias androiddebugkey --out "$OUT/TimeRiver-debug.apk" "$OUT/aligned.apk"
-"$APKSIGNER" verify "$OUT/TimeRiver-debug.apk"
-echo "Built $OUT/TimeRiver-debug.apk"
+"$APKSIGNER" verify "$OUT_APK"
+echo "Built $OUT_APK"

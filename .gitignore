@@ -12,3 +12,6 @@ design/preview/d-*.png
 android/debug.keystore
 
 /styles.css
+
+# 发布签名密钥库不要入库
+*.keystore

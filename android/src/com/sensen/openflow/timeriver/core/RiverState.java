@@ -41,6 +41,12 @@ public final class RiverState {
         this.selectedCategory = selectedCategory == null ? "" : selectedCategory;
     }
 
+    /** 读取失败时 data.json 快照可能缺少 vault 标识，用当前授权的 vaultId 补齐后再校验写入。 */
+    public RiverState withVaultId(String id) {
+        if (id == null || id.equals(vaultId)) return this;
+        return new RiverState(name, start, pausedAt, color, pauses, id, categories, selectedCategory);
+    }
+
     /** 本地乐观状态：App 已把 start 写入 spool，等待插件同步到 data.json。 */
     public static RiverState pendingStart(String name, long start, int color, RiverState previous) {
         return new RiverState(name == null ? "" : name, start, 0, color, NO_PAUSES,

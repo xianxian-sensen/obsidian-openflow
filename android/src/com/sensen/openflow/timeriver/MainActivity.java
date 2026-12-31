@@ -38,6 +38,7 @@ import com.sensen.openflow.timeriver.ui.SettingsScreen;
 public final class MainActivity extends FlowActivity implements ScreenHost {
 
     public static final String EXTRA_TAB = "tab";
+    private static final String STATE_TAB = "state_tab";
     private static final int VAULT = 70, SPOOL = 71, NOTICE = 72;
     private static final int NOTIFICATION_TEST_ID = 99;
     private static final String CHANNEL_ALERT = "alert";
@@ -81,7 +82,8 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
             if (tab == 0) home.update();
             pollTicks++;
             if (pollTicks % 2 == 0) refresh();
-            handler.postDelayed(this, 1000);
+            long delay = 1000L - (System.currentTimeMillis() % 1000L);
+            handler.postDelayed(this, Math.max(40L, delay));
         }
     };
 
@@ -121,7 +123,8 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
         history = new HistoryScreen(this, this);
         settings = new SettingsScreen(this, this);
 
-        tab = getIntent().getIntExtra(EXTRA_TAB, 0);
+        int savedTab = savedInstanceState == null ? -1 : savedInstanceState.getInt(STATE_TAB, -1);
+        tab = savedTab >= 0 ? savedTab : getIntent().getIntExtra(EXTRA_TAB, 0);
         if (tab < 0 || tab > 2) tab = 0;
         showTab(tab);
 
@@ -159,6 +162,12 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
         resumed = false;
         handler.removeCallbacks(poll);
         super.onPause();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt(STATE_TAB, tab);
     }
 
     @Override
@@ -235,6 +244,7 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
                 final RiverState got = snapshot;
                 runOnUiThread(new Runnable() {
                     @Override public void run() {
+                        if (isFinishing() || isDestroyed()) return;
                         refreshing = false;
                         loadedOnce = true;
                         loading = false;
@@ -317,7 +327,7 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
             return;
         }
         startPendingOp = true;
-        final RiverState base = state;
+        final RiverState base = state.withVaultId(store.vaultId());
         final long now = System.currentTimeMillis();
         new Thread(new Runnable() {
             @Override public void run() {
@@ -370,7 +380,7 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
     }
 
     @Override public boolean capsuleShowing() {
-        return ballRequested && ballEnabled() && canDrawOverlays() && state.start > 0;
+        return ballRequested && ballEnabled() && canDrawOverlays() && state().start > 0;
     }
 
     @Override public boolean ballEnabled() {

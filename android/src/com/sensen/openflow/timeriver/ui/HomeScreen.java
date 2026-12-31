@@ -377,10 +377,9 @@ public final class HomeScreen {
             heroMeta.setTextColor(c.getColor(R.color.flow_muted));
             riverView.bind(RiverState.IDLE, now);
 
-            startCard.setVisibility(loading ? View.GONE : View.VISIBLE);
             boolean started = host.hasVault() && host.hasSpool();
+            startCard.setVisibility(!loading && started ? View.VISIBLE : View.GONE);
             startButton.setEnabled(started);
-            startButton.setAlpha(started ? 1f : 0.5f);
             bindStartCategories(s, started);
 
             boolean needVault = !host.hasVault();
@@ -465,7 +464,6 @@ public final class HomeScreen {
         }
         boolean showChips = ready && !startCats.isEmpty();
         startChipScroll.setVisibility(showChips ? View.VISIBLE : View.GONE);
-        startButton.setEnabled(ready);
     }
 
     private void rebuildChips(String selected) {
