@@ -246,3 +246,12 @@ test('安卓批次：start 缺少名称时被拒绝并保留', async () => {
   assert.equal(plugin.river.settings.running, null);
   assert.ok(app.vault.getAbstractFileByPath(`${SPOOL}/start.json`));
 });
+
+test('安卓批次：超过 15 分钟的过期 start 请求被丢弃，不会在之后意外开始', async () => {
+  const old = Date.now() - 20 * 60000;
+  const { app, plugin } = await setup();
+  await putBatch(app, 'start-old.json', startBatch(old, '昨天的事', '学习'));
+  assert.equal(await plugin.river.importSpool(), 1);
+  assert.equal(plugin.river.settings.running, null, '过期 start 不应创建计时');
+  assert.equal(app.vault.getAbstractFileByPath(`${SPOOL}/start-old.json`), null, '过期批次应被消费清理');
+});

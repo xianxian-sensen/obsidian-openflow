@@ -570,7 +570,9 @@ class RiverLogPlugin {
         const op = item.value;
         const run = this.settings.running;
         if (op.op === 'start') {
-          // 独立开始：只允许在空闲时由外部 App 发起，避免覆盖已有计时
+          // 独立开始：只允许在空闲时由外部 App 发起，避免覆盖已有计时；
+          // 超过 15 分钟仍未同步的旧请求直接丢弃（与 App 本地待同步 TTL 一致），防止日后意外开始。
+          if (Date.now() - item.at > 15 * 60 * 1000) continue;
           if (!(await this.startFromSpool(op, item.at))) { ok = false; break; }
           continue;
         }
