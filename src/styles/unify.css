@@ -1,0 +1,353 @@
+/* ===== P2-1 unified design tokens, buttons and selection controls (loaded last) ===== */
+.obsidian-sim {
+  --flow-accent-surface: var(--flow-accent-surface-source, var(--flow-accent-tint, var(--flow-fill, #e9f7f0)));
+  --flow-accent-text: var(--flow-accent-text-source, var(--flow-accent, #1e6e50));
+  --flow-accent-solid: var(--flow-accent-solid-source, #185a42);
+  --flow-on-accent-solid: var(--flow-on-accent-solid-source, #ffffff);
+  --flow-accent-solid-hover: var(--flow-accent-solid-hover-source, color-mix(in srgb, var(--flow-accent-solid) 88%, var(--flow-on-accent-solid)));
+}
+
+/* ---------- buttons: primary = readable solid, secondary = soft surface, text/danger stay quiet ---------- */
+.obsidian-sim .flow-core-button-primary:not(#\#),
+.obsidian-sim .mod-cta:not(#\#),
+.obsidian-sim .is-action-page .flow-core-button-primary:not(#\#),
+.obsidian-sim .sim-dialog .flow-core-button-primary:not(#\#),
+.obsidian-sim .flow-shop .flow-core-button-primary:not(#\#),
+.obsidian-sim button.river-go:not(#\#),
+.obsidian-sim button.river-pomo-start:not(#\#),
+.flow-unified-panel-slot.flow-river-view button.river-go:not(#\#),
+.flow-unified-panel-slot.flow-river-view button.river-pomo-start:not(#\#) {
+  background: var(--flow-accent-solid) !important;
+  border-color: var(--flow-accent-solid) !important;
+  color: var(--flow-on-accent-solid) !important;
+  box-shadow: none !important;
+}
+.obsidian-sim .flow-core-button-primary:not(#\#):hover:not(:disabled),
+.obsidian-sim .mod-cta:not(#\#):hover:not(:disabled),
+.obsidian-sim .is-action-page .flow-core-button-primary:not(#\#):hover:not(:disabled),
+.obsidian-sim .sim-dialog .flow-core-button-primary:not(#\#):hover:not(:disabled),
+.obsidian-sim .flow-shop .flow-core-button-primary:not(#\#):hover:not(:disabled),
+.obsidian-sim button.river-go:not(#\#):hover:not(:disabled),
+.obsidian-sim button.river-pomo-start:not(#\#):hover:not(:disabled),
+.flow-unified-panel-slot.flow-river-view button.river-go:not(#\#):hover:not(:disabled),
+.flow-unified-panel-slot.flow-river-view button.river-pomo-start:not(#\#):hover:not(:disabled) {
+  background: var(--flow-accent-solid-hover) !important;
+  border-color: var(--flow-accent-solid-hover) !important;
+  color: var(--flow-on-accent-solid) !important;
+  filter: none !important;
+}
+.obsidian-sim .flow-shop .flow-core-button-primary:not(#\#):disabled,
+.obsidian-sim .flow-core-button-primary:not(#\#):disabled,
+.obsidian-sim .mod-cta:not(#\#):disabled,
+.obsidian-sim button.river-go:not(#\#):disabled,
+.obsidian-sim button.river-pomo-start:not(#\#):disabled,
+.flow-unified-panel-slot.flow-river-view button.river-go:not(#\#):disabled,
+.flow-unified-panel-slot.flow-river-view button.river-pomo-start:not(#\#):disabled {
+  background: var(--flow-fill) !important;
+  border-color: var(--flow-border) !important;
+  color: var(--flow-muted) !important;
+  opacity: 1 !important;
+  cursor: not-allowed !important;
+}
+
+/* primary main actions keep a 36px+ touch-friendly hit height */
+.obsidian-sim .flow-core-button-primary:not(.flow-core-button-inline):not(#\#),
+.obsidian-sim .flow-shop .flow-core-button-primary:not(#\#),
+.obsidian-sim .is-action-page .flow-core-button-primary:not(#\#),
+.obsidian-sim .sim-dialog .flow-core-button-primary:not(#\#),
+.modal.flow-core-modal button.mod-cta:not(.flow-core-button-inline):not(#\#),
+.flow-core-settings-root button.mod-cta:not(.flow-core-button-inline):not(#\#) {
+  height: auto !important;
+  min-height: 36px !important;
+  padding: 0 14px !important;
+  border-radius: 9px !important;
+}
+
+/* ---------- page-level navigation: underline tabs ---------- */
+.obsidian-sim .flow-core-report-root .flow-core-report-tab:not(#\#),
+.obsidian-sim .flow-action-embedded-header .flow-core-report-tab:not(#\#) {
+  position: relative !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: auto !important;
+  min-height: 36px !important;
+  align-self: stretch;
+  padding: 0 2px !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--flow-muted) !important;
+  box-shadow: none !important;
+  font-family: inherit;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  text-align: center;
+  white-space: nowrap;
+  overflow: visible !important;
+  text-overflow: clip !important;
+}
+.obsidian-sim .flow-core-report-root .flow-core-report-tab:not(#\#):hover,
+.obsidian-sim .flow-action-embedded-header .flow-core-report-tab:not(#\#):hover {
+  background: transparent !important;
+  color: var(--flow-text) !important;
+}
+.obsidian-sim .flow-core-report-root .flow-core-report-tab.is-active:not(#\#),
+.obsidian-sim .flow-core-report-root .flow-core-report-tab[aria-selected="true"]:not(#\#),
+.obsidian-sim .flow-action-embedded-header .flow-core-report-tab.is-active:not(#\#),
+.obsidian-sim .flow-action-embedded-header .flow-core-report-tab[aria-selected="true"]:not(#\#) {
+  background: transparent !important;
+  color: var(--flow-text) !important;
+  font-weight: 600 !important;
+}
+.obsidian-sim .flow-core-report-root .flow-core-report-tab:not(#\#)::after,
+.obsidian-sim .flow-action-embedded-header .flow-core-report-tab:not(#\#)::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: transparent;
+}
+.obsidian-sim .flow-core-report-root .flow-core-report-tab.is-active:not(#\#)::after,
+.obsidian-sim .flow-core-report-root .flow-core-report-tab[aria-selected="true"]:not(#\#)::after,
+.obsidian-sim .flow-action-embedded-header .flow-core-report-tab.is-active:not(#\#)::after,
+.obsidian-sim .flow-action-embedded-header .flow-core-report-tab[aria-selected="true"]:not(#\#)::after {
+  background: var(--flow-accent-text) !important;
+}
+/* report page (not action page): keep the framed card edges, switch tabs to underline language */
+.obsidian-sim .flow-core-report-root:not(.is-action-page) .flow-core-report-tabs:not(#\#) {
+  display: flex !important;
+  align-items: stretch !important;
+  flex-wrap: nowrap !important;
+  justify-content: flex-start !important;
+  gap: 18px !important;
+  height: auto !important;
+  min-height: 40px !important;
+  padding: 0 24px !important;
+  border: 0 !important;
+  border-left: 1px solid var(--flow-report-border) !important;
+  border-right: 1px solid var(--flow-report-border) !important;
+  border-bottom: 1px solid var(--flow-report-border) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  scrollbar-width: none;
+  touch-action: pan-x;
+}
+.obsidian-sim .flow-core-report-root:not(.is-action-page) .flow-core-report-tabs:not(#\#)::-webkit-scrollbar { display: none; }
+/* action page header tabs: left aligned single row, horizontal scroll with right fade */
+.obsidian-sim .flow-core-report-root.is-action-page .flow-core-report-tabs:not(#\#),
+.obsidian-sim .flow-action-embedded-header .flow-core-report-tabs:not(#\#) {
+  display: flex !important;
+  align-items: stretch !important;
+  flex-wrap: nowrap !important;
+  justify-content: flex-start !important;
+  gap: 18px !important;
+  margin: 0 !important;
+  padding: 0 18px 0 0 !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  scrollbar-width: none;
+  touch-action: pan-x;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent 100%);
+}
+.obsidian-sim .flow-core-report-root.is-action-page .flow-core-report-tabs:not(#\#)::-webkit-scrollbar,
+.obsidian-sim .flow-action-embedded-header .flow-core-report-tabs:not(#\#)::-webkit-scrollbar { display: none; }
+/* unified panel top tabs already underline: align indicator color token */
+.obsidian-sim .flow-unified-panel-tab.is-active::after { background: var(--flow-accent-text) !important; }
+
+/* ---------- in-block compact selection: left aligned chips, max 32px visual, 36px hit area ---------- */
+.obsidian-sim .flow-panel-tabs:not(#\#) {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
+  grid-template-columns: none !important;
+  padding: 2px 18px 2px 2px !important;
+  margin-left: -2px;
+  border: 0 !important;
+  background: transparent !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  touch-action: pan-x;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent 100%);
+}
+.obsidian-sim .flow-panel-tabs:not(#\#)::-webkit-scrollbar { display: none; }
+.obsidian-sim .flow-panel-tabs:not(#\#) > .flow-panel-tab {
+  position: relative;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 12px !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 1px solid transparent !important;
+  border-radius: 8px !important;
+  background: var(--flow-fill) !important;
+  color: var(--flow-muted) !important;
+  box-shadow: none !important;
+  font-family: inherit;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  text-align: center;
+  white-space: nowrap;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  cursor: pointer;
+}
+.obsidian-sim .flow-panel-tabs:not(#\#) > .flow-panel-tab::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+}
+.obsidian-sim .flow-panel-tabs:not(#\#) > .flow-panel-tab:hover {
+  background: var(--flow-fill-hover) !important;
+  border-color: color-mix(in srgb, var(--flow-accent-text) 24%, transparent) !important;
+  color: var(--flow-text) !important;
+}
+.obsidian-sim .flow-panel-tabs:not(#\#) > .flow-panel-tab.is-active,
+.obsidian-sim .flow-panel-tabs:not(#\#) > .flow-panel-tab[aria-selected="true"] {
+  background: var(--flow-accent-surface) !important;
+  border-color: color-mix(in srgb, var(--flow-accent-text) 36%, transparent) !important;
+  color: var(--flow-accent-text) !important;
+  font-weight: 600 !important;
+}
+
+/* ---------- range switch: compact chips, single scrollable row with fade ---------- */
+.obsidian-sim .flow-report-range-switch:not(#\#) {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
+  grid-template-columns: none !important;
+  max-width: 100%;
+  padding: 2px 18px 2px 2px !important;
+  margin-left: -2px;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  touch-action: pan-x;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent 100%);
+}
+.obsidian-sim .flow-report-range-switch:not(#\#)::-webkit-scrollbar { display: none; }
+.obsidian-sim .flow-report-range-button:not(#\#) {
+  position: relative !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 11px !important;
+  border: 1px solid transparent !important;
+  border-radius: 8px !important;
+  background: var(--flow-fill) !important;
+  color: var(--flow-muted) !important;
+  box-shadow: none !important;
+  font-family: inherit;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  white-space: nowrap;
+  overflow: visible !important;
+  cursor: pointer;
+}
+.obsidian-sim .flow-report-range-button:not(#\#)::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+}
+.obsidian-sim .flow-report-range-button:not(#\#)::after {
+  display: none !important;
+  content: none !important;
+  background: transparent !important;
+}
+.obsidian-sim .flow-report-range-button:not(#\#):hover {
+  background: var(--flow-fill-hover) !important;
+  border-color: color-mix(in srgb, var(--flow-accent-text) 24%, transparent) !important;
+  color: var(--flow-text) !important;
+}
+.obsidian-sim .flow-report-range-button:not(#\#).is-active,
+.obsidian-sim .flow-report-range-button:not(#\#)[aria-pressed="true"] {
+  background: var(--flow-accent-surface) !important;
+  border-color: color-mix(in srgb, var(--flow-accent-text) 36%, transparent) !important;
+  color: var(--flow-accent-text) !important;
+  font-weight: 600 !important;
+}
+
+/* ---------- river inner segmented switch: same compact surface token language ---------- */
+.obsidian-sim .river-seg:not(#\#) {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 4px !important;
+  width: auto !important;
+  max-width: 100%;
+  padding: 3px !important;
+  border: 1px solid var(--flow-border) !important;
+  border-radius: 10px !important;
+  background: var(--flow-fill) !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  scrollbar-width: none;
+}
+.obsidian-sim .river-seg:not(#\#)::-webkit-scrollbar { display: none; }
+.obsidian-sim .river-seg:not(#\#) button {
+  position: relative;
+  flex: 0 0 auto !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 12px !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  color: var(--flow-muted) !important;
+  box-shadow: none !important;
+  font-family: inherit;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.obsidian-sim .river-seg:not(#\#) button::before {
+  content: "";
+  position: absolute;
+  inset: -3px -2px;
+}
+.obsidian-sim .river-seg:not(#\#) button:hover {
+  color: var(--flow-text) !important;
+  background: var(--flow-fill-hover) !important;
+}
+.obsidian-sim .river-seg:not(#\#) button.is-on {
+  background: var(--flow-accent-surface) !important;
+  color: var(--flow-accent-text) !important;
+  font-weight: 600 !important;
+}

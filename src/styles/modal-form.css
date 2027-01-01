@@ -35,8 +35,9 @@
   --flow-form-text: var(--text-normal, #242629);
   --flow-form-muted: var(--text-muted, #8a8a94);
   --flow-form-border: var(--background-modifier-border, #e6e6ea);
-  --flow-form-accent: var(--flow-accent, var(--interactive-accent, #86c5a8));
-  --flow-form-on-accent: var(--text-on-accent, #fff);
+  --flow-form-accent: var(--flow-accent-text, var(--flow-accent, var(--interactive-accent, #86c5a8)));
+  --flow-form-accent-solid: var(--flow-accent-solid, #185a42);
+  --flow-form-on-accent: var(--flow-on-accent-solid, #fff);
   box-sizing: border-box;
   padding: 24px 26px 20px;
   color: var(--flow-form-text);
@@ -472,12 +473,14 @@
   border-color: var(--flow-form-border);
 }
 .flow-form-btn-primary {
-  background: var(--flow-form-accent);
+  background: var(--flow-form-accent-solid);
+  border-color: var(--flow-form-accent-solid);
   color: var(--flow-form-on-accent);
   font-weight: 600;
 }
 .flow-form-btn-primary:hover {
-  filter: brightness(0.96);
+  background: var(--flow-accent-solid-hover, color-mix(in srgb, var(--flow-form-accent-solid) 88%, var(--flow-form-on-accent)));
+  border-color: var(--flow-accent-solid-hover, color-mix(in srgb, var(--flow-form-accent-solid) 88%, var(--flow-form-on-accent)));
 }
 .flow-form-btn-ghost {
   background: transparent;

@@ -51,13 +51,13 @@ function statusFilter(ctx, { isProject, counts, active }) {
   const state = ctx.state || (ctx.state = {});
   const defs = [['open', '待行动'], ...(isProject ? PROJECT_FILTERS : TASK_FILTERS)];
   const total = Object.values(counts).reduce((n, v) => n + v, 0);
-  return h('div', { class: 'flow-action-status-filter', role: 'tablist', 'aria-label': '按状态筛选' },
+  return h('div', { class: 'flow-action-status-filter', role: 'group', 'aria-label': '按状态筛选' },
     defs.map(([key, label]) => {
       const count = key === 'all' ? total : key === 'open' ? total-(counts.done||0)-(counts.abandon||0) : (counts[key] || 0);
       if (!['all','open'].includes(key) && count === 0) return null;
       return h('button', {
-        class: ['flow-action-status-chip', key === active ? 'is-active' : ''], type: 'button', role: 'tab',
-        'aria-selected': key === active ? 'true' : 'false', 'data-status': key,
+        class: ['flow-action-status-chip', key === active ? 'is-active' : ''], type: 'button',
+        'aria-pressed': key === active ? 'true' : 'false', 'data-status': key,
         text: `${label} ${count}`,
         onClick: () => {
           state.actionStatus = key === 'all' ? 'all' : key;

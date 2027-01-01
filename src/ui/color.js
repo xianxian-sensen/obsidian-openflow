@@ -195,6 +195,10 @@ const themeVars = (themeId, opts = {}) => {
   const dir = isLight(theme.rgb) ? -1 : 1;
   const hover = oklabToHex([labL + 0.04 * dir, labA, labB]);
   const active = oklabToHex([labL + 0.055 * dir, labA, labB]);
+  const accentSolidCsv = isDark ? theme.rgb : theme.textRgb;
+  const accentSolid = `rgb(${accentSolidCsv})`;
+  const onAccentSolid = contrast(accentSolidCsv, '16,35,27') >= contrast(accentSolidCsv, '255,255,255') ? '#10231b' : '#ffffff';
+  const accentText = isDark ? `rgb(${theme.rgb})` : `rgb(${theme.textRgb})`;
   const vars = {
     '--flow-report-theme-rgb': theme.rgb,
     '--flow-report-theme-text-rgb': theme.textRgb,
@@ -214,6 +218,11 @@ const themeVars = (themeId, opts = {}) => {
     '--flow-accent-bright-source': isDark ? `rgb(${theme.rgb})` : theme.heatmap[2],
     '--flow-accent-strong-source': theme.heatmap[3],
     '--flow-accent-tint-source': theme.heatmap[0],
+    '--flow-accent-surface-source': isDark ? `color-mix(in srgb, rgb(${theme.rgb}) 18%, transparent)` : theme.heatmap[0],
+    '--flow-accent-text-source': accentText,
+    '--flow-accent-solid-source': accentSolid,
+    '--flow-on-accent-solid-source': onAccentSolid,
+    '--flow-accent-solid-hover-source': `color-mix(in srgb, ${accentSolid} 88%, ${onAccentSolid})`,
     '--interactive-accent': `rgb(${theme.textRgb})`,
     '--interactive-accent-hover': `rgb(${theme.textRgb})`,
   };

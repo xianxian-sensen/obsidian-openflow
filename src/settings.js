@@ -23,11 +23,42 @@ function accentInk(value) {
   const dark = '#10231b', white = '#ffffff';
   return contrast(csv, '16,35,27') >= contrast(csv, '255,255,255') ? dark : white;
 }
+function hexCsv(hex) {
+  return [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(',');
+}
+function mixHex(a, b, t) {
+  const ac = hexCsv(a), bc = hexCsv(b);
+  const out = ac.split(',').map((v, i) => Math.round(Number(v) * (1 - t) + Number(bc.split(',')[i]) * t));
+  return '#' + out.map(v => v.toString(16).padStart(2, '0')).join('');
+}
+/** 浅色模式主按钮统一用可配白字的深底；深色模式保留明亮强调色底与深墨字。 */
+function accentSolid(value, dark) {
+  let hex = parseColor(value || '#86c5a8') || '#86c5a8';
+  if (dark) return hex;
+  for (let i = 0; i < 40; i++) {
+    if (contrast(hexCsv(hex), '255,255,255') >= 4.5) break;
+    hex = mixHex(hex, '#000000', 0.08);
+  }
+  return hex;
+}
 function applySettingsAccent(root, p) {
   if (!root || !root.style) return;
   const accent = (p && p.settings && p.settings.accent) || '#86c5a8';
+  const dark = !!(root.classList && root.classList.contains('theme-dark')) || !!(root.closest && root.closest('.theme-dark'));
+  const solid = accentSolid(accent, dark);
+  const onSolid = accentInk(solid);
+  const text = dark ? accent : solid;
   root.style.setProperty('--flow-accent', accent);
   root.style.setProperty('--flow-accent-ink', accentInk(accent));
+  root.style.setProperty('--flow-accent-surface', `color-mix(in srgb, ${accent} ${dark ? 20 : 14}%, transparent)`);
+  root.style.setProperty('--flow-accent-text', text);
+  root.style.setProperty('--flow-accent-solid', solid);
+  root.style.setProperty('--flow-on-accent-solid', onSolid);
+  root.style.setProperty('--flow-accent-solid-hover', `color-mix(in srgb, ${solid} 88%, ${onSolid})`);
+}
+function clearSettingsAccent(root) {
+  if (!root || !root.style) return;
+  ['--flow-accent', '--flow-accent-ink', '--flow-accent-surface', '--flow-accent-text', '--flow-accent-solid', '--flow-on-accent-solid', '--flow-accent-solid-hover'].forEach(k => root.style.removeProperty(k));
 }
 
 const SECTION_ICONS = {
@@ -793,8 +824,7 @@ class TaskRemindersModal extends Modal {
   onClose() {
     clear(this.contentEl);
     this.contentEl.classList.remove('flow-settings', 'flow-reminders-modal');
-    this.contentEl.style.removeProperty('--flow-accent');
-    this.contentEl.style.removeProperty('--flow-accent-ink');
+    clearSettingsAccent(this.contentEl);
     this.modalEl.classList.remove('flow-reminders-modal-host');
   }
 
@@ -953,6 +983,7 @@ exports.FlowSettingTab = FlowSettingTab;
 exports.SettingsModal = SettingsModal;
 exports.TaskRemindersModal = TaskRemindersModal;
 exports.accentInk = accentInk;
+exports.accentSolid = accentSolid;
 
 class DiagnosticsModal extends Modal {
   constructor(p) { super(p.app); this.p = p; }

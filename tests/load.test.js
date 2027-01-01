@@ -1356,6 +1356,9 @@ test('新版行动视图：任务清单能按状态筛选（2.0 小写状态也�
   await env.flush();
   const host = leaf.view.contentEl;
   const chips = [...host.querySelectorAll('.flow-action-status-chip')].map(b => b.textContent.trim());
+  const filter = host.querySelector('.flow-action-status-filter');
+  assert.equal(filter && filter.getAttribute('role'), 'group', '状态筛选应使用分组语义');
+  assert.ok([...filter.querySelectorAll('.flow-action-status-chip')].every(b => b.hasAttribute('aria-pressed')), '每个状态 chip 都应有 aria-pressed');
   assert.ok(chips.some(t => t.startsWith('收集箱')), '应有收集箱筛选：' + chips.join(' / '));
   assert.ok(chips.some(t => t.startsWith('进行中')), '应有进行中筛选');
   assert.ok(chips.some(t => t.startsWith('已完成')), '应有已完成筛选');
@@ -1366,6 +1369,8 @@ test('新版行动视图：任务清单能按状态筛选（2.0 小写状态也�
   const doneChip = [...host.querySelectorAll('.flow-action-status-chip')].find(b => b.textContent.trim().startsWith('已完成'));
   doneChip.dispatchEvent(new env.window.MouseEvent('click', { bubbles: true }));
   await env.flush();
+  const doneChipNow = [...host.querySelectorAll('.flow-action-status-chip')].find(b => b.textContent.trim().startsWith('已完成'));
+  assert.equal(doneChipNow.getAttribute('aria-pressed'), 'true', '选中 chip 应同步 aria-pressed');
   assert.ok(host.textContent.includes('办完的事'), '筛选已完成后应显示完成任务');
   assert.ok(!host.textContent.includes('要办的事'), '筛选后不该混入待办任务');
   // 切到项目清单时筛选重置

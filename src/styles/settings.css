@@ -5,6 +5,11 @@
  --flow-soft: var(--flow-fill, var(--background-secondary));
  --flow-accent: #86c5a8;
  --flow-accent-ink: #10231b;
+ --flow-accent-surface: color-mix(in srgb, var(--flow-accent) 14%, transparent);
+ --flow-accent-text: #185a42;
+ --flow-accent-solid: #185a42;
+ --flow-on-accent-solid: #ffffff;
+ --flow-accent-solid-hover: color-mix(in srgb, var(--flow-accent-solid) 88%, var(--flow-on-accent-solid));
  box-sizing: border-box; width: 100%; min-width: 0; color: var(--flow-text, var(--text-normal));
 }
 .flow-settings *, .flow-settings *::before, .flow-settings *::after { box-sizing: border-box; }
@@ -129,7 +134,7 @@
   box-shadow: none;
 }
 .flow-settings .flow-settings-nav-item:hover{ color: var(--flow-text); background: var(--background-modifier-hover); }
-.flow-settings .flow-settings-nav-item.is-active{ color: var(--flow-text, var(--text-normal)); background: color-mix(in srgb, var(--flow-accent, #86c5a8) 12%, transparent); font-weight: 600; }
+.flow-settings .flow-settings-nav-item.is-active{ color: var(--flow-accent-text, #185a42); background: var(--flow-accent-surface, color-mix(in srgb, var(--flow-accent, #86c5a8) 12%, transparent)); font-weight: 600; }
 .flow-settings .flow-settings-nav-item:focus-visible{ outline: 2px solid var(--flow-accent, #86c5a8); outline-offset: 1px; }
 .flow-settings [hidden]{ display: none !important; }
 .flow-settings .flow-settings-search-status{ margin: -4px 2px 12px; color: var(--flow-muted); font-size: 11px; }
@@ -213,7 +218,7 @@
   padding: 7px 10px;
   border: 1px solid var(--flow-border);
   border-radius: 9px;
-  background: var(--flow-bg);
+  background: var(--flow-soft);
   color: var(--flow-text);
   font-size: 12.5px;
   line-height: 1.4;
@@ -332,15 +337,18 @@
 .flow-settings .flow-setting-button:focus-visible{ outline: 2px solid var(--flow-accent, #86c5a8); outline-offset: 2px; }
 .flow-settings .flow-setting-button:disabled{ opacity: .45; cursor: not-allowed; transform: none; }
 .flow-settings .flow-setting-button.is-primary{
-  border-color: var(--flow-accent, #86c5a8);
-  background: var(--flow-accent, #86c5a8);
-  color: var(--flow-accent-ink, #10231b);
+  border-color: var(--flow-accent-solid, #185a42);
+  background: var(--flow-accent-solid, #185a42);
+  color: var(--flow-on-accent-solid, #ffffff);
   font-weight: 600;
+  min-height: 36px;
+  padding-top: 6px;
+  padding-bottom: 6px;
 }
 .flow-settings .flow-setting-button.is-primary:hover{
-  color: var(--flow-accent-ink, #10231b);
-  background: color-mix(in srgb, var(--flow-accent, #86c5a8) 88%, var(--flow-text));
-  border-color: color-mix(in srgb, var(--flow-accent, #86c5a8) 88%, var(--flow-text));
+  color: var(--flow-on-accent-solid, #ffffff);
+  background: var(--flow-accent-solid-hover, color-mix(in srgb, var(--flow-accent-solid, #185a42) 88%, var(--flow-on-accent-solid, #ffffff)));
+  border-color: var(--flow-accent-solid-hover, color-mix(in srgb, var(--flow-accent-solid, #185a42) 88%, var(--flow-on-accent-solid, #ffffff)));
 }
 .flow-settings .flow-setting-button.is-danger{
   border-color: color-mix(in srgb, var(--text-error, #c0504d) 28%, var(--flow-border));
