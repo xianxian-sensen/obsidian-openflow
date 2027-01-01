@@ -1050,7 +1050,7 @@ class RiverLogPlugin {
     }
     if (p && !p.paused) {
       const t = pomoClock(pomoRemainMs(p, now));
-      box.querySelectorAll('.river-pomo-clock').forEach((n) => n.setText(t));
+      box.querySelectorAll('.river-pomo-clock, .river-card-clock').forEach((n) => n.setText(t));
     }
   }
 
@@ -2697,7 +2697,7 @@ async function renderRiverUI(container, plugin, opts) {
     top.createSpan({ cls: 'river-cur-mode', text: isBreak ? '番茄休息' : '番茄专注' });
     top.createSpan({ cls: 'river-cur-name', text: pTask });
     const totalMinP = Math.max(1, Math.round((pm.totalMs || 0) / 60000));
-    cur.createDiv({ cls: 'river-timer river-pomo-clock', text: pomoClock(pomoRemainMs(pm, status.now)) });
+    cur.createDiv({ cls: 'river-timer river-card-clock', text: pomoClock(pomoRemainMs(pm, status.now)) });
     const bot = cur.createDiv({ cls: 'river-cur-bot' });
     bot.createSpan({
       text: isBreak
@@ -3523,7 +3523,7 @@ class RiverPanelView extends ItemView {
 
     if (p && !p.paused) {
       const t = pomoClock(pomoRemainMs(p, now));
-      this.contentEl.querySelectorAll('.river-pomo-clock').forEach((n) => n.setText(t));
+      this.contentEl.querySelectorAll('.river-pomo-clock, .river-card-clock').forEach((n) => n.setText(t));
     }
   }
 
@@ -3602,7 +3602,7 @@ class RiverBlock extends MarkdownRenderChild {
     if (el && run && !p) el.setText(fmtClock(activeRunMs(run, now)));
     if (p && !p.paused) {
       const t = pomoClock(pomoRemainMs(p, now));
-      this.containerEl.querySelectorAll('.river-pomo-clock').forEach((n) => n.setText(t));
+      this.containerEl.querySelectorAll('.river-pomo-clock, .river-card-clock').forEach((n) => n.setText(t));
     }
   }
 

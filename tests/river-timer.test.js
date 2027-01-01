@@ -96,7 +96,8 @@ test('计时页只有一个主计时卡：番茄专注时显示倒计时，不�
   assert.match(card.textContent, /番茄专注/);
   assert.match(card.textContent, /阅读/);
   assert.equal(card.querySelector('.river-timer').textContent, '25:00');
-  assert.ok(card.querySelector('.river-timer').classList.contains('river-pomo-clock'));
+  assert.ok(card.querySelector('.river-timer').classList.contains('river-card-clock'));
+  assert.equal(card.querySelector('.river-timer').classList.contains('river-pomo-clock'), false, '大卡片时钟不能套用环形钟的绝对定位类');
   assert.ok(card.querySelector('.river-cur-ic svg.river-ic-svg'), '图标应是内联 SVG');
   assert.equal(card.querySelector('.river-cur-mode')?.textContent, '番茄专注');
   assert.equal(box.querySelector('.river-pomo-mini'), null, '不再出现粉色番茄倒计时横幅');
