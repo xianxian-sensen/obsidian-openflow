@@ -44,7 +44,7 @@ test('设置页：搜索显示命中分区，清空后恢复之前的展开状�
   const defaults = root.querySelector('.flow-settings-card[data-section="默认设置"]');
   const river = root.querySelector('.flow-settings-card[data-section="河流与番茄"]');
   const guide = root.querySelector('.flow-settings-card[data-section="使用教程"]');
-  assert.equal(defaults.open, true);
+  assert.equal(defaults.open, false);
   assert.equal(river.open, false);
   assert.equal(guide.open, false);
   assert.equal(river.hidden, true);
@@ -64,25 +64,25 @@ test('设置页：搜索显示命中分区，清空后恢复之前的展开状�
   clear.onclick();
   assert.equal(defaults.hidden, false);
   assert.equal(river.hidden, true);
-  assert.equal(defaults.open, true);
+  assert.equal(defaults.open, false);
   assert.equal(guide.open, false);
   assert.equal(clear.hidden, true);
   assert.equal(root.querySelector('.flow-settings-search-status').hidden, true);
 });
 
-test('设置页：全部展开与全部收起一次切换当前分类的分区', async () => {
+test('设置页：展开本页与收起本页一次切换当前分类的分区', async () => {
   const { root } = await setup();
   const toggle = root.querySelector('.flow-settings-expand');
   const cards = [...root.querySelectorAll('.flow-settings-card')].filter(card => !card.hidden);
-  assert.equal(toggle.textContent, '全部展开');
+  assert.equal(toggle.textContent, '展开本页');
 
   toggle.onclick();
   assert.ok(cards.every(card => card.open));
-  assert.equal(toggle.textContent, '全部收起');
+  assert.equal(toggle.textContent, '收起本页');
 
   toggle.onclick();
   assert.ok(cards.every(card => !card.open));
-  assert.equal(toggle.textContent, '全部展开');
+  assert.equal(toggle.textContent, '展开本页');
 });
 
 test('设置页：分类标签直接切换显示范围，搜索时跨分类查找，点分类会退出搜索', async () => {
@@ -113,4 +113,17 @@ test('设置页：分类标签直接切换显示范围，搜索时跨分类查�
   assert.equal(common.getAttribute('aria-pressed'), 'true');
   assert.equal(root.querySelector('.flow-settings-card[data-section="默认设置"]').hidden, false);
   assert.equal(root.querySelector('.flow-settings-card[data-section="关于"]').hidden, true);
+});
+
+test('设置页：强调色用于页面变量，开关行在移动端使用左右单行布局类', async () => {
+  const { root } = await setup();
+  assert.equal(root.style.getPropertyValue('--flow-accent'), '#86c5a8');
+  const defaults = root.querySelector('.flow-settings-card[data-section="默认设置"]');
+  defaults.open = true;
+  const toggleRow = [...defaults.querySelectorAll('.flow-setting-row')].find(row => row.querySelector('input[type="checkbox"]'));
+  assert.ok(toggleRow, '默认设置应包含开关项');
+  assert.equal(toggleRow.classList.contains('flow-setting-row-toggle'), true);
+  const colorInput = defaults.querySelector('input[type="color"]');
+  assert.ok(colorInput, '默认设置应包含颜色选择器');
+  assert.equal(colorInput.title, '点击选择颜色');
 });

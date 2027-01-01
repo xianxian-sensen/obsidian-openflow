@@ -31,22 +31,22 @@ const SECTION_ICONS = {
 const REPO_URL = 'https://github.com/xianxian-sensen/obsidian-openflow';
 const GROUP_DEFS = [
   { id: 'common', title: '常用', hint: '高频设置', sections: [
-    ['默认设置', '启动入口、新建对象与日笔记'],
-    ['任务系统 2.0', '对象驱动：Task/Project 独立文件，Bases 聚合，不自动迁移旧数据'],
-    ['日记', '原知识库格式：日记/年/月/日期.md，标题＝周+农历+节气，正文 📖 日记 / ✅ 待办 / 🌊 河流'],
+    ['默认设置', '启动入口、标题格式与主题色'],
+    ['任务系统 2.0', '任务、项目独立成文件，用总览汇总，不自动迁移旧笔记'],
+    ['日记', '按年/月存放日记，记录日常、待办与河流'],
   ] },
   { id: 'modules', title: '功能模块', hint: '日常使用的视图与记录', sections: [
     ['侧边组件', '速记、收藏与打卡'],
-    ['河流与番茄', 'Time River 并入后的河流打点与番茄钟（取代原「专注」页签）'],
+    ['河流与番茄', '河流打点与番茄钟，已合并旧版专注页签'],
     ['习惯管理', '新增、关联领域、归档与恢复'],
-    ['提醒设置', '应用运行时检查计划日期，无后台承诺'],
+    ['提醒设置', '仅在打开 Obsidian 时提醒计划日期'],
     ['倒数纪念', '重要日子与每年重复'],
-    ['报表设置', '真实统计、索引刷新与字数排除'],
-    ['人生配置', '生日、预设寿命和退休年龄（仅日历计算）'],
+    ['报表设置', '报表统计范围与索引刷新'],
+    ['人生配置', '生日、寿命与退休年龄（用于日历展示）'],
   ] },
   { id: 'advanced', title: '进阶与维护', hint: '目录、路由与诊断', sections: [
-    ['自动路由', '按对象类型、状态和笔记类型自动归位'],
-    ['模板管理', '查看默认模板、自定义模板与新建对象'],
+    ['自动路由', '按对象类型和状态自动归位笔记'],
+    ['模板管理', '默认模板、自定义模板与新建对象'],
     ['高级自定义', '目录、显示方式、专注参数与快捷动作'],
     ['诊断报告', '只读检查与按需补建'],
   ] },
@@ -60,7 +60,7 @@ class SettingsUI {
   constructor(root, p) {
     this.root = root; this.p = p; this.query = '';
     this.activeGroup = GROUP_DEFS[0].id;
-    this.openSections = new Set(['默认设置']);
+    this.openSections = new Set();
     this.cards = []; this.groups = new Map(); this.sections = new Map();
     this.navItems = new Map(); this.fieldSeq = 0;
   }
@@ -90,7 +90,7 @@ class SettingsUI {
     const titles = el(summary, 'span', undefined, 'flow-settings-card-titles');
     el(titles, 'strong', title, 'flow-settings-card-title');
     el(titles, 'small', subtitle, 'flow-settings-card-sub');
-    const chevron = icon(summary, 'chevron-right', 'flow-settings-card-chevron flow-icon');
+    const chevron = icon(summary, 'chevron-down', 'flow-settings-card-chevron flow-icon');
     chevron.setAttribute('aria-hidden', 'true');
     const body = el(card, 'div', undefined, 'flow-settings-card-body');
     const entry = { card, body, title };
@@ -125,7 +125,8 @@ class SettingsUI {
     if (!this.expandBtn) return;
     const visible = this.cards.filter(card => !card.hidden);
     const allOpen = visible.length > 0 && visible.every(card => card.open);
-    this.expandBtn.textContent = allOpen ? '全部收起' : '全部展开';
+    this.expandBtn.textContent = allOpen ? '收起本页' : '展开本页';
+    this.expandBtn.setAttribute('aria-label', allOpen ? '收起当前分类的全部分区' : '展开当前分类的全部分区');
   }
 
   applyFilter(value) {
@@ -147,6 +148,7 @@ class SettingsUI {
       this.searchStatus.textContent = q && hits ? `找到 ${hits} 个相关分区` : '';
     }
     if (this.clearBtn) this.clearBtn.hidden = !q;
+    this.root.classList.toggle('is-searching', !!q);
     this.syncNav();
     this.updateExpandLabel();
   }
@@ -179,13 +181,39 @@ class SettingsUI {
     row._label.htmlFor = input.id;
   }
 
+  attachFolderList(row, input) {
+    const vault = this.p.app && this.p.app.vault;
+    if (!vault || typeof vault.getAllLoadedFiles !== 'function') return;
+    let items;
+    try { items = vault.getAllLoadedFiles() || []; } catch (_) { return; }
+    const paths = new Set();
+    for (const item of items) {
+      if (!item || typeof item !== 'object' || !item.path || !Array.isArray(item.children)) continue;
+      const path = String(item.path).replace(/^\/+|\/+$/g, '');
+      if (path) paths.add(path);
+    }
+    if (!paths.size) return;
+    const listId = 'flow-folders-' + (++this.fieldSeq);
+    const list = el(row, 'datalist');
+    list.id = listId;
+    for (const path of [...paths].sort((a, b) => a.localeCompare(b)).slice(0, 80)) {
+      const option = el(list, 'option');
+      option.value = path;
+    }
+    input.setAttribute('list', listId);
+  }
+
   field(parent, label, key, type, description, options) {
     const row = this.row(parent, label, description || ''), p = this.p;
+    if (type === 'checkbox') row.classList.add('flow-setting-row-toggle');
+    else if (type === 'color') row.classList.add('flow-setting-row-inline');
     const input = el(row, options ? 'select' : 'input');
     if (options) { for (const [value, text] of options) { const o = el(input, 'option', text); o.value = value; } }
     else input.type = type || 'text';
     input.setAttribute('aria-label', label);
+    if (type === 'color') input.title = '点击选择颜色';
     this.bindLabel(row, input);
+    if (!options && (type === 'text' || !type) && typeof key === 'string' && /Folder$/.test(key)) this.attachFolderList(row, input);
     if (type === 'number') input.inputMode = 'decimal';
     if (type === 'checkbox') input.checked = !!p.settings[key];
     else input.value = p.settings[key] ?? '';
@@ -199,6 +227,7 @@ class SettingsUI {
       if (key === 'dailyFolder' && (value.includes('..') || value.startsWith('/'))) throw Error('请输入库内相对文件夹');
       p.settings[key] = value;
       await this.save();
+      if (key === 'accent') this.root.style.setProperty('--flow-accent', value || '#86c5a8');
     });
     return input;
   }
@@ -235,17 +264,15 @@ class SettingsUI {
     const p = this.p, r = this.root;
     clear(r);
     r.classList.add('flow-settings');
+    r.style.setProperty('--flow-accent', p.settings.accent || '#86c5a8');
     this.query = '';
 
     const head = el(r, 'header', undefined, 'flow-settings-head');
     const headText = el(head, 'div', undefined, 'flow-settings-head-text');
-    el(headText, 'h2', 'OpenFlow · 设置', 'flow-settings-title');
-    el(headText, 'p', 'FLO.W 独立复刻 · 完全本地运行。无账号、授权、网络请求或远程更新；所有记录保留在当前库。', 'flow-settings-intro');
+    el(headText, 'h2', '设置', 'flow-settings-title');
     const meta = el(head, 'div', undefined, 'flow-settings-meta');
-    const badge = el(meta, 'div', undefined, 'flow-settings-badge');
-    el(badge, 'i', undefined, 'flow-settings-dot');
-    el(badge, 'span', '本地运行');
     el(meta, 'span', 'v' + (p.manifest?.version || 'local'), 'flow-settings-version');
+    el(meta, 'span', '本地运行', 'flow-settings-meta-note');
 
     const tools = el(r, 'div', undefined, 'flow-settings-tools');
     const toolbar = el(tools, 'div', undefined, 'flow-settings-toolbar');
@@ -260,7 +287,7 @@ class SettingsUI {
     clearBtn.type = 'button';
     clearBtn.setAttribute('aria-label', '清空搜索');
     clearBtn.hidden = true;
-    const expandBtn = el(toolbar, 'button', '全部展开', 'flow-settings-expand');
+    const expandBtn = el(toolbar, 'button', '展开本页', 'flow-settings-expand');
     expandBtn.type = 'button';
     expandBtn.setAttribute('aria-label', '展开或收起当前分类的全部分区');
     this.expandBtn = expandBtn;
@@ -317,21 +344,22 @@ class SettingsUI {
     btn(intro, p.settings.vaultMode==='adapted'?'刷新对象索引':'初始化库结构', p, async () => { await p.core.initializeVault(); p.notify(p.settings.vaultMode==='adapted'?'索引已刷新，未写入笔记':'库结构已初始化；已有文件不会被覆盖'); });
 
     const adapted=p.settings.vaultMode==='adapted';
-    const integration=this.section('任务系统 2.0','对象驱动：Task/Project 独立文件，Bases 聚合，不自动迁移旧数据');
-    el(integration,'p',adapted?'当前为适配模式：启动只读索引，不铺系统目录、不搬文件。任务与项目按下方的目录创建；仪表盘与模板在点“建立任务仪表盘与模板”时生成，不自动创建。':'当前为原版兼容模式；切换适配模式不会移动或改写已有文件。');
+    const integration=this.section('任务系统 2.0','任务、项目独立成文件，用总览汇总，不自动迁移旧笔记');
+    el(integration,'p',adapted?'当前为适配模式：不创建系统目录，也不移动已有文件，只读取库内已有内容。任务与项目会按下方目录新建；仪表盘与模板需要手动生成。':'当前为原版兼容模式；切换适配模式不会移动或改写已有文件。');
     btn(integration,'打开任务与项目',p,()=>p.openManagement(),'is-primary');
     btn(integration,'建立任务仪表盘与模板',p,async()=>{const made=await p.core.ensureTaskSystem();p.notify('已建立：'+made.join('、'));});
     btn(integration,'打开任务总览',p,async()=>{await p.core.openDashboard('Task');});
     btn(integration,'打开项目总览',p,async()=>{await p.core.openDashboard('Project');});
     btn(integration,'打开项目日历',p,async()=>{await p.core.openDashboard('Calendar');});
     if(!adapted)btn(integration,'启用安全适配模式',p,async()=>{p.settings.vaultMode='adapted';p.settings.autoRoute=false;await this.save();this.render();});
-    for(const [type,label]of [['Task','任务目录'],['Project','项目目录']]){const row=this.row(integration,label,'仅影响之后新建文件，不移动已有文件');const input=el(row,'input');input.value=p.settings.objectFolders?.[type]||require('./model').OBJECTS[type];input.setAttribute('aria-label',label);input.onchange=safe(p,async()=>{const model=require('./model');const folders={...p.settings.objectFolders,[type]:input.value};model.objectFolder(type,{objectFolders:folders});p.settings.objectFolders=folders;await this.save();});}
-    const diary = this.section('日记', '原知识库格式：日记/年/月/日期.md，标题＝周+农历+节气，正文 📖 日记 / ✅ 待办 / 🌊 河流');
-    el(diary, 'p', adapted ? '速记直接追加到「📖 日记」；河流写「🌊 河流」；不再生成 FLOW 的「日笔记（快速捕捉 / 今日打卡）」。迁移只搬速记内容、只给旧日记补 笔记类型: Diary，不改日记正文。' : '日记文件夹与日期格式同时用于河流；旧模式下的日笔记仍按原规则生成。', 'flow-setting-help');
+    for(const [type,label]of [['Task','任务目录'],['Project','项目目录']]){const row=this.row(integration,label,'仅影响之后新建文件，不移动已有文件');const input=el(row,'input');input.value=p.settings.objectFolders?.[type]||require('./model').OBJECTS[type];input.setAttribute('aria-label',label);this.attachFolderList(row,input);input.onchange=safe(p,async()=>{const model=require('./model');const folders={...p.settings.objectFolders,[type]:input.value};model.objectFolder(type,{objectFolders:folders});p.settings.objectFolders=folders;await this.save();});}
+    const diary = this.section('日记', '按年/月存放日记，记录日常、待办与河流');
+    el(diary, 'p', adapted ? '速记直接追加到「📖 日记」，河流写入「🌊 河流」；不再生成旧版日笔记。迁移只搬速记内容、只给旧日记补日记类型标记，不改日记正文。' : '日记文件夹与日期格式同时用于河流；旧模式下的日笔记仍按原规则生成。', 'flow-setting-help');
     const diaryFolderRow = this.row(diary, '日记文件夹', '库内相对路径，默认 日记；河流也写这里');
     const diaryFolderInput = el(diaryFolderRow, 'input');
     diaryFolderInput.value = p.settings.diaryFolder || '日记';
     diaryFolderInput.setAttribute('aria-label', '日记文件夹');
+    this.attachFolderList(diaryFolderRow, diaryFolderInput);
     diaryFolderInput.onchange = safe(p, async () => {
       const value = String(diaryFolderInput.value || '').trim().replace(/\/+$/, '');
       if (!value || value.startsWith('/') || value.includes('..')) throw Error('请输入库内相对文件夹');
@@ -358,7 +386,7 @@ class SettingsUI {
     this.field(defaults, '启动时打开面板', 'startupPanel', 'checkbox');
     this.field(defaults, '标题添加时间前缀', 'titlePrefix', 'checkbox');
     this.field(defaults, '旧日笔记文件夹', 'dailyFolder', 'text', adapted ? '仅用于迁移：这个目录里的 FLOW 日笔记会搬进日记' : '库内相对路径');
-    this.field(defaults, '主题强调色', 'accent', 'color');
+    this.field(defaults, '主题强调色', 'accent', 'color', '点击右侧色块更换，立即选中并预览');
 
     const advancedSettings = this.section('高级自定义', '目录、显示方式、专注参数与快捷动作');
     el(advancedSettings, 'p', '这些选项只影响 OpenFlow 的新建、显示和快捷操作，不会移动已有笔记。', 'flow-setting-help');
@@ -465,7 +493,7 @@ class SettingsUI {
 
     if(!adapted)this.field(panel, '打卡同步到日笔记', 'writeHabits', 'checkbox');
 
-    const riverBox = this.section('河流与番茄', 'Time River 并入后的河流打点与番茄钟（取代原「专注」页签）');
+    const riverBox = this.section('河流与番茄', '河流打点与番茄钟，已合并旧版专注页签');
     btn(riverBox, '打开 OpenFlow 时间轴', p, () => require('./river/timeline').openTimeline(p.river));
     this.riverField(riverBox, '时间轴计划 / 实际双列', 'timelineCompare', 'checkbox', '计划读取河流小节无 @ 时间记录及有具体起止时刻的任务');
     this.riverField(riverBox, '显示悬浮计时胶囊', 'capsuleEnabled', 'checkbox', '仅 Obsidian 内显示；点击打开河流，关闭不影响正在计时');
@@ -525,7 +553,7 @@ class SettingsUI {
       await p.saveData(); p.refreshViews(); this.render();
     });
 
-    const reminders = this.section('提醒设置', '应用运行时检查计划日期，无后台承诺');
+    const reminders = this.section('提醒设置', '仅在打开 Obsidian 时提醒计划日期');
     this.field(reminders, '启用计划提醒', 'remindersEnabled', 'checkbox', '需要 Obsidian 正在运行；无系统通知权限时使用应用内提示');
     this.field(reminders, '默认提前量', 'reminderAdvanceDays', 'number', '当天为 0；可选 0 / 1 / 2 / 3 / 7 天', [[0, '当天'], [1, '提前 1 天'], [2, '提前 2 天'], [3, '提前 3 天'], [7, '提前 1 周']]);
     for (const r2 of p.core.files().filter(r => ['Task', 'Project'].includes(r.type) && r.status !== 'Done' && !r.fm?.['完成时间'] && (r.fm?.['计划开始'] || r.fm?.['计划结束']))) {
@@ -575,7 +603,7 @@ class SettingsUI {
     this.diagnostics = renderDiagnostics(diag, p);
 
     const about = this.section('关于', '项目信息、版本与 GitHub 仓库');
-    el(about, 'p', 'OpenFlow 是一个本地优先的 Obsidian 插件：任务、项目、日记与统计都保存在当前库，不依赖账号、云端服务或远程更新。', 'flow-setting-help');
+    el(about, 'p', 'OpenFlow 是 FLO.W 独立复刻的本地优先 Obsidian 插件：完全本地运行，无账号、授权、网络请求或远程更新；任务、项目、日记与统计都保存在当前库。', 'flow-setting-help');
     const versionRow = this.row(about, '当前版本', '来自插件 manifest 的版本号');
     el(versionRow, 'span', 'v' + (p.manifest?.version || 'local'), 'flow-setting-value');
     const repoRow = this.row(about, 'GitHub 仓库', '项目源码、更新日志与问题反馈');
