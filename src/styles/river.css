@@ -140,6 +140,28 @@
   opacity: 0.75;
 }
 
+.river-ic-svg { display: block; width: 1em; height: 1em; }
+.river-cur-ic,
+.river-pomo-ic,
+.river-inline-ic { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; line-height: 0; }
+.river-cur-top { min-width: 0; }
+.river-cur-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.river-cur-mode {
+  flex: 0 0 auto;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .18);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 650;
+  line-height: 1.2;
+}
+.river-stop.is-danger {
+  background: rgba(255, 255, 255, .08);
+  border-color: rgba(255, 255, 255, .4);
+  font-weight: 600;
+}
+
 /* ---- 输入行：自己打字 ---- */
 .river-entry {
   display: flex;
@@ -248,6 +270,22 @@
   line-height: 1.35;
   word-break: break-word;
 }
+
+.river-log-name.is-with-icon {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.river-log-name.is-with-icon > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.river-log-name.is-with-icon .river-inline-ic { font-size: 13px; }
 
 .river-log-time {
   font-size: 11px;
@@ -764,6 +802,9 @@ body.is-mobile .river-view {
 }
 
 .river-pomo-stat {
+  display: flex;
+  align-items: center;
+  gap: 5px;
   font-size: 12.5px;
   color: var(--text-muted);
   margin: -2px 2px 10px;
@@ -872,7 +913,7 @@ body.is-mobile .river-view {
 .river-log.is-pomo:hover { background: transparent; }
 
 /* 日期行里那颗小番茄，别跟着数字一起变大 */
-.river-total .river-pomo-ic { font-size: 12.5px; margin-right: 2px; }
+.river-total .river-pomo-ic { display: inline-flex; vertical-align: -0.18em; font-size: 12.5px; margin-right: 2px; }
 
 /* ---- 回顾往日 ---- */
 
@@ -952,6 +993,9 @@ body.is-mobile .river-view {
 }
 
 .river-backdate-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   padding: 5px 12px;
   border-radius: 999px;
   border: 1px solid var(--background-modifier-border);
@@ -970,6 +1014,8 @@ body.is-mobile .river-view {
   color: var(--background-primary);
   font-weight: 600;
 }
+
+.river-backdate-toggle .river-ic-svg { width: 14px; height: 14px; }
 
 .river-backdate-time {
   display: flex;

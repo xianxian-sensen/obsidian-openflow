@@ -173,6 +173,28 @@ body.is-mobile .openflow-river-capsule { bottom: calc(var(--keyboard-height, 0px
   font-size: var(--flow-font-body);
   font-weight: 600;
   gap: 6px;
+  min-width: 0;
+}
+
+.flow-unified-panel-slot.flow-river-view .river-cur-mode {
+  flex: 0 0 auto;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--flow-accent-tint);
+  color: var(--flow-accent);
+  font-size: var(--flow-font-micro);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.flow-unified-panel-slot.flow-river-view .river-cur.is-break:not(.is-idle) {
+  border-left-color: var(--flow-status-doing);
+  background: color-mix(in srgb, var(--flow-status-doing) 6%, var(--flow-fill-card)) !important;
+}
+
+.flow-unified-panel-slot.flow-river-view .river-cur.is-break .river-cur-mode {
+  background: color-mix(in srgb, var(--flow-status-doing) 14%, transparent);
+  color: var(--flow-status-doing);
 }
 
 .flow-unified-panel-slot.flow-river-view .river-cur-ic {
@@ -255,6 +277,17 @@ body.is-mobile .openflow-river-capsule { bottom: calc(var(--keyboard-height, 0px
   color: var(--flow-text);
   border: 0;
   font-weight: 400;
+}
+
+.flow-unified-panel-slot.flow-river-view .river-stop.is-danger {
+  background: transparent;
+  color: var(--flow-danger);
+  border: 1px solid color-mix(in srgb, var(--flow-danger) 35%, transparent);
+  font-weight: 500;
+}
+
+.flow-unified-panel-slot.flow-river-view .river-stop.is-danger:hover {
+  background: var(--flow-danger-tint);
 }
 
 /* ---------- 输入行 ---------- */
