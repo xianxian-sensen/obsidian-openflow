@@ -731,7 +731,7 @@ function fileRow(item, extraClass = '', asButton = false, isActive = false) {
 
 function recentPanel(ctx) {
   const state = ctx.state || (ctx.state = {});
-  const sub = state.recentTab || '最近打开';
+  const sub = state.recentTab || '收藏';
   const tabs = h('div', { class: 'flow-favorites-subtabs flow-panel-tabs' },
     ['收藏', '最近打开'].map(t => h('button', {
       class: ['flow-favorites-subtab', 'flow-panel-tab', t === sub ? 'is-active' : ''], type: 'button', text: t,

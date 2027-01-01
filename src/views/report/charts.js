@@ -363,11 +363,7 @@ function pieChart(items, opts = {}) {
     const large = frac * 360 > 180 ? 1 : 0;
     const title = `${it.label}：${fmtNum(it.count)} ${noun}，${fmtNum(it.value)} ${unit}，占 ${pctOf(it)}`;
     slices.push(`<path d="M50,50 L${x0.toFixed(2)},${y0.toFixed(2)} A50,50 0 ${large},1 ${x1.toFixed(2)},${y1.toFixed(2)} Z" class="flow-dash-pie-slice is-tone-${toneOf(it, i)}"><title>${title}</title></path>`);
-    legend.push(h('div', {
-      class: 'flow-dash-pie-key is-clickable', title, role: 'button', tabindex: '0',
-      'aria-label': `打开 ${it.label} 对应的 Base 视图`,
-      onClick: () => { if (opts.onSelect) opts.onSelect(it.label); },
-    },
+    legend.push(h('div', { class: 'flow-dash-pie-key', title },
       h('i', { class: `is-tone-${toneOf(it, i)}` }),
       h('span', { class: 'flow-dash-pie-name', text: it.label }),
       h('span', { class: 'flow-dash-pie-value', text: pctOf(it) })));

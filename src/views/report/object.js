@@ -396,14 +396,7 @@ function wordsPieCard(ctx, cfg, records, bounds, days, now) {
         h('span', { class: 'flow-dash-readout-rest', text: subtitle })),
       helpIcon(ctx, '各类型字数说明', cfg.wordsHelp)),
     items.length
-      ? pieChart(items, {
-        unit: '字', noun: '篇',
-        onSelect: label => {
-          const act = ctx.actions || {};
-          if (act.help) act.help(`笔记 · ${label} 视图`, `查看分类为「${label}」的笔记文档清单。`);
-          else if (act.notify) act.notify(`笔记 · ${label} 视图`);
-        },
-      })
+      ? pieChart(items, { unit: '字', noun: '篇' })
       : h('div', { class: 'flow-dash-muted', text: '这段时间没有新建笔记' }));
 }
 
