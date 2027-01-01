@@ -460,6 +460,46 @@
   box-shadow: none;
 }
 
+/* 输入行两个按钮：压过宿主题默认 button 样式，避免被挤窄换行；沿用宿主变量兼容深浅色 */
+.river-view .river-entry button.river-go,
+.river-view .river-entry button.river-point-go {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: auto;
+  min-width: max-content;
+  height: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 18px;
+  box-sizing: border-box;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: none;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.river-view .river-entry button.river-go {
+  border: 0;
+  background: var(--text-normal);
+  color: var(--background-primary);
+  font-weight: 700;
+}
+.river-view .river-entry button.river-point-go {
+  padding: 0 14px;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary);
+  color: var(--text-normal);
+  font-weight: 600;
+}
+.river-view .river-entry button.river-point-go:hover {
+  background: var(--background-modifier-hover);
+}
+
 /* ---- 空档 ---- */
 .river-gap {
   display: flex;
