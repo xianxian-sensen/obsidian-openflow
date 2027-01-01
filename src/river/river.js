@@ -2616,7 +2616,7 @@ async function renderRiverUI(container, plugin, opts) {
     const isBreak = pm.phase === 'break';
     const pTask = pm.task || '专注';
     if (isBreak) cur.addClass('is-break');
-    const color = isBreak ? '#14b8a6' : colorForEntry(pTask || '专注');
+    const color = isBreak ? '#14b8a6' : ((run && run.color) || colorForEntry(pTask || '专注'));
     cur.style.background = `linear-gradient(135deg, ${color}, ${darken(color, 0.34)})`;
     const top = cur.createDiv({ cls: 'river-cur-top' });
     riverIconSpan(top, 'river-cur-ic', isBreak ? 'coffee' : 'timer');
