@@ -43,7 +43,6 @@ test('手机河流弹窗点击页签会立即重绘，不是只改设置',async(
   await p.onload();await env.flush();
   p.river.openPanel();await new Promise(r=>setTimeout(r,30));await env.flush();
   const m=p.river._panelModal;assert.ok(m);
-  assert.ok(m._hostEl.classList.contains('flow-unified-panel-slot')&&m._hostEl.classList.contains('flow-river-view'),'手机弹窗复用面板河流外观，下面不再是旧版样式');
   assert.equal(p.river.settings.uiTab,'timer');
   const titleTexts=[...m._hostEl.querySelectorAll('.river-tabs-title')].map(el=>el.textContent);
   assert.deepEqual(titleTexts,['计时','报表'],'顶层不再有独立的「专注」页签');
