@@ -17,6 +17,7 @@ const {
 } = require('obsidian');
 
 const Timeline = require('./timeline');
+const { searchSelect } = require('../ui/search');
 const VIEW_TYPE = 'openflow-river-panel';
 const PROTOCOL = 'openflow-river';
 
@@ -76,19 +77,211 @@ function splitCategory(text) {
   try { return { text: String(text).slice(0, m.index).trim(), category: cleanCategory(decodeURIComponent(m[1])) }; }
   catch (_) { return { text, category: '' }; }
 }
-function pointLine(at, text, category) {
-  return `- @${fmtHM(at)}  ${String(text || '').replace(/[\r\n]+/g, ' ').trim()}${categorySuffix(category)}`;
+/* 绑定任务：统一存成 { path, name }，写回日记时用 Obsidian 别名双链 [[任务路径|任务名]] */
+function taskBasename(path) { return String(path || '').split('/').pop() || String(path || ''); }
+function cleanTaskPath(value) {
+  return String(value || '').replace(/\s+/g, ' ').trim()
+    .replace(/^\[\[/, '').replace(/\]\]$/, '').split('|')[0].split('#')[0]
+    .replace(/\.md$/i, '').trim();
 }
-function categoryInput(container, plugin, value) {
-  const row = container.createDiv({ cls: 'river-category-row' });
-  row.createSpan({ text: '分类' });
-  const input = row.createEl('input', { type: 'text', cls: 'river-category-input', attr: { placeholder: '未分类 · 可直接输入新分类' } });
-  input.value = cleanCategory(value);
-  const choices = row.createEl('select', { attr: { 'aria-label': '选择已有分类' } });
-  choices.createEl('option', { value: '', text: '选择分类…' });
-  for (const category of plugin.settings.categories || []) choices.createEl('option', { value: category, text: category });
-  choices.onchange = () => { input.value = choices.value; };
-  return input;
+function cleanTaskName(value) {
+  return String(value || '').replace(/[\r\n|\[\]]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
+}
+function normalizeTask(task) {
+  if (!task) return null;
+  if (typeof task === 'string') {
+    const raw = task.trim();
+    if (!raw) return null;
+    const m = raw.match(/^\[\[([^\[\]|#]+)(?:\|([^\[\]]+))?\]\]$/);
+    if (m) {
+      const path = cleanTaskPath(m[1]);
+      if (!path) return null;
+      return { path, name: cleanTaskName(m[2] || taskBasename(path)) || taskBasename(path) };
+    }
+    const path = cleanTaskPath(raw);
+    return path ? { path, name: taskBasename(path) } : null;
+  }
+  if (typeof task !== 'object') return null;
+  const path = cleanTaskPath(task.path ?? task.link ?? task.value ?? '');
+  if (!path) return null;
+  return { path, name: cleanTaskName(task.name ?? task.label ?? '') || taskBasename(path) };
+}
+function taskLinkText(task) {
+  const t = normalizeTask(task);
+  return t ? `[[${t.path}|${t.name}]]` : '';
+}
+/** 行内正文末尾的双链识别为绑定任务，并保留其余正文（正文里的其他双链不动） */
+function splitTaskLink(text) {
+  const raw = String(text || '');
+  const m = raw.match(/^(.*?)(?:\s*)\[\[([^\[\]|#]+)(?:\|([^\[\]]+))?\]\]\s*$/);
+  if (!m) return { text: raw.trim(), task: null };
+  const path = cleanTaskPath(m[2]);
+  if (!path) return { text: raw.trim(), task: null };
+  return { text: String(m[1] || '').replace(/\s+$/, '').trim(), task: { path, name: cleanTaskName(m[3] || '') || taskBasename(path) } };
+}
+function withTaskLink(text, task) {
+  const body = String(text || '').trim();
+  const link = taskLinkText(task);
+  return link ? (body ? `${body} ${link}` : link) : body;
+}
+function pointLine(at, text, category, task) {
+  return `- @${fmtHM(at)}  ${withTaskLink(String(text || '').replace(/[\r\n]+/g, ' '), task)}${categorySuffix(category)}`;
+}
+const TASK_STATUS_TEXT = { inbox: '收集箱', todo: '待办', doing: '进行中', done: '已完成', abandon: '已取消' };
+
+/** 分类选择弹窗：可直接输入新分类，也可点已有分类 */
+class RiverCategoryPickerModal extends Modal {
+  constructor(app, plugin, opts) {
+    super(app);
+    this.plugin = plugin;
+    this.opts = opts || {};
+  }
+
+  onOpen() {
+    themeRiverModal(this, this.plugin);
+    const { contentEl } = this;
+    contentEl.addClass('river-entry-modal', 'river-bind-modal');
+    contentEl.createEl('h3', { text: '选择分类' });
+    const input = contentEl.createEl('input', {
+      type: 'text', cls: 'river-modal-input',
+      attr: { placeholder: '输入新分类，或点下面的已有分类', 'aria-label': '输入新分类' }
+    });
+    input.value = cleanCategory(this.opts.value);
+    const list = contentEl.createDiv({ cls: 'river-pick-list' });
+    const cats = () => [...new Set([...(this.plugin.settings.categories || []), cleanCategory(this.opts.value)].map(cleanCategory).filter(Boolean))];
+    const choose = (value) => {
+      if (typeof this.opts.onPick === 'function') this.opts.onPick(cleanCategory(value));
+      this.close();
+    };
+    let touched = false;
+    const renderList = () => {
+      const q = touched ? cleanCategory(input.value).toLowerCase() : '';
+      const matches = cats().filter((cat) => !q || cat.toLowerCase().includes(q));
+      list.textContent = '';
+      if (!matches.length) {
+        list.createDiv({ cls: 'river-pick-empty', text: q ? '没有已有分类，点「用这个分类」新建' : '还没有分类，输入一个再确定' });
+        return;
+      }
+      for (const cat of matches) {
+        const item = list.createEl('button', { type: 'button', cls: 'river-pick-item' + (cat === cleanCategory(this.opts.value) ? ' is-selected' : ''), text: cat });
+        item.onclick = () => choose(cat);
+      }
+    };
+    input.oninput = () => { touched = true; renderList(); };
+    input.onkeydown = (ev) => {
+      if (ev.key === 'Enter' && !ev.isComposing && ev.keyCode !== 229 && !ev.repeat) {
+        ev.preventDefault();
+        const v = cleanCategory(input.value);
+        if (v) choose(v);
+      }
+    };
+    renderList();
+    const actions = contentEl.createDiv({ cls: 'river-modal-actions' });
+    const clear = actions.createEl('button', { type: 'button', text: '不分类' });
+    clear.onclick = () => choose('');
+    const cancel = actions.createEl('button', { type: 'button', text: '算了' });
+    cancel.onclick = () => this.close();
+    const ok = actions.createEl('button', { type: 'button', cls: 'mod-cta', text: '用这个分类' });
+    ok.onclick = () => {
+      const v = cleanCategory(input.value);
+      if (!v) { new Notice('写一下分类名，或点「不分类」'); input.focus(); return; }
+      choose(v);
+    };
+    input.focus();
+  }
+
+  onClose() { this.contentEl.empty(); }
+}
+
+/** 任务选择弹窗：搜索任务库里的 Task，点一下选中；已绑定时可取消 */
+class RiverTaskPickerModal extends Modal {
+  constructor(app, plugin, opts) {
+    super(app);
+    this.plugin = plugin;
+    this.opts = opts || {};
+  }
+
+  onOpen() {
+    themeRiverModal(this, this.plugin);
+    const { contentEl } = this;
+    contentEl.addClass('river-entry-modal', 'river-bind-modal');
+    contentEl.createEl('h3', { text: '选择任务' });
+    const current = normalizeTask(this.opts.value);
+    const records = (this.plugin.p?.core?.files?.('Task') || []).slice().sort((a, b) =>
+      String(a.name || '').localeCompare(String(b.name || ''), 'zh-Hans-CN'));
+    const options = records.map((r) => {
+      const path = cleanTaskPath(r.path);
+      const status = r.canonicalStatus || r.fm?.status || r.rawFm?.status || '';
+      return { value: path, label: r.name || taskBasename(path), hint: TASK_STATUS_TEXT[status] || '' };
+    });
+    if (current && !options.some((o) => o.value === current.path)) {
+      options.unshift({ value: current.path, label: current.name, hint: '当前绑定' });
+    }
+    const picker = searchSelect(contentEl, {
+      options,
+      value: current ? current.path : '',
+      placeholder: '搜索任务…',
+      emptyText: records.length ? '没有匹配的任务' : '任务库里还没有 Task',
+      onPick: (o) => {
+        if (typeof this.opts.onPick === 'function') this.opts.onPick(normalizeTask({ path: o.value, label: o.label }));
+        this.close();
+      }
+    });
+    const actions = contentEl.createDiv({ cls: 'river-modal-actions' });
+    if (current) {
+      const clear = actions.createEl('button', { type: 'button', cls: 'river-pick-clear', text: '取消绑定' });
+      clear.onclick = () => {
+        if (typeof this.opts.onPick === 'function') this.opts.onPick(null);
+        this.close();
+      };
+    }
+    const cancel = actions.createEl('button', { type: 'button', text: '算了' });
+    cancel.onclick = () => this.close();
+    picker.focus();
+  }
+
+  onClose() { this.contentEl.empty(); }
+}
+
+/** 河流记录的两个胶囊按钮：分类、选择任务。每次新记默认不选，只在这次记录里生效 */
+function riverBindingControls(container, plugin, opts = {}) {
+  let category = cleanCategory(opts.category);
+  let task = normalizeTask(opts.task);
+  const row = container.createDiv({ cls: 'river-bind-row' });
+  const catBtn = row.createEl('button', { type: 'button', cls: 'river-bind-btn river-bind-category' });
+  const taskBtn = row.createEl('button', { type: 'button', cls: 'river-bind-btn river-bind-task' });
+  const render = () => {
+    catBtn.setText(category || '分类');
+    catBtn.classList.toggle('has-value', !!category);
+    catBtn.setAttribute('aria-label', category ? `分类：${category}` : '选择分类');
+    catBtn.setAttribute('title', category ? `分类：${category}（点击更换）` : '选择分类');
+    taskBtn.setText(task ? task.name : '选择任务');
+    taskBtn.classList.toggle('has-value', !!task);
+    taskBtn.setAttribute('aria-label', task ? `任务：${task.name}` : '选择任务');
+    taskBtn.setAttribute('title', task ? `任务：${task.path}（点击更换或取消绑定）` : '选择任务');
+  };
+  catBtn.onclick = (ev) => {
+    ev.preventDefault();
+    new RiverCategoryPickerModal(plugin.app || plugin.p?.app, plugin, {
+      value: category,
+      onPick: (v) => { category = cleanCategory(v); render(); }
+    }).open();
+  };
+  taskBtn.onclick = (ev) => {
+    ev.preventDefault();
+    new RiverTaskPickerModal(plugin.app || plugin.p?.app, plugin, {
+      value: task,
+      onPick: (v) => { task = normalizeTask(v); render(); }
+    }).open();
+  };
+  render();
+  return {
+    el: row,
+    getCategory: () => category,
+    getTask: () => task,
+    setCategory: (v) => { category = cleanCategory(v); render(); },
+    setTask: (v) => { task = normalizeTask(v); render(); }
+  };
 }
 
 /* 行尾的时长字段：40m / 40 分钟 / 1h40m / 1 小时 40 分。
@@ -132,11 +325,11 @@ function fmtDurSuffix(min) {
 }
 
 /** 一行日记的原文：新写的行一律带上行尾时长，和手写/导入的老行一个样 */
-function entryLine(startMs, endMs, text, durMin, category, approximate = false) {
+function entryLine(startMs, endMs, text, durMin, category, approximate = false, task = null) {
   const span = (Number(endMs) - Number(startMs)) / 60000;
   const min = durMin != null ? Number(durMin) : span;
   const tail = min > 0 ? fmtDurSuffix(Math.max(1, Math.round(min))) : '';
-  return `- ${approximate ? '~' : ''}@${fmtHM(startMs)}-${fmtHM(endMs)}  ${String(text || '').trim()}${tail ? ` ${tail}` : ''}${categorySuffix(category)}`;
+  return `- ${approximate ? '~' : ''}@${fmtHM(startMs)}-${fmtHM(endMs)}  ${withTaskLink(String(text || '').replace(/[\r\n]+/g, ' '), task)}${tail ? ` ${tail}` : ''}${categorySuffix(category)}`;
 }
 
 /** 全角数字/冒号/＠/破折号 → 半角，只为匹配，显示仍用原始行 */
@@ -176,7 +369,7 @@ function activeRunMs(run, end) {
 function finishSegment(run, now, minMs) {
   const durationMs = activeRunMs(run, now);
   if (durationMs <= 0 || durationMs < minMs) return { written: null, tooShort: true };
-  return { written: { start: run.start, end: now, text: run.name, category: run.category || '', durationMs }, tooShort: false };
+  return { written: { start: run.start, end: now, text: run.name, category: run.category || '', task: normalizeTask(run.task), durationMs }, tooShort: false };
 }
 
 /** 在「河流」小节末尾插一行；小节不存在就补在文件最后 */
@@ -227,13 +420,15 @@ function parseSection(content, word) {
       if (em < sm) em += 1440;
       if (Number(m[3]) > 23 || Number(m[4]) > 59 || Number(m[5]) > 23 || Number(m[6]) > 59) continue;
       const meta = splitCategory(m[7]);
-      const { text, durMin } = splitDurSuffix(meta.text);
-      out.push({ kind: planned ? 'plan' : 'time', startMin: sm, endMin: em, text, durMin, ...(meta.category ? { category: meta.category } : {}), raw });
+      const dur = splitDurSuffix(meta.text);
+      const { text, task } = splitTaskLink(dur.text);
+      out.push({ kind: planned ? 'plan' : 'time', startMin: sm, endMin: em, text, durMin: dur.durMin, ...(meta.category ? { category: meta.category } : {}), ...(task ? { task } : {}), raw });
     } else if (parsed.match(POINT_RE)) {
       const p = parsed.match(POINT_RE);
       if (Number(p[2]) > 23 || Number(p[3]) > 59) continue;
       const meta = splitCategory(p[4]);
-      out.push({ kind: planned ? 'plan-point' : 'point', startMin: Number(p[2]) * 60 + Number(p[3]), endMin: null, text: meta.text, category: meta.category, raw });
+      const { text, task } = splitTaskLink(meta.text);
+      out.push({ kind: planned ? 'plan-point' : 'point', startMin: Number(p[2]) * 60 + Number(p[3]), endMin: null, text, ...(task ? { task } : {}), category: meta.category, raw });
     } else if (/^\s*-\s+\S/.test(raw)) {
       out.push({ kind: 'plain', startMin: null, endMin: null, text: raw.replace(/^\s*-\s+/, ''), raw });
     }
@@ -369,13 +564,13 @@ function statusKey(status, extra) {
     'mode:' + (x.mode || ''),
     'day:' + (x.day || ''),
     'stamp:' + (x.stamp || ''),
-    'run:' + (status && status.run ? `${status.run.name}:${status.run.category || ''}@${Math.floor(status.run.start / 60000)}:${status.run.pausedAt || 0}:${status.run.pauses?.length || 0}` : '-'),
+    'run:' + (status && status.run ? `${status.run.name}:${status.run.category || ''}:${normalizeTask(status.run.task)?.path || ''}@${Math.floor(status.run.start / 60000)}:${status.run.pausedAt || 0}:${status.run.pauses?.length || 0}` : '-'),
     'paused:' + (status && status.paused ? status.paused.name : '-'),
     'gap:' + (status && status.gap ? Math.floor(status.gap.minutes) : '-'),
     'pomo:' + (x.pomo || '-'),
     'err:' + (x.err ? '1' : '0'),
     'undo:' + (x.undo || 0),
-    'entries:' + e.map((x2) => `${x2.kind}:${x2.startMin}-${x2.endMin}:${x2.durMin == null ? '' : x2.durMin}:${x2.text}:${x2.category || ''}`).join('|')
+    'entries:' + e.map((x2) => `${x2.kind}:${x2.startMin}-${x2.endMin}:${x2.durMin == null ? '' : x2.durMin}:${x2.text}:${x2.category || ''}:${normalizeTask(x2.task)?.path || ''}`).join('|')
   ].join('§');
 }
 
@@ -537,8 +732,12 @@ class RiverLogPlugin {
     return category;
   }
 
-  openPointModal(text) {
-    new EntryModal(this.app, this, { point: true, startMs: Date.now(), text: text || '' }).open();
+  openPointModal(text, opts) {
+    const o = opts || {};
+    new EntryModal(this.app, this, {
+      point: true, startMs: Date.now(), text: text || '',
+      category: o.category || '', task: o.task || null
+    }).open();
   }
 
   updateCapsule() {
@@ -713,7 +912,7 @@ class RiverLogPlugin {
           this.refreshPanels();
           return;
         }
-        if (name) { await this.startWith(name, params.category || this.settings.selectedCategory); return; }
+        if (name) { await this.startWith(name, params.category || ''); return; }
         new QuickStartModal(this.app, this).open();
         return;
       }
@@ -967,19 +1166,21 @@ class RiverLogPlugin {
 
   /* ----- 打点 ----- */
 
-  async startWith(name, category = this.settings.selectedCategory) {
+  async startWith(name, category = '', task = null) {
     category = this.rememberCategory(category);
+    task = normalizeTask(task);
     const text = String(name || '').trim();
     if (!text) return;
     const now = Date.now();
     const run = this.settings.running;
-    if (run && run.name === text && (run.category || '') === category) return this.resumePaused(); // 同一件事，继续原段
+    if (run && run.name === text && (run.category || '') === category && (normalizeTask(run.task)?.path || '') === (task?.path || '')) return this.resumePaused(); // 同一件事，继续原段
 
     const prev = run ? JSON.parse(JSON.stringify(run)) : null;
     const minMs = this.settings.minSeconds * 1000;
     const make = (startMs) => ({
       name: text,
       category,
+      task,
       color: colorForEntry(category || text),
       start: startMs,
       date: moment(startMs).format('YYYY-MM-DD')
@@ -1007,8 +1208,8 @@ class RiverLogPlugin {
 
     if (pending) {
       const minutes = pending.durationMs / 60000;
-      if (!await this.writeLine(pending.start, pending.end, pending.text, undefined, pending.category, false, minutes)) return;
-      const line = entryLine(pending.start, pending.end, pending.text, minutes, pending.category);
+      if (!await this.writeLine(pending.start, pending.end, pending.text, undefined, pending.category, false, minutes, pending.task)) return;
+      const line = entryLine(pending.start, pending.end, pending.text, minutes, pending.category, false, pending.task);
       const dayKey = moment(pending.start).format('YYYY-MM-DD');
       this.pushUndo(`切到「${text}」`, async () => {
         this.settings.running = prev;
@@ -1023,10 +1224,12 @@ class RiverLogPlugin {
 
   /** endMs 传了就截到那个时间点（番茄到点时人还没回来，别把空隙算进去） */
   /** 忘了点开始：从指定的时刻起算，现在开始并接着计时 */
-  async startBackdatedAt(name, atMs) {
+  async startBackdatedAt(name, atMs, category = '', task = null) {
     const text = String(name || '').trim();
     if (!text) return false;
-    if (this.settings.running) return this.startWith(text);
+    const cat = this.rememberCategory(category);
+    const boundTask = normalizeTask(task);
+    if (this.settings.running) return this.startWith(text, cat, boundTask);
     const at = Number(atMs);
     if (!Number.isFinite(at) || at <= 0) return false;
 
@@ -1037,12 +1240,13 @@ class RiverLogPlugin {
     const dayStart = moment().startOf('day').valueOf();
     // 只夹到当天开头：你选的时间就是实际开始时间，被上一段占着也照用
     const start = Math.max(dayStart, at);
-    if (now - start < 60000) return this.startWith(text);
+    if (now - start < 60000) return this.startWith(text, cat, boundTask);
 
     this.settings.running = {
       name: text,
-      category: this.rememberCategory(this.settings.selectedCategory),
-      color: colorForEntry(this.settings.selectedCategory || text),
+      category: cat,
+      task: boundTask,
+      color: colorForEntry(cat || text),
       start,
       date: moment(start).format('YYYY-MM-DD')
     };
@@ -1087,8 +1291,8 @@ class RiverLogPlugin {
 
     const { start, end, text, durationMs } = done.written;
     const minutes = durationMs / 60000;
-    if (!await this.writeLine(start, end, text, undefined, run.category, false, minutes)) return;
-    const line = entryLine(start, end, text, minutes, run.category);
+    if (!await this.writeLine(start, end, text, undefined, run.category, false, minutes, run.task)) return;
+    const line = entryLine(start, end, text, minutes, run.category, false, run.task);
     const dayKey = moment(start).format('YYYY-MM-DD');
     this.pushUndo('结束这一段', async () => {
       this.settings.running = prev;
@@ -1162,7 +1366,7 @@ class RiverLogPlugin {
     const end = Math.min(endOfDay, Date.now());
     const done = finishSegment(run, end, this.settings.minSeconds * 1000);
     if (!done.tooShort) {
-      await this.writeLine(run.start, end, run.name, runDate, run.category, false, done.written.durationMs / 60000);
+      await this.writeLine(run.start, end, run.name, runDate, run.category, false, done.written.durationMs / 60000, run.task);
     }
     this.settings.running = null;
     await this.saveSettings();
@@ -1204,7 +1408,7 @@ class RiverLogPlugin {
     await this.saveSettings();
     const done = finishSegment(run, end, this.settings.minSeconds * 1000);
     if (!done.tooShort) {
-      await this.writeLine(start, end, run.name, moment(start).format('YYYY-MM-DD'), run.category, false, done.written.durationMs / 60000);
+      await this.writeLine(start, end, run.name, moment(start).format('YYYY-MM-DD'), run.category, false, done.written.durationMs / 60000, run.task);
     }
     new Notice(`已记 ${run.name} ${fmtHM(start)}–${fmtHM(end)}`);
     this.refreshPanels();
@@ -1682,11 +1886,11 @@ class RiverLogPlugin {
     }
   }
 
-  async writeLine(startMs, endMs, text, dateStr, category, approximate = false, durMin) {
+  async writeLine(startMs, endMs, text, dateStr, category, approximate = false, durMin, task = null) {
     if (endMs <= startMs) return;
     // 行属于「它开始的那一天」：23:50 开始、00:30 结束，要写进昨天
     const date = dateStr || moment(startMs).format('YYYY-MM-DD');
-    const line = entryLine(startMs, endMs, text, durMin, category, approximate);
+    const line = entryLine(startMs, endMs, text, durMin, category, approximate, task);
     try {
       const { file, fresh } = await this.ensureDailyFile(date);
       await this.appendToSection(file, line, fresh, date);
@@ -1749,9 +1953,10 @@ class RiverLogPlugin {
     if (!m) return false;
     // 行尾要是有时长字段，改文字时留着它
     const meta = splitCategory(m[7]);
-    const { durMin } = splitDurSuffix(meta.text);
-    const tail = durMin ? `  ${fmtDurSuffix(durMin)}` : '';
-    const newRaw = `${m[1]}- ${m[2] ? '~' : ''}@${m[3]}:${m[4]}-${m[5]}:${m[6]}  ${newText.trim()}${tail}${categorySuffix(meta.category)}`;
+    const dur = splitDurSuffix(meta.text);
+    const oldTask = splitTaskLink(dur.text).task;
+    const tail = dur.durMin ? `  ${fmtDurSuffix(dur.durMin)}` : '';
+    const newRaw = `${m[1]}- ${m[2] ? '~' : ''}@${m[3]}:${m[4]}-${m[5]}:${m[6]}  ${withTaskLink(newText.trim(), oldTask)}${tail}${categorySuffix(meta.category)}`;
     if (newRaw === oldRaw) return true;
     const ok = await this.replaceLine(oldRaw, newRaw);
     if (ok) {
@@ -1764,7 +1969,7 @@ class RiverLogPlugin {
     return ok;
   }
 
-  async updateEntry(oldRaw, startMs, endMs, text, category) {
+  async updateEntry(oldRaw, startMs, endMs, text, category, task) {
     const t = (text || '').trim();
     if (!t) return false;
     if (endMs <= startMs) { new Notice('结束时间得在开始之后'); return false; }
@@ -1779,7 +1984,9 @@ class RiverLogPlugin {
       if (dm != null && Math.abs(dm - (em0 - sm0)) >= 0.5) keepMin = dm;
     }
     category = this.rememberCategory(category === undefined && old ? splitCategory(old[7]).category : category);
-    const newRaw = entryLine(startMs, endMs, t, keepMin, category, !!old?.[2]);
+    const oldTask = old ? splitTaskLink(splitDurSuffix(splitCategory(old[7]).text).text).task : null;
+    const nextTask = task === undefined ? oldTask : normalizeTask(task);
+    const newRaw = entryLine(startMs, endMs, t, keepMin, category, !!old?.[2], nextTask);
     if (newRaw === oldRaw) return true;
     const ok = await this.replaceLine(oldRaw, newRaw);
     if (ok) {
@@ -1842,11 +2049,17 @@ class RiverLogPlugin {
     this.refreshPanels();
   }
 
-  async savePoint(at, text, category, oldRaw) {
+  async savePoint(at, text, category, oldRaw, task) {
     const t = String(text || '').replace(/[\r\n]+/g, ' ').trim();
     if (!t || !Number.isFinite(at)) return false;
     category = this.rememberCategory(category);
-    const line = pointLine(at, t, category), day = moment(at).format('YYYY-MM-DD');
+    let oldTask = null;
+    if (oldRaw) {
+      const pm = String(oldRaw).match(POINT_RE);
+      if (pm) oldTask = splitTaskLink(splitCategory(pm[4]).text).task;
+    }
+    const nextTask = task === undefined ? oldTask : normalizeTask(task);
+    const line = pointLine(at, t, category, nextTask), day = moment(at).format('YYYY-MM-DD');
     try {
       if (oldRaw) {
         if (!await this.replaceLine(oldRaw, line)) throw Error('没找到原记录，日记可能被改过了');
@@ -1875,14 +2088,15 @@ class RiverLogPlugin {
     new EntryModal(this.app, this, { startMs: start, endMs: now, text: prefill || '' }).open();
   }
 
-  async addEntry(startMs, endMs, text, category, approximate = false) {
+  async addEntry(startMs, endMs, text, category, approximate = false, task = null) {
     const t = (text || '').trim();
     if (!t) return false;
     if (endMs <= startMs) { new Notice('结束时间得在开始之后'); return false; }
     category = this.rememberCategory(category);
-    if (!await this.writeLine(startMs, endMs, t, todayKey(), category, approximate)) return false;
+    task = normalizeTask(task);
+    if (!await this.writeLine(startMs, endMs, t, todayKey(), category, approximate, undefined, task)) return false;
     await this.saveSettings();
-    const line = entryLine(startMs, endMs, t, undefined, category);
+    const line = entryLine(startMs, endMs, t, undefined, category, approximate, task);
     this.pushUndo('补记一段', async () => {
       await this.removeLine(line);
       this.refreshPanels();
@@ -2400,14 +2614,17 @@ async function renderRiverUI(container, plugin, opts) {
     attr: { placeholder: run ? `在做「${run.name}」，打字就切换` : '在干嘛？打完回车就开始' }
   });
   const go = entryRow.createEl('button', { cls: 'river-go', text: run ? '切换' : '开始' });
-  const category = categoryInput(container, plugin, plugin.settings.selectedCategory);
+  const binding = riverBindingControls(container, plugin, {});
   const pointButton = entryRow.createEl('button', { cls: 'river-point-go', text: '记此刻', attr: { title: '只记录时间点，不中断计时' } });
-  pointButton.onclick = () => { plugin.settings.selectedCategory = plugin.rememberCategory(category.value); plugin.openPointModal(input.value.trim()); };
+  pointButton.onclick = () => {
+    plugin.openPointModal(input.value.trim(), { category: binding.getCategory(), task: binding.getTask() });
+  };
   let backdateInput = null;
   const submit = async () => {
     const v = input.value.trim();
     if (!v) { input.focus(); return; }
-    plugin.settings.selectedCategory = plugin.rememberCategory(category.value);
+    const category = binding.getCategory();
+    const task = binding.getTask();
     if (!run && plugin.backdateOn) {
       // 直接从时间框读，不依赖 change 事件什么时候来
       const at = (backdateInput && timeStrToMs(backdateInput.value, todayKey())) || plugin.backdateAt;
@@ -2415,11 +2632,11 @@ async function renderRiverUI(container, plugin, opts) {
       input.value = '';
       plugin.backdateOn = false;
       plugin.backdateAt = null;
-      await plugin.startBackdatedAt(v, at);
+      await plugin.startBackdatedAt(v, at, category, task);
       return;
     }
     input.value = '';
-    await plugin.startWith(v);
+    await plugin.startWith(v, category, task);
   };
   go.onclick = submit;
   input.addEventListener('keydown', (ev) => {
@@ -3199,7 +3416,10 @@ class EntryModal extends Modal {
     if (editing) input.value = this.entry.text;
     else if (this.opts.text) input.value = this.opts.text;
 
-    const category = categoryInput(contentEl, this.plugin, editing ? this.entry.category : this.plugin.settings.selectedCategory);
+    const binding = riverBindingControls(contentEl, this.plugin, {
+      category: editing ? this.entry.category : (this.opts.category || ''),
+      task: editing ? this.entry.task : (this.opts.task || null)
+    });
     let approximate = !!this.entry?.approximate;
     if (!point) {
       const approxRow = contentEl.createDiv({ cls: 'river-approx-row' });
@@ -3244,10 +3464,12 @@ class EntryModal extends Modal {
       if (ok.disabled) return;
       ok.disabled = true;
       let okSave;
+      const category = binding.getCategory();
+      const task = binding.getTask();
       try {
-        okSave = point ? await this.plugin.savePoint(s, text, category.value, this.entry?.raw)
-          : editing ? await this.plugin.updateEntry(this.entry.raw, s, e, text, category.value)
-          : await this.plugin.addEntry(s, e, text, category.value, approximate);
+        okSave = point ? await this.plugin.savePoint(s, text, category, this.entry?.raw, task)
+          : editing ? await this.plugin.updateEntry(this.entry.raw, s, e, text, category, task)
+          : await this.plugin.addEntry(s, e, text, category, approximate, task);
       } finally { ok.disabled = false; }
       if (okSave) await this.plugin.saveSettings();
       if (okSave) this.close();
@@ -3281,7 +3503,7 @@ class QuickStartModal extends Modal {
     const input = contentEl.createEl('input', {
       type: 'text', cls: 'river-modal-input', attr: { placeholder: '打完回车就开始' }
     });
-    const category = categoryInput(contentEl, this.plugin, this.plugin.settings.selectedCategory);
+    const binding = riverBindingControls(contentEl, this.plugin, {});
     const row = contentEl.createDiv({ cls: 'river-modal-actions' });
     const stopBtn = row.createEl('button', { text: '停止当前' });
     const ok = row.createEl('button', { cls: 'mod-cta', text: '开始' });
@@ -3289,9 +3511,10 @@ class QuickStartModal extends Modal {
     const submit = async () => {
       const v = input.value.trim();
       if (!v) { input.focus(); return; }
+      const category = binding.getCategory();
+      const task = binding.getTask();
       this.close();
-      this.plugin.settings.selectedCategory = this.plugin.rememberCategory(category.value);
-      await this.plugin.startWith(v, category.value);
+      await this.plugin.startWith(v, category, task);
     };
     ok.onclick = submit;
     stopBtn.onclick = async () => { this.close(); await this.plugin.stopCurrent(); };
@@ -3529,6 +3752,9 @@ RiverLogPlugin.__internals = {
   ENTRY_RE,
   POINT_RE,
   pointLine,
+  normalizeTask,
+  taskLinkText,
+  splitTaskLink,
   splitCategory,
   categorySuffix,
   cleanCategory,
@@ -3557,7 +3783,8 @@ RiverLogPlugin.__internals = {
   dayTotals,
   renderRiverUI,
   renderPomoPane,
-  EntryModal
+  EntryModal,
+  QuickStartModal
 };
 
 module.exports = RiverLogPlugin;

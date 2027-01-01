@@ -80,6 +80,10 @@ test('时间点弹窗只填一个时刻，可选分类并阻止重复提交',asy
  const r=Object.create(River.prototype);r.settings={categories:['出行'],selectedCategory:'出行'};let writes=0;
  r.savePoint=async(at,text,category)=>{writes++;assert.equal(text,'出门');assert.equal(category,'出行');await Promise.resolve();return true;};r.saveSettings=async()=>{};
  const modal=new I.EntryModal({},r,{point:true});modal.onOpen();
+ const catBtn=modal.contentEl.querySelector('.river-bind-category');assert.equal(catBtn.textContent,'分类');
+ catBtn.click();const picker=document.body.querySelector('.river-bind-modal');assert.ok(picker);
+ [...picker.querySelectorAll('.river-pick-item')].find(b=>b.textContent==='出行').click();
+ assert.equal(catBtn.textContent,'出行');
  const times=modal.contentEl.querySelectorAll('input[type=time]');assert.equal(times.length,2);assert.equal(times[1].hidden,true);
  modal.contentEl.querySelector('.river-modal-input').value='出门';
  const button=modal.contentEl.querySelector('.mod-cta');button.click();button.click();await new Promise(resolve=>setTimeout(resolve,5));assert.equal(writes,1);
