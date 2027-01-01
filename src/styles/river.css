@@ -437,36 +437,50 @@
 .river-bind-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   flex-wrap: wrap;
   margin: 8px 0 12px;
 }
-.river-bind-btn {
+/* 选择器要压过宿主自带的 button:not(.clickable-icon) 样式，否则会被穿成宿主默认方块按钮 */
+.river-bind-row button.river-bind-btn {
   display: inline-block;
-  height: 30px;
+  flex: 0 0 auto;
+  width: auto;
+  height: 28px;
   min-height: 0;
+  min-width: 0;
   max-width: min(100%, 220px);
-  padding: 0 13px;
+  margin: 0;
+  padding: 0 14px;
   border-radius: 999px;
   border: 1px solid var(--background-modifier-border);
-  background: transparent;
+  background: var(--background-secondary);
   color: var(--text-muted);
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 500;
-  line-height: 28px;
+  line-height: 26px;
+  letter-spacing: normal;
+  text-align: center;
+  text-transform: none;
+  text-shadow: none;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  box-shadow: none;
+  box-shadow: none !important;
   cursor: pointer;
   transition: border-color .15s ease, background .15s ease, color .15s ease;
 }
-.river-bind-btn:hover { border-color: var(--text-accent); color: var(--text-normal); background: var(--background-modifier-hover); }
-.river-bind-btn.has-value {
+.river-bind-row button.river-bind-btn:hover,
+.river-bind-row button.river-bind-btn:focus-visible {
+  border-color: var(--text-accent);
+  color: var(--text-normal);
+  background: var(--background-secondary);
+}
+.river-bind-row button.river-bind-btn.has-value {
   color: var(--text-normal);
   border-color: color-mix(in srgb, var(--interactive-accent) 48%, var(--background-modifier-border));
-  background: color-mix(in srgb, var(--interactive-accent) 10%, transparent);
+  background: color-mix(in srgb, var(--interactive-accent) 12%, var(--background-secondary));
 }
 .river-bind-modal .river-pick-list {
   display: flex;
@@ -476,10 +490,12 @@
   overflow-y: auto;
   margin: -4px 0 14px;
 }
-.river-pick-item {
+.river-bind-modal button.river-pick-item {
   display: block;
   width: 100%;
-  min-height: 36px;
+  height: auto;
+  min-height: 34px;
+  margin: 0;
   padding: 6px 13px;
   border-radius: 999px;
   border: 1px solid var(--background-modifier-border);
@@ -487,19 +503,21 @@
   color: var(--text-normal);
   font-family: inherit;
   font-size: 13px;
+  line-height: 1.35;
   text-align: left;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  box-shadow: none !important;
   cursor: pointer;
 }
-.river-pick-item:hover { border-color: var(--text-accent); }
-.river-pick-item.is-selected {
+.river-bind-modal button.river-pick-item:hover { border-color: var(--text-accent); }
+.river-bind-modal button.river-pick-item.is-selected {
   border-color: color-mix(in srgb, var(--interactive-accent) 55%, var(--background-modifier-border));
-  background: color-mix(in srgb, var(--interactive-accent) 12%, transparent);
+  background: color-mix(in srgb, var(--interactive-accent) 12%, var(--background-secondary));
 }
 .river-pick-empty { padding: 8px 2px; font-size: 12px; color: var(--text-muted); }
-.river-pick-clear { color: var(--text-muted); }
+.river-bind-modal button.river-pick-clear { color: var(--text-muted); }
 .river-bind-modal .flow-search-select-list { max-height: 260px; }
 
 /* ---- 弹窗 ---- */

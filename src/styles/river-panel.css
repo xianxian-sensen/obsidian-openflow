@@ -49,8 +49,8 @@
 .openflow-river-capsule[data-state='paused']::before { opacity: .52; }
 .openflow-river-capsule[data-state='pomo']::before { border-radius: 3px; }
 body.is-mobile .openflow-river-capsule { bottom: calc(var(--keyboard-height, 0px) + 64px + env(safe-area-inset-bottom)); }
-.flow-unified-panel-slot.flow-river-view .river-bind-row { margin: 6px 0 10px; gap: 6px; }
-.flow-unified-panel-slot.flow-river-view .river-bind-btn { height: 28px; line-height: 26px; padding: 0 11px; font-size: 12px; max-width: 180px; }
+.flow-unified-panel-slot.flow-river-view .river-bind-row { margin: 6px 0 10px; gap: 12px; }
+.flow-unified-panel-slot.flow-river-view .river-bind-row button.river-bind-btn { max-width: 180px; }
 .river-entry .river-input { min-width: 0; }
 .river-point-go { flex-shrink: 0; }
 
