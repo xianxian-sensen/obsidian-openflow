@@ -1,5 +1,5 @@
 'use strict';
-require('./register');const {test}=require('node:test');const assert=require('node:assert/strict');const vm=require('../src/ui/vm');const shared=require('../src/views/report/shared');const object=require('../src/views/report/object');const checkin=require('../src/views/report/time/checkin');const focus=require('../src/views/report/time/focus');const activity=require('../src/views/report/time/activity');const overview=require('../src/views/report/overview');const u=require('../src/views/report/time/helpers');
+require('./register');const {test}=require('node:test');const assert=require('node:assert/strict');const vm=require('../src/ui/vm');const shared=require('../src/views/report/shared');const object=require('../src/views/report/object');const checkin=require('../src/views/report/time/checkin');const focus=require('../src/views/report/time/focus');const activity=require('../src/views/report/time/activity');const life=require('../src/views/report/time/life');const overview=require('../src/views/report/overview');const u=require('../src/views/report/time/helpers');
 const now=new Date('2026-12-12T17:00:00');const ctx=(extra={})=>({now,state:{reportRange:7},records:[],app:{},settings:{},actions:{},...extra});
 test('报表：放弃不算完成，完成与关闭分开',()=>{const r={type:'Task',status:'Cancel',canonicalStatus:'abandon',created:now.getTime(),fm:{completed_date:'2026-12-12'}};assert.equal(vm.progress([r],now).rate,0);const root=document.createElement('div');object.render(root,ctx({records:[r]}));assert.match(root.querySelector('.flow-object-progress-value').textContent,/完成 0/);});
 test('报表：今天打卡计入范围，创建之前不算应打卡',()=>{const root=checkin.render(ctx({app:{habits:[{id:'h',created:'2026-12-12'}],checks:{'h|2026-12-12':{checked:true}}}}));assert.match(root.querySelector('.flow-dash-metric').textContent,/100%1 \/ 1 次/);});
@@ -22,5 +22,19 @@ test('报表：活跃时段统计包含今天，月初与年初首日不漏算',
  assert.match(cards[3].textContent,/活跃 1 \/ 1 天/);
 });
 test('报表：年度首个不完整月不丢数据，范围内状态分布不混入旧项',()=>{const root=document.createElement('div');const record=(date,status)=>({type:'Task',status,created:new Date(date+'T12:00:00').getTime(),fm:{}});object.render(root,ctx({state:{reportRange:365},records:[record('2025-12-20','Todo')]}));assert.match(root.querySelector('.flow-object-growth .flow-dash-card-subtitle').textContent,/共 1/);object.render(root,ctx({records:[record('2025-01-01','Done'),record('2026-12-12','Todo')]}));assert.equal(root.querySelectorAll('.flow-viz-lane').length,1);});
+test('报表：人生余额文案统一为已过去，绿条仍按已过比例填充',()=>{
+ const c=ctx({now:new Date('2026-12-12T17:00:00'),settings:{birthday:'1990-01-01',lifeExpectancy:90}});
+ const root=life.render(c);
+ const rings=[...root.querySelectorAll('.flow-life-rings .flow-dash-metric')];
+ assert.equal(rings.length,4);
+ assert.match(rings[0].textContent,/今天已过17 小时/);
+ assert.match(rings[0].textContent,/已经过去71%/);
+ assert.equal(rings[0].querySelector('.flow-tick-fill').style.getPropertyValue('--flow-tick-ratio'),String(17/24));
+ assert.match(rings[1].textContent,/本周已过/);
+ assert.match(rings[2].textContent,/本月已过12 天/);
+ assert.match(rings[3].textContent,/今年已过346 天/);
+ const labels=[...root.querySelectorAll('.flow-life-timeline .flow-dash-summary-cell .flow-dash-muted')].map(el=>el.textContent);
+ assert.deepEqual(labels,['已过比例','已过天数','预计总天数']);
+});
 test('报表：45天连续日记不截断，反向链接不算孤岛',()=>{const records=Array.from({length:45},(_,i)=>{const d=new Date(now);d.setDate(d.getDate()-i);return {type:'Note',noteType:'Diary',name:'日记'+i,path:'日记/'+i+'.md',created:d.getTime(),links:[],fm:{}};});records[1].links=['日记/0'];const root=document.createElement('div');overview.render(root,ctx({records}));assert.match(root.querySelector('[data-flow-dash-metric=diary]').textContent,/当前连续 45/);assert.match(root.querySelector('[data-flow-dash-metric=explore]').textContent,/43篇孤岛/);});
 test('报表：非法日期拒绝，领域短链唯一时解析，重名不乱认',()=>{assert.equal(shared.parseKey('2026-02-30'),null);const r={path:'任务/读书.md',fm:{关联领域:['[[学习]]']}};assert(vm.linksTo(r,'领域/学习.md',[{path:'领域/学习.md'}]));assert(!vm.linksTo(r,'领域/学习.md',[{path:'领域/学习.md'},{path:'笔记/学习.md'}]));});

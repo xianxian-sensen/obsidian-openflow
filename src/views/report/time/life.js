@@ -38,15 +38,15 @@ function render(ctx) {
   const monthRatio = Math.max(0, Math.min(1, (now - monthStart) / (monthDays * u.DAY)));
   const yearRatio = Math.max(0, Math.min(1, (now - yearStart) / (yearDays * u.DAY)));
   const rings = [
-    { label: '今天还剩', icon: u.ICONS.sun, value: Math.max(0, Math.floor((u.DAY - (now - dayStart)) / 3600000)), unit: ' 小时', ratio: dayRatio },
-    { label: '本周还剩', icon: u.ICONS.calendar, value: Math.max(0, 7 - Math.ceil(weekRatio * 7)), unit: ' 天', ratio: weekRatio },
-    { label: '本月还剩', icon: u.ICONS.calendar, value: Math.max(0, monthDays - now.getDate()), unit: ' 天', ratio: monthRatio },
-    { label: '今年还剩', icon: u.ICONS.bars, value: Math.max(0, yearDays - u.dayOfYear(now)), unit: ' 天', ratio: yearRatio },
+    { label: '今天已过', icon: u.ICONS.sun, value: Math.max(0, Math.floor((now - dayStart) / 3600000)), unit: ' 小时', ratio: dayRatio },
+    { label: '本周已过', icon: u.ICONS.calendar, value: Math.max(0, Math.ceil(weekRatio * 7)), unit: ' 天', ratio: weekRatio },
+    { label: '本月已过', icon: u.ICONS.calendar, value: Math.max(0, now.getDate()), unit: ' 天', ratio: monthRatio },
+    { label: '今年已过', icon: u.ICONS.bars, value: Math.max(0, u.dayOfYear(now)), unit: ' 天', ratio: yearRatio },
   ];
   const ringCards = h('div', { class: 'flow-dash-metrics flow-life-rings' },
     rings.map(item => u.metricCard(ctx, {
       label: item.label, icon: item.icon,
-      desc: '按日历计算：' + item.label.replace('还剩', '') + '已经过去 ' + Math.round(item.ratio * 100) + '%。',
+      desc: '按日历计算：' + item.label.replace('已过', '') + '已经过去 ' + Math.round(item.ratio * 100) + '%。',
       value: item.value, unit: item.unit,
       foot: [h('span', { text: '已经过去' }), h('span', { text: `${Math.round(item.ratio * 100)}%` })],
       tail: u.tickBar(item.ratio),
@@ -71,20 +71,20 @@ function render(ctx) {
       h('div', { class: 'flow-life-timeline-ticks' }, ticks),
       h('div', { class: 'flow-dash-summary has-divider' },
         h('div', { class: 'flow-dash-summary-cell' },
-          h('div', { class: 'flow-dash-muted', text: '已走过' }),
+          h('div', { class: 'flow-dash-muted', text: '已过比例' }),
           h('div', { class: 'flow-dash-summary-value' },
             h('span', { text: ageYears === null ? '—' : String(Math.round(agePct * 100)) }),
             h('span', { class: 'flow-unit is-tight', text: ageYears === null ? '' : '%' }))),
         h('div', { class: 'flow-dash-summary-cell' },
-          h('div', { class: 'flow-dash-muted', text: '已过' }),
+          h('div', { class: 'flow-dash-muted', text: '已过天数' }),
           h('div', { class: 'flow-dash-summary-value' },
             h('span', { text: ageDays === null ? '—' : fmtNum(Math.floor(ageDays)) }),
             h('span', { class: 'flow-unit', text: ageDays === null ? '' : '天' }))),
         h('div', { class: 'flow-dash-summary-cell' },
-          h('div', { class: 'flow-dash-muted', text: '还剩' }),
+          h('div', { class: 'flow-dash-muted', text: '预计总天数' }),
           h('div', { class: 'flow-dash-summary-value' },
-            h('span', { text: ageDays === null ? '—' : fmtNum(Math.floor(Math.max(0, lifeExpectancy * 365.25 - ageDays))) }),
-            h('span', { class: 'flow-unit', text: ageDays === null ? '' : '天' }))))),
+            h('span', { text: birthday ? fmtNum(Math.floor(lifeExpectancy * 365.25)) : '—' }),
+            h('span', { class: 'flow-unit', text: birthday ? '天' : '' }))))),
   });
 
   const months = Array.from({ length: 12 }, (_, m) => {
