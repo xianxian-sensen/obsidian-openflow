@@ -41,10 +41,13 @@ test('设置页：搜索显示命中分区，清空后恢复之前的展开状�
   const search = root.querySelector('[aria-label="搜索设置"]');
   const clear = root.querySelector('[aria-label="清空搜索"]');
   const cards = [...root.querySelectorAll('.flow-settings-card')];
-  const guide = root.querySelector('.flow-settings-card[data-section="使用教程"]');
+  const defaults = root.querySelector('.flow-settings-card[data-section="默认设置"]');
   const river = root.querySelector('.flow-settings-card[data-section="河流与番茄"]');
-  assert.equal(guide.open, true);
+  const guide = root.querySelector('.flow-settings-card[data-section="使用教程"]');
+  assert.equal(defaults.open, true);
   assert.equal(river.open, false);
+  assert.equal(guide.open, false);
+  assert.equal(river.hidden, true);
 
   search.value = '事件分类';
   search.oninput();
@@ -53,21 +56,24 @@ test('设置页：搜索显示命中分区，清空后恢复之前的展开状�
   assert.equal(visible[0].dataset.section, '河流与番茄');
   assert.equal(visible[0].open, true);
   assert.equal(clear.hidden, false);
+  assert.match(root.querySelector('.flow-settings-search-status').textContent, /找到 1 个相关分区/);
   const visibleGroups = [...root.querySelectorAll('.flow-settings-group')].filter(group => !group.hidden);
   assert.equal(visibleGroups.length, 1);
   assert.equal(visibleGroups[0].dataset.group, 'modules');
 
   clear.onclick();
-  assert.ok(cards.every(card => !card.hidden));
-  assert.equal(guide.open, true);
-  assert.equal(river.open, false);
+  assert.equal(defaults.hidden, false);
+  assert.equal(river.hidden, true);
+  assert.equal(defaults.open, true);
+  assert.equal(guide.open, false);
   assert.equal(clear.hidden, true);
+  assert.equal(root.querySelector('.flow-settings-search-status').hidden, true);
 });
 
-test('设置页：全部展开与全部收起一次切换所有分区', async () => {
+test('设置页：全部展开与全部收起一次切换当前分类的分区', async () => {
   const { root } = await setup();
   const toggle = root.querySelector('.flow-settings-expand');
-  const cards = [...root.querySelectorAll('.flow-settings-card')];
+  const cards = [...root.querySelectorAll('.flow-settings-card')].filter(card => !card.hidden);
   assert.equal(toggle.textContent, '全部展开');
 
   toggle.onclick();
@@ -77,4 +83,34 @@ test('设置页：全部展开与全部收起一次切换所有分区', async ()
   toggle.onclick();
   assert.ok(cards.every(card => !card.open));
   assert.equal(toggle.textContent, '全部展开');
+});
+
+test('设置页：分类标签直接切换显示范围，搜索时跨分类查找，点分类会退出搜索', async () => {
+  const { root } = await setup();
+  const tabs = [...root.querySelectorAll('.flow-settings-nav-item')];
+  const common = tabs.find(node => node.textContent === '常用');
+  const modules = tabs.find(node => node.textContent === '功能模块');
+  assert.equal(common.getAttribute('aria-pressed'), 'true');
+  assert.equal(modules.getAttribute('aria-pressed'), 'false');
+  assert.equal(root.querySelector('.flow-settings-card[data-section="默认设置"]').hidden, false);
+  assert.equal(root.querySelector('.flow-settings-card[data-section="提醒设置"]').hidden, true);
+
+  modules.onclick();
+  assert.equal(common.getAttribute('aria-pressed'), 'false');
+  assert.equal(modules.getAttribute('aria-pressed'), 'true');
+  assert.equal(modules.classList.contains('is-active'), true);
+  assert.equal(root.querySelector('.flow-settings-card[data-section="提醒设置"]').hidden, false);
+  assert.equal(root.querySelector('.flow-settings-card[data-section="默认设置"]').hidden, true);
+
+  const search = root.querySelector('[aria-label="搜索设置"]');
+  search.value = 'GitHub';
+  search.oninput();
+  assert.equal(root.querySelector('.flow-settings-card[data-section="关于"]').hidden, false);
+  assert.equal(root.querySelector('.flow-settings-card[data-section="提醒设置"]').hidden, true);
+
+  common.onclick();
+  assert.equal(search.value, '');
+  assert.equal(common.getAttribute('aria-pressed'), 'true');
+  assert.equal(root.querySelector('.flow-settings-card[data-section="默认设置"]').hidden, false);
+  assert.equal(root.querySelector('.flow-settings-card[data-section="关于"]').hidden, true);
 });

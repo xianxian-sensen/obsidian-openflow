@@ -31,7 +31,6 @@ const SECTION_ICONS = {
 const REPO_URL = 'https://github.com/xianxian-sensen/obsidian-openflow';
 const GROUP_DEFS = [
   { id: 'common', title: '常用', hint: '高频设置', sections: [
-    ['使用教程', '秩序 → 链接 → 行动 → 校准'],
     ['默认设置', '启动入口、新建对象与日笔记'],
     ['任务系统 2.0', '对象驱动：Task/Project 独立文件，Bases 聚合，不自动迁移旧数据'],
     ['日记', '原知识库格式：日记/年/月/日期.md，标题＝周+农历+节气，正文 📖 日记 / ✅ 待办 / 🌊 河流'],
@@ -51,7 +50,8 @@ const GROUP_DEFS = [
     ['高级自定义', '目录、显示方式、专注参数与快捷动作'],
     ['诊断报告', '只读检查与按需补建'],
   ] },
-  { id: 'about', title: '关于', hint: '项目信息与链接', sections: [
+  { id: 'about', title: '关于', hint: '教程与项目信息', sections: [
+    ['使用教程', '三步上手：动作、行动与报表'],
     ['关于', '项目信息、版本与 GitHub 仓库'],
   ] },
 ];
@@ -59,8 +59,10 @@ const GROUP_DEFS = [
 class SettingsUI {
   constructor(root, p) {
     this.root = root; this.p = p; this.query = '';
-    this.openSections = new Set(['使用教程']);
+    this.activeGroup = GROUP_DEFS[0].id;
+    this.openSections = new Set(['默认设置']);
     this.cards = []; this.groups = new Map(); this.sections = new Map();
+    this.navItems = new Map(); this.fieldSeq = 0;
   }
   async save() { await this.p.saveSettings(); this.p.refreshViews(); }
 
@@ -79,6 +81,7 @@ class SettingsUI {
   createSectionCard(group, title, subtitle) {
     const card = el(group.body, 'details', undefined, 'flow-settings-card');
     card.dataset.section = title;
+    card.dataset.group = group.id;
     card.dataset.search = (title + ' ' + subtitle).toLowerCase();
     card.open = this.openSections.has(title);
     const summary = el(card, 'summary', undefined, 'flow-settings-card-head');
@@ -130,23 +133,50 @@ class SettingsUI {
     this.query = q;
     let hits = 0;
     for (const card of this.cards) {
-      const hit = !q || (card.dataset.search || '').includes(q) || card.textContent.toLowerCase().includes(q);
-      card.hidden = !hit;
-      if (q && hit) card.open = true;
+      const matched = !q || (card.dataset.search || '').includes(q) || card.textContent.toLowerCase().includes(q);
+      const visible = q ? matched : card.dataset.group === this.activeGroup;
+      card.hidden = !visible;
+      if (q && visible) card.open = true;
       else if (!q) card.open = this.openSections.has(card.dataset.section || '');
-      if (hit) hits++;
+      if (q && visible) hits++;
     }
     for (const group of this.groups.values()) group.el.hidden = !group.cards.some(card => !card.hidden);
-    this.none.hidden = hits > 0;
+    this.none.hidden = !q || hits > 0;
+    if (this.searchStatus) {
+      this.searchStatus.hidden = !q || hits === 0;
+      this.searchStatus.textContent = q && hits ? `找到 ${hits} 个相关分区` : '';
+    }
     if (this.clearBtn) this.clearBtn.hidden = !q;
+    this.syncNav();
     this.updateExpandLabel();
+  }
+
+  syncNav() {
+    for (const [id, item] of this.navItems) {
+      const active = id === this.activeGroup;
+      item.classList.toggle('is-active', active);
+      item.setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+  }
+
+  switchGroup(id) {
+    if (!this.groups.has(id)) return;
+    this.activeGroup = id;
+    this.applyFilter('');
   }
 
   row(parent, label, description) {
     const row = el(parent, 'div', undefined, 'flow-setting-row');
     const l = el(row, 'label', label, 'flow-setting-label');
     if (description) el(l, 'span', description, 'flow-setting-description');
+    row._label = l;
     return row;
+  }
+
+  bindLabel(row, input) {
+    if (!row || !row._label) return;
+    input.id = input.id || ('flow-setting-' + (++this.fieldSeq));
+    row._label.htmlFor = input.id;
   }
 
   field(parent, label, key, type, description, options) {
@@ -155,6 +185,8 @@ class SettingsUI {
     if (options) { for (const [value, text] of options) { const o = el(input, 'option', text); o.value = value; } }
     else input.type = type || 'text';
     input.setAttribute('aria-label', label);
+    this.bindLabel(row, input);
+    if (type === 'number') input.inputMode = 'decimal';
     if (type === 'checkbox') input.checked = !!p.settings[key];
     else input.value = p.settings[key] ?? '';
     input.onchange = safe(p, async () => {
@@ -176,6 +208,8 @@ class SettingsUI {
     const input = el(row, 'input');
     input.type = type === 'checkbox' ? 'checkbox' : (type === 'number' ? 'number' : 'text');
     input.setAttribute('aria-label', label);
+    this.bindLabel(row, input);
+    if (type === 'number') input.inputMode = 'decimal';
     const settings = (p.river && p.river.settings) || {};
     if (type === 'checkbox') input.checked = !!settings[key];
     else input.value = settings[key] ?? '';
@@ -220,7 +254,7 @@ class SettingsUI {
     searchGlyph.setAttribute('aria-hidden', 'true');
     const search = el(searchWrap, 'input', undefined, 'flow-settings-search');
     search.type = 'search';
-    search.placeholder = '搜索分区或设置关键词…';
+    search.placeholder = '搜索设置…';
     search.setAttribute('aria-label', '搜索设置');
     const clearBtn = el(searchWrap, 'button', '清除', 'flow-settings-search-clear');
     clearBtn.type = 'button';
@@ -228,22 +262,28 @@ class SettingsUI {
     clearBtn.hidden = true;
     const expandBtn = el(toolbar, 'button', '全部展开', 'flow-settings-expand');
     expandBtn.type = 'button';
-    expandBtn.setAttribute('aria-label', '展开或收起全部分区');
+    expandBtn.setAttribute('aria-label', '展开或收起当前分类的全部分区');
     this.expandBtn = expandBtn;
     this.clearBtn = clearBtn;
 
     const nav = el(tools, 'nav', undefined, 'flow-settings-nav');
-    nav.setAttribute('aria-label', '设置分组导航');
+    nav.setAttribute('aria-label', '设置分类');
+    this.navItems = new Map();
     for (const def of GROUP_DEFS) {
       const item = el(nav, 'button', def.title, 'flow-settings-nav-item');
       item.type = 'button';
+      item.setAttribute('aria-pressed', 'false');
       item.onclick = () => {
-        const group = this.groups.get(def.id);
-        if (!group) return;
-        if (group.el.hidden) { search.value = ''; this.applyFilter(''); }
-        if (typeof group.el.scrollIntoView === 'function') group.el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (search.value) search.value = '';
+        this.switchGroup(def.id);
+        if (this.body && typeof this.body.scrollIntoView === 'function') {
+          this.body.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
       };
+      this.navItems.set(def.id, item);
     }
+    this.searchStatus = el(r, 'p', '', 'flow-settings-search-status');
+    this.searchStatus.hidden = true;
 
     this.body = el(r, 'div', undefined, 'flow-settings-list');
     this.none = el(r, 'p', '没有匹配的分区或关键词。', 'flow-settings-none');
@@ -543,6 +583,7 @@ class SettingsUI {
     repoLink.href = REPO_URL;
     repoLink.target = '_blank';
     repoLink.rel = 'noopener noreferrer';
+    this.applyFilter('');
   }
 
   async snooze(record, basis, ms) {

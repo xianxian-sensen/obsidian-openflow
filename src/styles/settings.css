@@ -54,14 +54,9 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--flow-accent, #86c5a8) 16%, transparent);
 }
 .flow-settings .flow-settings-tools{
-  position: sticky;
-  top: 0;
-  z-index: 4;
-  margin: 0 -6px 18px;
-  padding: 8px 6px 10px;
-  border-bottom: 1px solid var(--flow-border);
-  background: color-mix(in srgb, var(--background-primary, var(--flow-bg)) 92%, transparent);
-  backdrop-filter: blur(10px);
+  margin: 0 0 14px;
+  padding: 0;
+  background: transparent;
 }
 .flow-settings .flow-settings-toolbar{ display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .flow-settings .flow-settings-search-wrap{ position: relative; display: flex; align-items: center; flex: 1 1 220px; min-width: 0; }
@@ -105,10 +100,10 @@
   flex: none;
   min-height: 34px;
   height: auto;
-  padding: 7px 11px;
-  border: 1px solid var(--flow-border);
-  border-radius: 9px;
-  background: var(--flow-bg);
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
   color: var(--flow-muted);
   font-size: 11.5px;
   font-family: inherit;
@@ -116,14 +111,16 @@
   white-space: nowrap;
   box-shadow: none;
 }
-.flow-settings .flow-settings-expand:hover{ border-color: var(--flow-accent, #86c5a8); color: var(--flow-text); }
-.flow-settings .flow-settings-nav{ display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.flow-settings .flow-settings-expand:hover{ background: var(--background-modifier-hover); color: var(--flow-text); }
+.flow-settings .flow-settings-nav{ display: flex; gap: 2px; flex-wrap: nowrap; overflow-x: auto; margin-top: 4px; scrollbar-width: none; }
+.flow-settings .flow-settings-nav::-webkit-scrollbar{ display: none; }
 .flow-settings .flow-settings-nav-item{
+  flex: none;
   height: auto;
-  padding: 4px 10px;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  background: var(--flow-soft);
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
   color: var(--flow-muted);
   font-size: 11px;
   font-family: inherit;
@@ -131,31 +128,33 @@
   cursor: pointer;
   box-shadow: none;
 }
-.flow-settings .flow-settings-nav-item:hover{ color: var(--flow-text); border-color: var(--flow-border); background: var(--flow-bg); }
+.flow-settings .flow-settings-nav-item:hover{ color: var(--flow-text); background: var(--background-modifier-hover); }
+.flow-settings .flow-settings-nav-item.is-active{ color: var(--flow-accent, #86c5a8); background: color-mix(in srgb, var(--flow-accent, #86c5a8) 12%, transparent); font-weight: 600; }
 .flow-settings .flow-settings-nav-item:focus-visible{ outline: 2px solid var(--flow-accent, #86c5a8); outline-offset: 1px; }
-.flow-settings .flow-settings-list{ display: flex; flex-direction: column; gap: 26px; }
-.flow-settings .flow-settings-group{ display: flex; flex-direction: column; gap: 10px; min-width: 0; scroll-margin-top: 96px; }
+.flow-settings [hidden]{ display: none !important; }
+.flow-settings .flow-settings-search-status{ margin: -4px 2px 12px; color: var(--flow-muted); font-size: 11px; }
+.flow-settings .flow-settings-list{ display: flex; flex-direction: column; gap: 22px; scroll-margin-top: 92px; }
+.flow-settings .flow-settings-group{ display: flex; flex-direction: column; gap: 8px; min-width: 0; scroll-margin-top: 96px; }
 .flow-settings .flow-settings-group-head{ display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; min-width: 0; padding: 0 2px; }
-.flow-settings .flow-settings-group-title{ font-size: 11.5px; font-weight: 700; letter-spacing: .06em; color: var(--flow-muted); }
+.flow-settings .flow-settings-group-title{ font-size: 11.5px; font-weight: 700; letter-spacing: .04em; color: var(--flow-muted); }
 .flow-settings .flow-settings-group-hint{ font-size: 11px; color: var(--text-faint, var(--flow-muted)); }
-.flow-settings .flow-settings-group-body{ display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.flow-settings .flow-settings-group-body{ display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .flow-settings .flow-settings-card{
-  border: 1px solid var(--flow-border);
-  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--flow-border) 78%, transparent);
+  border-radius: 12px;
   background: var(--flow-bg);
   overflow: hidden;
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--flow-border) 48%, transparent);
-  transition: border-color .18s, box-shadow .18s;
+  box-shadow: none;
+  transition: border-color .18s;
 }
 .flow-settings .flow-settings-card[open]{
-  border-color: color-mix(in srgb, var(--flow-accent, #86c5a8) 36%, var(--flow-border));
-  box-shadow: 0 4px 14px color-mix(in srgb, var(--flow-border) 32%, transparent);
+  border-color: color-mix(in srgb, var(--flow-accent, #86c5a8) 28%, var(--flow-border));
 }
 .flow-settings .flow-settings-card-head{
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
+  gap: 10px;
+  padding: 12px 14px;
   cursor: pointer;
   list-style: none;
   transition: background .15s;
@@ -167,25 +166,25 @@
   align-items: center;
   justify-content: center;
   flex: none;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--flow-accent, #86c5a8) 12%, transparent);
-  color: var(--flow-accent, #86c5a8);
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--flow-muted);
 }
-.flow-settings .flow-settings-card-icon svg{ width: 17px; height: 17px; }
-.flow-settings .flow-settings-card-titles{ display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
-.flow-settings .flow-settings-card-title{ font-size: 14.5px; font-weight: 650; line-height: 1.3; letter-spacing: -.1px; color: var(--flow-text); }
-.flow-settings .flow-settings-card-sub{ font-size: 11.5px; color: var(--flow-muted); white-space: normal; overflow-wrap: anywhere; line-height: 1.5; }
-.flow-settings .flow-settings-card-chevron{ display: inline-flex; flex: none; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 7px; color: var(--text-faint, var(--flow-muted)); transition: transform .18s, background .15s; }
-.flow-settings .flow-settings-card-chevron svg{ width: 16px; height: 16px; }
-.flow-settings .flow-settings-card-head:hover .flow-settings-card-chevron{ background: color-mix(in srgb, var(--flow-accent, #86c5a8) 8%, transparent); }
+.flow-settings .flow-settings-card[open] .flow-settings-card-icon{ color: var(--flow-accent, #86c5a8); }
+.flow-settings .flow-settings-card-icon svg{ width: 18px; height: 18px; }
+.flow-settings .flow-settings-card-titles{ display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.flow-settings .flow-settings-card-title{ font-size: 14px; font-weight: 600; line-height: 1.3; color: var(--flow-text); }
+.flow-settings .flow-settings-card-sub{ font-size: 11.5px; color: var(--flow-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.45; }
+.flow-settings .flow-settings-card-chevron{ display: inline-flex; flex: none; align-items: center; justify-content: center; width: 20px; height: 20px; color: var(--text-faint, var(--flow-muted)); transition: transform .18s, color .15s; }
+.flow-settings .flow-settings-card-chevron svg{ width: 15px; height: 15px; }
 .flow-settings .flow-settings-card[open] .flow-settings-card-chevron{ transform: rotate(90deg); color: var(--flow-accent, #86c5a8); }
 .flow-settings .flow-settings-card-body{
   min-width: 0;
-  padding: 2px 16px 16px;
-  border-top: 1px solid var(--flow-border);
-  background: color-mix(in srgb, var(--flow-soft) 30%, var(--flow-bg));
+  padding: 2px 14px 14px;
+  border-top: 1px solid color-mix(in srgb, var(--flow-border) 72%, transparent);
+  background: transparent;
 }
 .flow-settings .flow-settings-card-body > .flow-setting-row:first-child,
 .flow-settings .flow-settings-card-body > .flow-setting-help + .flow-setting-row{ border-top: 0; }
@@ -381,7 +380,7 @@
 .flow-settings .flow-setting-help{ margin: 10px 0 4px; color: var(--flow-muted); font-size: 11.5px; line-height: 1.75; }
 .flow-settings .flow-settings-card-body > .flow-setting-help{
   padding-left: 10px;
-  border-left: 2px solid color-mix(in srgb, var(--flow-accent, #86c5a8) 32%, var(--flow-border));
+  border-left: 2px solid color-mix(in srgb, var(--flow-border) 86%, transparent);
 }
 .flow-settings .flow-setting-value{ font-size: 12px; color: var(--flow-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .flow-settings .flow-setting-link{
@@ -414,21 +413,37 @@
 .flow-settings .flow-diagnostics-actions .flow-setting-button{ margin: 0; }
 .flow-settings .flow-settings-card-head::marker{ content: ''; }
 .flow-settings .flow-setting-editor input:not([type]), .flow-settings .flow-setting-row input:not([type]){ min-width: 0; }
+@media (min-width: 761px) {
+ .flow-settings .flow-settings-tools{
+   position: sticky;
+   top: 0;
+   z-index: 4;
+   margin: 0 -6px 16px;
+   padding: 8px 6px 10px;
+   border-bottom: 1px solid color-mix(in srgb, var(--flow-border) 72%, transparent);
+   background: color-mix(in srgb, var(--background-primary, var(--flow-bg)) 94%, transparent);
+   backdrop-filter: blur(10px);
+ }
+}
 @media (max-width: 760px) {
- .flow-settings{ padding: 14px 6px 32px; }
- .flow-settings .flow-settings-head{ gap: 10px; margin-bottom: 12px; }
- .flow-settings .flow-settings-title{ font-size: 20px; }
- .flow-settings .flow-settings-tools{ margin: 0 -2px 16px; padding: 8px 2px 9px; }
- .flow-settings .flow-settings-toolbar{ gap: 6px; }
- .flow-settings .flow-settings-search-wrap{ flex-basis: 100%; }
- .flow-settings .flow-settings-nav{ flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
- .flow-settings .flow-settings-nav::-webkit-scrollbar{ display: none; }
- .flow-settings .flow-settings-nav-item{ flex: none; }
- .flow-settings .flow-settings-list{ gap: 20px; }
- .flow-settings .flow-settings-group{ gap: 8px; scroll-margin-top: 112px; }
- .flow-settings .flow-settings-card{ border-radius: 12px; }
- .flow-settings .flow-settings-card-head{ padding: 12px; gap: 10px; }
- .flow-settings .flow-settings-card-icon{ width: 32px; height: 32px; border-radius: 9px; }
+ .flow-settings{ padding: 10px 5px 28px; }
+ .flow-settings .flow-settings-head{ gap: 8px; margin-bottom: 10px; }
+ .flow-settings .flow-settings-title{ font-size: 19px; }
+ .flow-settings .flow-settings-intro{ font-size: 11.5px; line-height: 1.6; }
+ .flow-settings .flow-settings-tools{ margin: 0 0 12px; }
+ .flow-settings .flow-settings-toolbar{ gap: 6px; flex-wrap: nowrap; }
+ .flow-settings .flow-settings-search-wrap{ flex: 1 1 0; }
+ .flow-settings .flow-settings-expand{ padding: 0 7px; font-size: 11px; }
+ .flow-settings .flow-settings-nav{ margin-top: 3px; padding-bottom: 1px; }
+ .flow-settings .flow-settings-nav-item{ padding: 3px 7px; font-size: 10.5px; }
+ .flow-settings .flow-settings-list{ gap: 18px; }
+ .flow-settings .flow-settings-group{ gap: 8px; scroll-margin-top: 16px; }
+ .flow-settings .flow-settings-group-hint{ display: none; }
+ .flow-settings .flow-settings-card{ border-radius: 11px; }
+ .flow-settings .flow-settings-card-head{ padding: 11px 12px; gap: 9px; }
+ .flow-settings .flow-settings-card-icon{ width: 26px; height: 26px; }
+ .flow-settings .flow-settings-card-icon svg{ width: 17px; height: 17px; }
+ .flow-settings .flow-settings-card-sub{ font-size: 11px; }
  .flow-settings .flow-settings-card-body{ padding: 2px 12px 13px; }
  .flow-settings .flow-setting-row{ flex-direction: column; align-items: stretch; gap: 8px; padding: 12px 0; }
  .flow-settings .flow-setting-label{ flex: 0 0 auto; min-width: 0; }
