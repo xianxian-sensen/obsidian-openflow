@@ -24,6 +24,7 @@ const ESC = s => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
+const HELP_ICON = '<svg aria-hidden="true" class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><path d="M12 17h.01"></path></svg>';
 const ICONS = {
   trophy: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path></svg>',
   hourglass: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M5 22h14"></path><path d="M5 2h14"></path><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"></path><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"></path></svg>',
@@ -47,12 +48,12 @@ const DESCS = {
 };
 
 let HELP_CTX = null;
-function helpIcon(label, desc, iconHtml) {
+function helpIcon(label, desc) {
   return h('span', {
     class: 'flow-dash-icon is-help', role: 'button', tabindex: '0',
     'aria-label': label + '说明', 'aria-description': desc,
     'aria-haspopup': 'dialog', 'aria-expanded': 'false', title: '',
-    html: iconHtml || ICONS.stack,
+    html: HELP_ICON,
     onClick: e => {
       e.stopPropagation();
       if (HELP_CTX && HELP_CTX.actions && HELP_CTX.actions.help) HELP_CTX.actions.help(label + '说明', desc);
@@ -194,7 +195,7 @@ function metricCard(opts) {
   const card = h('div', { class: 'flow-card is-section is-compact flow-dash-metric' + (opts.sleep ? ' is-sleep' : ''), 'data-flow-dash-metric': opts.key || '' },
     h('div', { class: 'flow-dash-metric-head' },
       h('div', { class: 'flow-dash-metric-label', text: opts.label }),
-      helpIcon(opts.label, opts.desc, opts.icon)),
+      helpIcon(opts.label, opts.desc)),
     h('div', { class: 'flow-dash-metric-line' }, opts.value),
     opts.foot,
     body ? body : null);
@@ -255,7 +256,7 @@ function stackCard(ctx, stats) {
       }, segs),
       h('div', { class: 'flow-area-stack-total', text: String(s.linked) }));
   });
-  const side = h('div', { class: 'flow-dash-card-side' }, areaLegend(), helpIcon('关联构成', DESCS.stack, ICONS.stack));
+  const side = h('div', { class: 'flow-dash-card-side' }, areaLegend(), helpIcon('关联构成', DESCS.stack));
   return h('div', { class: 'flow-card is-section flow-core-report-section flow-dash-card flow-area-card flow-area-stack-card' },
     h('div', { class: 'flow-core-report-section-title flow-dash-card-title flow-title-3', text: '关联构成' }),
     h('div', { class: 'flow-dash-card-subtitle' }),
@@ -360,7 +361,7 @@ function quadrantCard(ctx, stats) {
   return h('div', { class: 'flow-card is-section flow-core-report-section flow-dash-card flow-area-card flow-area-quadrant-card' },
     h('div', { class: 'flow-core-report-section-title flow-dash-card-title flow-title-3', text: '领域四象限' }),
     h('div', { class: 'flow-dash-card-subtitle' }),
-    h('div', { class: 'flow-dash-card-side' }, legend, helpIcon('领域四象限', DESCS.quadrant, ICONS.quadrant)),
+    h('div', { class: 'flow-dash-card-side' }, legend, helpIcon('领域四象限', DESCS.quadrant)),
     h('div', { class: 'flow-area-quadrant-plot', style: 'position: relative;' }, svg(svgMarkup)));
 }
 
@@ -391,7 +392,7 @@ function shareCard(ctx, stats, totalLinked) {
   return h('div', { class: 'flow-card is-section flow-core-report-section flow-dash-card flow-area-card flow-area-share-card' },
     h('div', { class: 'flow-core-report-section-title flow-dash-card-title flow-title-3', text: '关联占比' }),
     h('div', { class: 'flow-dash-card-subtitle' }),
-    h('div', { class: 'flow-dash-card-side' }, helpIcon('关联占比', desc, ICONS.pie)),
+    h('div', { class: 'flow-dash-card-side' }, helpIcon('关联占比', desc)),
     strip, list);
 }
 
@@ -434,7 +435,7 @@ function sleepCard(ctx, stats, archivedStats) {
   return h('div', { class: 'flow-card is-section flow-core-report-section flow-dash-card flow-area-card flow-area-status-card' },
     h('div', { class: 'flow-core-report-section-title flow-dash-card-title flow-title-3', text: '沉睡与归档' }),
     h('div', { class: 'flow-dash-card-subtitle' }),
-    h('div', { class: 'flow-dash-card-side' }, helpIcon('沉睡与归档', DESCS.sleep, ICONS.moon)),
+    h('div', { class: 'flow-dash-card-side' }, helpIcon('沉睡与归档', DESCS.sleep)),
     sleepRows, details);
 }
 

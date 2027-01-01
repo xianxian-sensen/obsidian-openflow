@@ -77,12 +77,12 @@ function daysInMonth(y, m) { return new Date(y, m + 1, 0).getDate(); }
  * 帮助图标：点击/回车弹出 ctx.actions.help(title, body)（GL-01）。
  * ctx 来自 views.js，真机上 help 会打开 HelpModal；预览台没有 help 时降级为 notify。
  */
-function helpIcon(ctx, label, desc, iconHtml) {
+function helpIcon(ctx, label, desc) {
   const node = h('span', {
     class: 'flow-dash-icon is-help', role: 'button', tabindex: '0',
     'aria-label': label + '说明', 'aria-description': desc || '查看口径说明',
     'aria-haspopup': 'dialog', 'aria-expanded': 'false', title: '',
-    html: iconHtml || HELP,
+    html: HELP,
   });
   const open = e => {
     if (e && e.stopPropagation) e.stopPropagation();
@@ -242,7 +242,7 @@ function metricCard(ctx, opts) {
   return h('article', { class: 'flow-card is-section is-compact flow-dash-metric' + (opts.className ? ' ' + opts.className : '') },
     h('div', { class: 'flow-dash-metric-head' },
       h('span', { class: 'flow-dash-muted', text: opts.label }),
-      helpIcon(ctx, opts.label, opts.desc, opts.icon)),
+      helpIcon(ctx, opts.label, opts.desc)),
     line,
     opts.foot ? h('div', { class: 'flow-dash-metric-foot flow-dash-muted' }, ...opts.foot) : null,
     opts.tail || null);
@@ -260,7 +260,7 @@ function sectionCard(ctx, opts) {
   }
   const side = [];
   if (opts.side) side.push(...[].concat(opts.side));
-  side.push(helpIcon(ctx, opts.title, opts.desc, opts.icon));
+  side.push(helpIcon(ctx, opts.title, opts.desc));
   body.push(h('div', { class: 'flow-dash-card-side' }, ...side));
   if (opts.body) body.push(...[].concat(opts.body));
   return h('section', {

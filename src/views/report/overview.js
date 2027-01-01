@@ -13,6 +13,7 @@ const DAY = 86400000;
 // ---------------------------------------------------------------------------
 // small building blocks
 // ---------------------------------------------------------------------------
+const HELP_ICON = '<svg aria-hidden="true" class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><path d="M12 17h.01"></path></svg>';
 const ICON = {
   notes: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"></path><path d="M8 11h8"></path><path d="M8 7h6"></path></svg>',
   tasks: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"></rect><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"></path><path d="m8.5 13 2.5 2.5L16 10"></path></svg>',
@@ -44,13 +45,13 @@ const DESCS = {
 
 const muted = text => h('span', { class: 'flow-dash-muted', text });
 let HELP_CTX = null;
-const helpIcon = (label, desc, iconHtml) => h('span', {
+const helpIcon = (label, desc) => h('span', {
   class: 'flow-dash-icon is-help', role: 'button', tabindex: '0',
   'aria-label': label + '说明', 'aria-description': desc, 'aria-haspopup': 'dialog', 'aria-expanded': 'false', title: '',
-  html: iconHtml,
+  html: HELP_ICON,
   onClick: e => { e.stopPropagation(); if (HELP_CTX && HELP_CTX.actions && HELP_CTX.actions.help) HELP_CTX.actions.help(label + '说明', desc); },
 });
-const head = (label, key) => h('div', { class: 'flow-dash-metric-head' }, muted(label), helpIcon(label, DESCS[key], ICON[key]));
+const head = (label, key) => h('div', { class: 'flow-dash-metric-head' }, muted(label), helpIcon(label, DESCS[key]));
 const metricValue = (num, unit) => {
   const valueNode = h('span');
   countUp(valueNode, num);
@@ -234,7 +235,7 @@ function growthCard(ctx) {
       })));
   const side = h('div', { class: 'flow-dash-card-side' },
     shared.rangeSwitch(ctx, { label: '新增文档范围' }),
-    helpIcon('新增文档', DESCS.growth, ICON.growth));
+    helpIcon('新增文档', DESCS.growth));
   const card = h('section', { class: 'flow-card is-section flow-core-report-section flow-dash-card flow-overview-growth', 'aria-label': '新增文档统计' },
     h('h3', { class: 'flow-title-3 flow-core-report-section-title flow-dash-card-title', text: '新增文档' }),
     h('span', { class: 'flow-dash-card-subtitle', text: `${rangeText} · 共 ${total} 篇` }),
@@ -283,7 +284,7 @@ function peakCard(ctx, sideSlot) {
   const card = h('div', { class: 'flow-card is-section flow-core-report-section flow-dash-card flow-overview-peak is-stretch is-clickable' },
     h('h3', { class: 'flow-title-3 flow-core-report-section-title flow-dash-card-title', text: '最活跃时段' }),
     h('span', { class: 'flow-dash-card-subtitle', text: '全部记录里最活跃的三个小时' }),
-    h('div', { class: 'flow-dash-card-side' }, helpIcon('最活跃时段', DESCS.peak, ICON.peak)),
+    h('div', { class: 'flow-dash-card-side' }, helpIcon('最活跃时段', DESCS.peak)),
     dial);
   card.addEventListener('click', () => {
     if (ctx.actions && ctx.actions.openReportTime) ctx.actions.openReportTime('活跃时段');

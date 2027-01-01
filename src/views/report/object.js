@@ -18,18 +18,19 @@ const { barsChart, yearHeatmap, pieChart, curveChart, DAY } = require('./charts'
 /* ------------------------------------------------------------------ */
 
 const ICON = {
+  help: '<svg aria-hidden="true" class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><path d="M12 17h.01"></path></svg>',
   growth: '<svg aria-hidden="true" class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M5 21v-6"></path><path d="M12 21V9"></path><path d="M19 21V3"></path></svg>',
   done: '<svg aria-hidden="true" class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg>',
   pie: '<svg aria-hidden="true" class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z"></path><path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path></svg>',
   link: '<svg aria-hidden="true" class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>',
 };
 
-/** demo 的「?」帮助图标：点击弹口径说明（GL-01）。 */
-function helpIcon(ctx, label, description, icon) {
+/** 口径说明统一用圆形问号图标（GL-01）。 */
+function helpIcon(ctx, label, description) {
   const tip = description || '';
   return h('span', {
     class: 'flow-dash-icon is-help', role: 'button', tabindex: '0',
-    'aria-label': label, 'aria-description': tip, 'aria-haspopup': 'dialog', 'aria-expanded': 'false', title: '', html: icon || ICON.growth,
+    'aria-label': label, 'aria-description': tip, 'aria-haspopup': 'dialog', 'aria-expanded': 'false', title: '', html: ICON.help,
     onClick: () => {
       const act = ctx.actions || {};
       if (act.help) act.help(label, tip);
@@ -236,7 +237,7 @@ function growthCard(ctx, cfg, countMap, bounds, spec, now) {
   return h('div', { class: 'flow-card is-section flow-core-report-section flow-dash-card is-grow flow-object-growth' },
     ...cardHead(cfg.growthTitle,
       h('div', { class: 'flow-dash-card-subtitle', text: `${series.subtitle} ${cfg.unit}` }),
-      helpIcon(ctx, `${cfg.growthTitle}说明`, cfg.growthHelp, ICON.growth)),
+      helpIcon(ctx, `${cfg.growthTitle}说明`, cfg.growthHelp)),
     barsChart(series.buckets.map((value, i) => ({ value, label: series.labels[i] })), {
       unit: cfg.unit,
       labels: series.labels,
@@ -322,7 +323,7 @@ function progressCard(ctx, cfg, records, bounds, days, now) {
   return h('div', { class: 'flow-card is-section flow-core-report-section flow-dash-card is-grow flow-object-progress' },
     ...cardHead('新建与完成',
       h('div', { class: 'flow-dash-card-subtitle' }),
-      helpIcon(ctx, '新建与完成说明', cfg.progressHelp, ICON.done)),
+      helpIcon(ctx, '新建与完成说明', cfg.progressHelp)),
     h('div', { class: 'flow-object-progress-body' },
       h('div', { class: 'flow-dash-metric-value flow-object-progress-value' },
         h('span', { text: '完成 ' }),
@@ -393,7 +394,7 @@ function wordsPieCard(ctx, cfg, records, bounds, days, now) {
     ...cardHead('各类型字数',
       h('div', { class: 'flow-dash-card-subtitle flow-dash-readout' },
         h('span', { class: 'flow-dash-readout-rest', text: subtitle })),
-      helpIcon(ctx, '各类型字数说明', cfg.wordsHelp, ICON.pie)),
+      helpIcon(ctx, '各类型字数说明', cfg.wordsHelp)),
     items.length
       ? pieChart(items, {
         unit: '字', noun: '篇',
@@ -516,7 +517,7 @@ function clippingLinksCard(ctx, cfg, records, bounds, spec, now) {
       h('div', { class: 'flow-dash-card-subtitle flow-dash-readout' },
         h('span', { class: 'flow-dash-readout-rest' },
           subtitleParts.map(text => h('span', { class: 'flow-dash-readout-seg', text })))),
-      [legend, helpIcon(ctx, '剪藏关联说明', cfg.linksHelp, ICON.pie)]),
+      [legend, helpIcon(ctx, '剪藏关联说明', cfg.linksHelp)]),
     h('div', { class: 'flow-clipping-link-body' },
       table,
       !hasLinks ? h('div', { class: 'flow-dash-muted', text: records.length ? '这些剪藏还没有建立关联' : '还没有剪藏' }) : null));
