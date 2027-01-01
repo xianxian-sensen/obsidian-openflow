@@ -19,6 +19,7 @@ const ACTION_ICONS = {
   refresh: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"></path><path d="M21 4v6h-6"></path></svg>',
   close: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"></path></svg>',
   help: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><path d="M12 17h.01"></path></svg>',
+  edit: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>',
   chevLeft: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"></path></svg>',
   chevRight: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"></path></svg>',
 };
@@ -114,7 +115,16 @@ function miniButtons(ctx, r, isProject) {
     const start = planned && vm.daysBetween(today0, planned) <= 0 ? planned : today0;
     if (ctx.actions && ctx.actions.schedule) ctx.actions.schedule(r.path, vm.dayKey(start), vm.dayKey(today0));
   } }, h('span', { class: 'flow-action-mini-full', text: '今天' }), h('span', { class: 'flow-action-mini-short', text: '今' }));
-  return h('div', { class: 'flow-action-trow-acts' }, statusButton, done ? null : today);
+  const editLabel = isProject ? '编辑项目' : '编辑任务';
+  const editButton = h('button', {
+    class: 'flow-core-icon-button-compact flow-action-edit',
+    type: 'button',
+    'aria-label': `${editLabel}：${r.name}`,
+    title: editLabel,
+    html: ACTION_ICONS.edit,
+    onClick: e => { if (e && e.stopPropagation) e.stopPropagation(); ctx.actions?.editObject?.(r.path); },
+  });
+  return h('div', { class: 'flow-action-trow-acts' }, statusButton, done ? null : today, editButton);
 }
 
 function row(ctx, r, { isProject } = {}) {

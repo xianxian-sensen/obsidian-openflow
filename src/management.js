@@ -18,11 +18,19 @@ function fieldsFor(type,input){
 
 class ManagementModal extends Modal{
  constructor(p,type='Task'){super(p.app);this.p=p;this.type=type==='Project'?'Project':'Task';this.status='';this.busy=false;}
+ openEditor(record){
+  this.type=record?.type||this.type;
+  this._initialRecord=record||null;
+  this.quick=true;
+  this.open();
+  return this;
+ }
  onOpen(){
   usageLog.track('modal:management');
-  if(this.quick)this.editor();else this.render();
+  if(this._initialRecord)this.editor(this._initialRecord);
+  else if(this.quick)this.editor();else this.render();
  }
- onClose(){this.contentEl.empty();}
+ onClose(){this.contentEl.empty();this._initialRecord=null;}
  button(root,label,fn){const b=el(root,'button',label);b.type='button';b.onclick=async()=>{if(this.busy)return;this.busy=true;b.disabled=true;try{await fn();}catch(e){this.p.notify(e.message||String(e));}finally{this.busy=false;b.disabled=false;}};return b;}
  render(){
   const root=this.contentEl;root.empty();root.classList.add('flow-management');

@@ -127,6 +127,14 @@ async function buildCtx(plugin, view, tab) {
         modal.open();
         return modal;
       },
+      editObject(path) {
+        const rec = p.core.index.get(path);
+        if (!rec || !['Task', 'Project'].includes(rec.type)) { p.notify('请先打开任务或项目'); return; }
+        const { ManagementModal } = require('../management');
+        const modal = new ManagementModal(p, rec.type);
+        modal.openEditor(rec);
+        return modal;
+      },
       schedule(path, start, end) { return p.core.schedule(path, start, end); },
       capture(text, date) { return p.core.capture(text, date); },
       convertCapture(c, type, title) { return p.core.convertCapture(c, type, title); },
