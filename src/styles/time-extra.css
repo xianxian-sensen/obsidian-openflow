@@ -133,3 +133,10 @@
 /* 指标差值单位：普通单位保留间距，% 紧跟数字 */
 .flow-dash-delta .flow-unit { margin-left: 4px; }
 .flow-dash-delta .flow-unit.is-tight { margin-left: 0; }
+
+/* 字数统计刻度条图例：绿格=写字天数占比，黑线=时间进度 */
+.flow-tick-ruler-wrap { display: block; width: 100%; min-width: 0; }
+.flow-tick-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; margin-top: 6px; color: var(--flow-muted); font-size: 10px; line-height: 1.3; }
+.flow-tick-legend-item { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.flow-tick-legend-fill { display: inline-block; width: 10px; height: 6px; border-radius: 1px; background: var(--flow-bar-strong, var(--flow-accent)); }
+.flow-tick-legend-mark { display: inline-block; width: 2px; height: 10px; border-radius: 1px; background: var(--flow-ink-1, var(--flow-report-text, var(--text-normal))); }

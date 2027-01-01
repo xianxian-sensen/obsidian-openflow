@@ -1,5 +1,5 @@
 'use strict';
-require('./register');const {test}=require('node:test');const assert=require('node:assert/strict');const vm=require('../src/ui/vm');const shared=require('../src/views/report/shared');const object=require('../src/views/report/object');const checkin=require('../src/views/report/time/checkin');const focus=require('../src/views/report/time/focus');const activity=require('../src/views/report/time/activity');const life=require('../src/views/report/time/life');const overview=require('../src/views/report/overview');const u=require('../src/views/report/time/helpers');
+require('./register');const {test}=require('node:test');const assert=require('node:assert/strict');const fs=require('fs');const path=require('path');const vm=require('../src/ui/vm');const shared=require('../src/views/report/shared');const object=require('../src/views/report/object');const checkin=require('../src/views/report/time/checkin');const focus=require('../src/views/report/time/focus');const activity=require('../src/views/report/time/activity');const life=require('../src/views/report/time/life');const words=require('../src/views/report/time/words');const overview=require('../src/views/report/overview');const u=require('../src/views/report/time/helpers');
 const now=new Date('2026-12-12T17:00:00');const ctx=(extra={})=>({now,state:{reportRange:7},records:[],app:{},settings:{},actions:{},...extra});
 test('报表：放弃不算完成，完成与关闭分开',()=>{const r={type:'Task',status:'Cancel',canonicalStatus:'abandon',created:now.getTime(),fm:{completed_date:'2026-12-12'}};assert.equal(vm.progress([r],now).rate,0);const root=document.createElement('div');object.render(root,ctx({records:[r]}));assert.match(root.querySelector('.flow-object-progress-value').textContent,/完成 0/);});
 test('报表：今天打卡计入范围，创建之前不算应打卡',()=>{const root=checkin.render(ctx({app:{habits:[{id:'h',created:'2026-12-12'}],checks:{'h|2026-12-12':{checked:true}}}}));assert.match(root.querySelector('.flow-dash-metric').textContent,/100%1 \/ 1 次/);});
@@ -35,6 +35,23 @@ test('报表：人生余额文案统一为已过去，绿条仍按已过比例�
  assert.match(rings[3].textContent,/今年已过346 天/);
  const labels=[...root.querySelectorAll('.flow-life-timeline .flow-dash-summary-cell .flow-dash-muted')].map(el=>el.textContent);
  assert.deepEqual(labels,['已过比例','已过天数','预计总天数']);
+});
+test('报表：字数统计保留时间进度游标并显示图例，0 值刻度不画绿格',()=>{
+ const c=ctx({now:new Date('2026-12-12T17:00:00'),app:{wordDaily:{'2026-12-12':100}}});
+ const root=words.render(c);
+ const rulers=root.querySelectorAll('.flow-tick-ruler-wrap');
+ assert.equal(rulers.length,3);
+ assert.match(rulers[0].textContent,/绿格：写字天数占比/);
+ assert.match(rulers[0].textContent,/黑线：本周时间进度/);
+ assert.match(rulers[1].textContent,/黑线：本月时间进度/);
+ assert.match(rulers[2].textContent,/黑线：今年时间进度/);
+ assert.equal(rulers[0].querySelector('.flow-tick-mark').parentElement.style.getPropertyValue('--flow-tick-mark-at'),String(6/7));
+ assert.equal(rulers[0].querySelector('.flow-tick-fill').style.getPropertyValue('--flow-tick-ratio'),String(1/6));
+ const zero=words.render(ctx({now:new Date('2026-12-12T17:00:00'),app:{wordDaily:{}}}));
+ assert.equal(zero.querySelector('.flow-tick-fill').style.getPropertyValue('--flow-tick-ratio'),'0');
+ const css=fs.readFileSync(path.join(__dirname,'..','src','styles','imported.css'),'utf8');
+ assert.doesNotMatch(css,/max\(var\(--flow-tick-pitch\)/);
+ assert.match(css,/\.flow-tick-bar>\.flow-tick-fill\{[^}]*width:max\(0px, calc\(round\(nearest/);
 });
 test('报表：45天连续日记不截断，反向链接不算孤岛',()=>{const records=Array.from({length:45},(_,i)=>{const d=new Date(now);d.setDate(d.getDate()-i);return {type:'Note',noteType:'Diary',name:'日记'+i,path:'日记/'+i+'.md',created:d.getTime(),links:[],fm:{}};});records[1].links=['日记/0'];const root=document.createElement('div');overview.render(root,ctx({records}));assert.match(root.querySelector('[data-flow-dash-metric=diary]').textContent,/当前连续 45/);assert.match(root.querySelector('[data-flow-dash-metric=explore]').textContent,/43篇孤岛/);});
 test('报表：非法日期拒绝，领域短链唯一时解析，重名不乱认',()=>{assert.equal(shared.parseKey('2026-02-30'),null);const r={path:'任务/读书.md',fm:{关联领域:['[[学习]]']}};assert(vm.linksTo(r,'领域/学习.md',[{path:'领域/学习.md'}]));assert(!vm.linksTo(r,'领域/学习.md',[{path:'领域/学习.md'},{path:'笔记/学习.md'}]));});

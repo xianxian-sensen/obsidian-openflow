@@ -59,24 +59,24 @@ function render(ctx) {
     }),
     u.metricCard(ctx, {
       label: '本周净增', icon: u.ICONS.calendar, className: 'flow-word-metric',
-      desc: '从本周一到现在记录的字数净变化；「写字 x / y 天」中的 y 是本段已经过去的天数。',
+      desc: '从本周一到现在记录的字数净变化；「写字 x / y 天」中的 y 是本段已经过去的天数；绿格是写字天数占已过去天数的比例，黑线是本周已经过去的时间进度。',
       value: u.fmtSigned(week.total), unit: '字',
       foot: [h('span', { text: `写字 ${week.written} / ${weekElapsed} 天` })],
-      tail: u.tickRuler(weekElapsed ? week.written / weekElapsed : 0, weekElapsed / 7),
+      tail: u.tickRuler(weekElapsed ? week.written / weekElapsed : 0, weekElapsed / 7, { fillLabel: '绿格：写字天数占比', markLabel: '黑线：本周时间进度' }),
     }),
     u.metricCard(ctx, {
       label: '本月净增', icon: u.ICONS.calendarClock, className: 'flow-word-metric',
-      desc: '从本月 1 日到现在记录的字数净变化；「写字 x / y 天」中的 y 是本段已经过去的天数。',
+      desc: '从本月 1 日到现在记录的字数净变化；「写字 x / y 天」中的 y 是本段已经过去的天数；绿格是写字天数占已过去天数的比例，黑线是本月已经过去的时间进度。',
       value: u.fmtSigned(month.total), unit: '字',
       foot: [h('span', { text: `写字 ${month.written} / ${monthElapsed} 天` })],
-      tail: u.tickRuler(monthElapsed ? month.written / monthElapsed : 0, monthElapsed / u.daysInMonth(now.getFullYear(), now.getMonth())),
+      tail: u.tickRuler(monthElapsed ? month.written / monthElapsed : 0, monthElapsed / u.daysInMonth(now.getFullYear(), now.getMonth()), { fillLabel: '绿格：写字天数占比', markLabel: '黑线：本月时间进度' }),
     }),
     u.metricCard(ctx, {
       label: '今年净增', icon: u.ICONS.bars, className: 'flow-word-metric',
-      desc: '从今年 1 月 1 日到现在记录的字数净变化；只统计插件记录过变化的日期。',
+      desc: '从今年 1 月 1 日到现在记录的字数净变化；只统计插件记录过变化的日期；绿格是写字天数占已过去天数的比例，黑线是今年已经过去的时间进度。',
       value: u.fmtSigned(year.total), unit: '字',
       foot: [h('span', { text: `写字 ${year.written} / ${yearElapsed} 天` })],
-      tail: u.tickRuler(yearElapsed ? year.written / yearElapsed : 0, yearElapsed / u.daysInYear(now.getFullYear())),
+      tail: u.tickRuler(yearElapsed ? year.written / yearElapsed : 0, yearElapsed / u.daysInYear(now.getFullYear()), { fillLabel: '绿格：写字天数占比', markLabel: '黑线：今年时间进度' }),
     }));
 
   /* 每月净增：年份导航 + 负值柱图（TM-WD-04） */

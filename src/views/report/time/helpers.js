@@ -216,11 +216,19 @@ function tickBar(value, opts = {}) {
     'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round(r * 100)), 'aria-hidden': 'true',
   }, h('div', { class: 'flow-tick-fill', style: { '--flow-tick-ratio': String(r) } }));
 }
-function tickRuler(value, mark) {
+function tickRuler(value, mark, opts = {}) {
   const r = Math.max(0, Math.min(1, Number(value) || 0));
   const at = Math.max(0, Math.min(1, Number(mark) || 0));
-  return h('div', { class: 'flow-tick-ruler', style: { '--flow-tick-mark-at': String(at) } },
+  const legendItems = [];
+  if (opts.fillLabel) legendItems.push(h('span', { class: 'flow-tick-legend-item' },
+    h('i', { class: 'flow-tick-legend-fill', 'aria-hidden': 'true' }), h('span', { text: opts.fillLabel })));
+  if (opts.markLabel) legendItems.push(h('span', { class: 'flow-tick-legend-item' },
+    h('i', { class: 'flow-tick-legend-mark', 'aria-hidden': 'true' }), h('span', { text: opts.markLabel })));
+  const ruler = h('div', { class: 'flow-tick-ruler', style: { '--flow-tick-mark-at': String(at) } },
     tickBar(r), h('div', { class: 'flow-tick-mark', 'aria-hidden': 'true' }));
+  return legendItems.length
+    ? h('div', { class: 'flow-tick-ruler-wrap' }, ruler, h('div', { class: 'flow-tick-legend' }, ...legendItems))
+    : ruler;
 }
 function ratioBlock(value, left, right) {
   const r = Math.max(0, Math.min(1, Number(value) || 0));
