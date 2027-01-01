@@ -848,11 +848,6 @@ body.is-mobile .openflow-river-capsule { bottom: calc(var(--keyboard-height, 0px
   margin: 0;
   padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
 }
-.modal.river-panel-modal .river-panel-modal-close {
-  padding: 6px 14px;
-  border-radius: 999px;
-  font-size: var(--flow-font-small, 12px);
-}
 .modal.river-panel-modal .modal-content {
   flex: 1 1 auto;
   min-height: 0;

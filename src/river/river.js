@@ -242,6 +242,66 @@ function parseSection(content, word) {
 }
 
 /** 一天的日记内容 → 河流条目 + 末尾时间（纯函数，便于测试与缓存） */
+/** 从整月文件内容里取某一天，并解析成当天记录。 */
+function parseDayFromContent(day, content, sectionWord) {
+  const lines = String(content || '').split('\n');
+  const dayHead = `## ${day}`;
+  const dayStart = lines.findIndex(line => line.trim() === dayHead);
+  const dayText = dayStart >= 0
+    ? (() => {
+        let end = lines.length;
+        for (let i = dayStart + 1; i < lines.length; i++) if (/^##\s+/.test(lines[i])) { end = i; break; }
+        return `#### 🌊 河流\n${lines.slice(dayStart + 1, end).filter(x => !/^####\s+/.test(x)).join('\n')}`;
+      })()
+    : String(content || '');
+  return parseDayContent(day, dayText, sectionWord);
+}
+
+/** 整月文件只切一次行，再按日期分给每天；按天单独切整月文本会重复扫描 30 多遍。 */
+function parseMonthDaysFromContent(content, days, sectionWord) {
+  const text = String(content || '');
+  const lines = text.split('\n');
+  const wanted = new Set((days || []).map(c => c.day));
+  const sections = new Map();
+  let current = null;
+  let buf = [];
+  let sawDayHeading = false;
+  const close = () => {
+    if (!current) return;
+    if (!sections.has(current)) sections.set(current, buf);
+    current = null;
+    buf = [];
+  };
+  for (const line of lines) {
+    const trimmed = line.trim();
+    const m = /^## (\d{4}-\d{2}-\d{2})$/.exec(trimmed);
+    if (m) {
+      close();
+      sawDayHeading = true;
+      if (wanted.has(m[1])) { current = m[1]; buf = []; }
+      continue;
+    }
+    if (/^##\s+/.test(line)) { close(); continue; }
+    if (current) buf.push(line);
+  }
+  close();
+
+  const out = new Map();
+  for (const cell of (days || [])) {
+    let data;
+    if (sections.has(cell.day)) {
+      const dayText = `#### 🌊 河流\n${sections.get(cell.day).filter(x => !/^####\s+/.test(x)).join('\n')}`;
+      data = parseDayContent(cell.day, dayText, sectionWord);
+    } else if (!sawDayHeading) {
+      data = parseDayContent(cell.day, text, sectionWord);
+    } else {
+      data = { entries: [], lastEnd: null };
+    }
+    out.set(cell.day, data);
+  }
+  return out;
+}
+
 function parseDayContent(day, content, sectionWord) {
   const entries = parseSection(content, sectionWord);
   const timed = entries.filter((e) => e.kind === 'time');
@@ -1859,10 +1919,7 @@ class RiverLogPlugin {
 
     let content = '';
     try { content = await this.app.vault.read(file); } catch (e) { return { entries: [], lastEnd: null }; }
-    const dayHead = `## ${day}`;
-    const dayStart = content.split('\n').findIndex(line => line.trim() === dayHead);
-    const dayText = dayStart >= 0 ? (() => { const ls = content.split('\n'); let end = ls.length; for (let i = dayStart + 1; i < ls.length; i++) if (/^##\s+/.test(ls[i])) { end = i; break; } return `#### 🌊 河流\n${ls.slice(dayStart + 1, end).filter(x => !/^####\s+/.test(x)).join('\n')}`; })() : content;
-    const data = parseDayContent(day, dayText, sectionWord);
+    const data = parseDayFromContent(day, content, sectionWord);
 
     if (hasStat && file.stat.mtime === st.mtime && file.stat.size === st.size && this.settings.sectionWord === sectionWord) {
       cache.set(day, { mtime: st.mtime, size: st.size || 0, file, sectionWord, data });
@@ -1968,10 +2025,13 @@ class RiverLogPlugin {
     this.refreshPanels();
   }
 
-  /** 这个月所有天的文件版本戳，用来判断月缓存/视图要不要重算 */
+  /** 这个月文件的版本戳：同一个月所有天共用一个文件，只查一次。 */
   monthStamp(monthKey) {
     const grid = monthGrid(monthKey);
-    return grid.days.map((c) => this.dayStamp(c.day)).join(',');
+    if (!grid.days.length) return '';
+    const file = this.app && this.app.vault ? this.app.vault.getAbstractFileByPath(this.riverPath(grid.days[0].day)) : null;
+    if (!file || !file.stat) return `${monthKey}:0:0`;
+    return `${monthKey}:${file.stat.mtime || 0}:${file.stat.size || 0}`;
   }
 
   /** 一个月的每日聚合；缓存按版本戳命中 */
@@ -1983,16 +2043,50 @@ class RiverLogPlugin {
 
     const grid = monthGrid(monthKey);
     const data = [];
-    for (const cell of grid.days) {
-      const { entries } = await this.readDay(cell.day);
-      const totals = dayTotals(entries);
-      data.push({
-        day: cell.day,
-        num: cell.num,
-        totals,
-        pointCount: entries.filter(e => e.kind === 'point').length,
-        totalMin: totals.reduce((a, x) => a + x.min, 0)
-      });
+    const canReadFile = !!(this.app && this.app.vault && grid.days.length);
+    if (!canReadFile) {
+      for (const cell of grid.days) {
+        const { entries } = await this.readDay(cell.day);
+        const totals = dayTotals(entries);
+        data.push({
+          day: cell.day,
+          num: cell.num,
+          totals,
+          pointCount: entries.filter(e => e.kind === 'point').length,
+          totalMin: totals.reduce((a, x) => a + x.min, 0)
+        });
+      }
+    } else {
+      // 一个月只有一个文件：读一次、解析一次，避免 30 多天各读一遍同一个文件。
+      const file = this.app.vault.getAbstractFileByPath(this.riverPath(grid.days[0].day));
+      let content = null;
+      if (file) {
+        try { content = await this.app.vault.read(file); } catch (e) { content = null; }
+      }
+      const sectionWord = this.settings.sectionWord;
+      const st = file && file.stat && typeof file.stat.mtime === 'number'
+        ? { mtime: file.stat.mtime, size: file.stat.size || 0 }
+        : null;
+      const dayCache = this._dayCache || (this._dayCache = new Map());
+      const parsedByDay = content != null
+        ? parseMonthDaysFromContent(content, grid.days, sectionWord)
+        : null;
+      for (const cell of grid.days) {
+        const parsed = parsedByDay ? parsedByDay.get(cell.day) : { entries: [], lastEnd: null };
+        const entries = parsed.entries;
+        if (st && parsedByDay) {
+          dayCache.set(cell.day, { mtime: st.mtime, size: st.size, file, sectionWord, data: parsed });
+          while (dayCache.size > 40) dayCache.delete(dayCache.keys().next().value);
+        }
+        const totals = dayTotals(entries);
+        data.push({
+          day: cell.day,
+          num: cell.num,
+          totals,
+          pointCount: entries.filter(e => e.kind === 'point').length,
+          totalMin: totals.reduce((a, x) => a + x.min, 0)
+        });
+      }
     }
     cache.set(monthKey, { stamp, data });
     while (cache.size > 6) cache.delete(cache.keys().next().value);
@@ -2181,6 +2275,12 @@ async function renderRiverUI(container, plugin, opts) {
   const active = document.activeElement;
   if (active && container.contains(active) && /^(INPUT|TEXTAREA)$/.test(active.tagName)) return;
 
+  // 报表页先把数据读到再清空旧界面：读文件期间保留上一帧，不会先空白再等。
+  if (tab === 'reports' && !compact) {
+    const reportMode = plugin.settings.reportMode === 'month' ? 'month' : 'day';
+    if (reportMode === 'month') await plugin.readMonthStats(plugin.historyMonth());
+    else await plugin.readDay(plugin.historyDay());
+  }
   const status = o.status || await plugin.buildStatus();
   const prevScroll = container.scrollTop || 0;
   container.empty();
@@ -2878,9 +2978,6 @@ class RiverPanelModal extends Modal {
     themeRiverModal(this, this.plugin);
     this.modalEl.addClass('river-panel-modal');
     this.titleEl.setText('Time River');
-    const closeBtn = this.titleEl.createEl('button', { cls: 'river-panel-modal-close', text: '关闭' });
-    closeBtn.setAttribute('aria-label', '关闭河流面板');
-    closeBtn.onclick = () => this.close();
     this._hostEl = this.contentEl.createDiv({ cls: 'river-panel-modal-host' });
     this.plugin._openViews = (this.plugin._openViews || 0) + 1;
     if (this.plugin._startUiTicker) this.plugin._startUiTicker();
@@ -2904,7 +3001,18 @@ class RiverPanelModal extends Modal {
 
   refresh() {
     if (!this._hostEl) return Promise.resolve();
-    const host = { contentEl: this._hostEl, plugin: this.plugin };
+    const modal = this;
+    // 让视图的刷新指纹和序号真正存在弹窗实例上：否则每次都是新对象，
+    // 数据没变也会整块重绘，异步刷新也没法丢弃过期结果。
+    const host = {
+      contentEl: this._hostEl,
+      plugin: this.plugin,
+      tick: () => modal.tick(),
+      get _seq() { return modal._seq; },
+      set _seq(v) { modal._seq = v; },
+      get _lastKey() { return modal._lastKey; },
+      set _lastKey(v) { modal._lastKey = v; }
+    };
     return RiverPanelView.prototype.refresh.call(host);
   }
 }
@@ -2976,7 +3084,13 @@ class RiverPanelView extends ItemView {
     const day = tab === 'reports'
       ? (mode === 'month' ? this.plugin.historyMonth() : this.plugin.historyDay())
       : todayKey();
+    if (mode === 'month') {
+      // 先把整月数据读一次并填好每天缓存，下面 buildStatus / 渲染都会命中缓存，避免再读同一文件。
+      await this.plugin.readMonthStats(this.plugin.historyMonth());
+      if (seq !== this._seq) return;
+    }
     const status = await this.plugin.buildStatus();
+    if (seq !== this._seq) return;
     const pomo = this.plugin.settings.pomo;
     const stamp = mode === 'month'
       ? this.plugin.monthStamp(this.plugin.historyMonth())

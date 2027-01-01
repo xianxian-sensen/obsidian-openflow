@@ -17,3 +17,15 @@ test('番茄历史超过100条和90天仍完整保留，追加不改旧记录',(
  assert.equal(river.settings.pomoLog.length,401);assert.equal(river.settings.pomoDays['2025-01-01'].n,2);assert.equal(JSON.stringify(river.settings.pomoLog[0]),first);
  const restored=JSON.parse(JSON.stringify(river.settings));assert.equal(restored.pomoLog.length,401);assert.equal(Object.keys(restored.pomoDays).length,400);
 });
+test('月视图整月只读一次文件，不再按天重复读同一个文件',async()=>{
+ const r=Object.create(River.prototype);r.settings={recordFolder:'记录/河流',sectionWord:'河流'};
+ const file={path:'记录/河流/2027/2027-01.md',stat:{mtime:1,size:100}};
+ let reads=0;
+ const content=['## 2027-01-01','- @09:00-10:00  写代码','## 2027-01-02','- @10:00-10:30  看书'].join('\n');
+ r.app={vault:{getAbstractFileByPath:()=>file,read:async()=>{reads++;return content;}}};
+ const rows=await r.readMonthStats('2027-01');
+ assert.equal(reads,1);
+ assert.equal(rows.length,31);
+ assert.equal(rows.find(x=>x.day==='2027-01-01').totalMin,60);
+ assert.equal(rows.find(x=>x.day==='2027-01-02').totalMin,30);
+});
