@@ -268,22 +268,17 @@
 }
 
 .river-stop {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   border: 1px solid rgba(255, 255, 255, 0.5);
   background: rgba(255, 255, 255, 0.2);
   color: #fff;
   border-radius: 999px;
-  padding: 0 16px;
+  padding: 6px 18px;
   font-size: 13px;
   font-weight: 650;
   font-family: inherit;
   cursor: pointer;
-  height: 36px;
-  min-height: 36px;
+  height: auto;
   box-shadow: none;
-  white-space: nowrap;
 }
 
 .river-cur.is-idle {
@@ -596,21 +591,15 @@
 }
 
 .river-err button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   border: 0;
   background: transparent;
   color: var(--text-muted);
   font-size: 16px;
   line-height: 1;
   cursor: pointer;
-  width: 32px;
-  height: 32px;
-  min-height: 32px;
+  height: auto;
   box-shadow: none;
-  padding: 0;
-  border-radius: 8px;
+  padding: 0 4px;
 }
 
 /* ---- 内嵌块（日记里的 ```river） ---- */
@@ -850,9 +839,8 @@ body.is-mobile .river-view {
 /* 运行中/暂停中的两个按钮 */
 .river-cur-btns {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   align-items: center;
-  flex: none;
 }
 
 .river-stop.is-ghost {
@@ -954,7 +942,7 @@ body.is-mobile .river-view {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
   /* 固定高度：空闲态的隐藏占位行和进行中的按钮行一样高 */
   height: 36px;
   box-sizing: border-box;
@@ -965,9 +953,8 @@ body.is-mobile .river-view {
 .river-pomo-btns.is-placeholder { visibility: hidden; }
 
 .river-pomo-btns .river-stop {
-  height: 36px;
-  min-height: 36px;
-  padding: 0 16px;
+  height: 32px;
+  padding: 0 20px;
   line-height: 1;
 }
 

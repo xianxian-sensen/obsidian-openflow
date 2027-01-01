@@ -223,8 +223,6 @@ body.is-mobile .openflow-river-capsule { bottom: calc(var(--keyboard-height, 0px
 }
 
 .flow-unified-panel-slot.flow-river-view .river-cur-bot {
-  gap: 8px;
-  flex-wrap: wrap;
   color: var(--flow-muted);
   font-size: var(--flow-font-small);
   opacity: 1;
@@ -247,14 +245,11 @@ body.is-mobile .openflow-river-capsule { bottom: calc(var(--keyboard-height, 0px
 
 /* ---------- 按钮：面板按钮 ---------- */
 .flow-unified-panel-slot.flow-river-view .river-stop {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 36px;
-  min-height: 36px;
-  padding: 0 14px;
+  height: var(--flow-btn-h);
+  min-height: var(--flow-btn-h);
+  padding: 0 12px;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--flow-radius-sm);
   background: var(--flow-fill);
   color: var(--flow-text);
   font-family: var(--font-interface);
@@ -262,20 +257,19 @@ body.is-mobile .openflow-river-capsule { bottom: calc(var(--keyboard-height, 0px
   font-weight: 500;
   line-height: 1.2;
   box-shadow: none;
-  white-space: nowrap;
 }
 
 .flow-unified-panel-slot.flow-river-view .river-stop:hover {
   background: var(--flow-fill-hover);
 }
 
-.flow-unified-panel-slot.flow-river-view .river-stop:not(.is-ghost):not(.is-danger) {
-  background: var(--flow-accent-solid, #185a42);
-  color: var(--flow-on-accent-solid, #ffffff);
+.flow-unified-panel-slot.flow-river-view .river-stop:not(.is-ghost) {
+  background: var(--flow-primary);
+  color: var(--flow-on-primary);
 }
 
-.flow-unified-panel-slot.flow-river-view .river-stop:not(.is-ghost):not(.is-danger):hover {
-  background: var(--flow-accent-solid-hover, color-mix(in srgb, var(--flow-accent-solid, #185a42) 88%, var(--flow-on-accent-solid, #ffffff)));
+.flow-unified-panel-slot.flow-river-view .river-stop:not(.is-ghost):hover {
+  background: var(--flow-primary-hover);
 }
 
 .flow-unified-panel-slot.flow-river-view .river-stop.is-ghost {
@@ -610,8 +604,7 @@ body.is-mobile .openflow-river-capsule { bottom: calc(var(--keyboard-height, 0px
 }
 
 .flow-unified-panel-slot.flow-river-view .river-pomo-btns .river-stop {
-  height: 36px;
-  min-height: 36px;
+  height: var(--flow-btn-h);
   padding: 0 14px;
 }
 

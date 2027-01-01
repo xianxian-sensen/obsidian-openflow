@@ -13,10 +13,6 @@
 .obsidian-sim .is-action-page .flow-core-button-primary:not(#\#),
 .obsidian-sim .sim-dialog .flow-core-button-primary:not(#\#),
 .obsidian-sim .flow-shop .flow-core-button-primary:not(#\#),
-.obsidian-sim button.river-go:not(#\#),
-.obsidian-sim button.river-pomo-start:not(#\#),
-.flow-unified-panel-slot.flow-river-view button.river-go:not(#\#),
-.flow-unified-panel-slot.flow-river-view button.river-pomo-start:not(#\#) {
   background: var(--flow-accent-solid) !important;
   border-color: var(--flow-accent-solid) !important;
   color: var(--flow-on-accent-solid) !important;
@@ -27,10 +23,6 @@
 .obsidian-sim .is-action-page .flow-core-button-primary:not(#\#):hover:not(:disabled),
 .obsidian-sim .sim-dialog .flow-core-button-primary:not(#\#):hover:not(:disabled),
 .obsidian-sim .flow-shop .flow-core-button-primary:not(#\#):hover:not(:disabled),
-.obsidian-sim button.river-go:not(#\#):hover:not(:disabled),
-.obsidian-sim button.river-pomo-start:not(#\#):hover:not(:disabled),
-.flow-unified-panel-slot.flow-river-view button.river-go:not(#\#):hover:not(:disabled),
-.flow-unified-panel-slot.flow-river-view button.river-pomo-start:not(#\#):hover:not(:disabled) {
   background: var(--flow-accent-solid-hover) !important;
   border-color: var(--flow-accent-solid-hover) !important;
   color: var(--flow-on-accent-solid) !important;
@@ -39,10 +31,6 @@
 .obsidian-sim .flow-shop .flow-core-button-primary:not(#\#):disabled,
 .obsidian-sim .flow-core-button-primary:not(#\#):disabled,
 .obsidian-sim .mod-cta:not(#\#):disabled,
-.obsidian-sim button.river-go:not(#\#):disabled,
-.obsidian-sim button.river-pomo-start:not(#\#):disabled,
-.flow-unified-panel-slot.flow-river-view button.river-go:not(#\#):disabled,
-.flow-unified-panel-slot.flow-river-view button.river-pomo-start:not(#\#):disabled {
   background: var(--flow-fill) !important;
   border-color: var(--flow-border) !important;
   color: var(--flow-muted) !important;
@@ -302,56 +290,6 @@
   font-weight: 600 !important;
 }
 
-/* ---------- river inner segmented switch: same compact surface token language ---------- */
-.obsidian-sim .river-seg:not(#\#) {
-  display: flex !important;
-  flex-wrap: nowrap !important;
-  align-items: center !important;
-  gap: 4px !important;
-  width: auto !important;
-  max-width: 100%;
-  padding: 3px !important;
-  border: 1px solid var(--flow-border) !important;
-  border-radius: 10px !important;
-  background: var(--flow-fill) !important;
-  overflow-x: auto !important;
-  overflow-y: hidden !important;
-  scrollbar-width: none;
-}
-.obsidian-sim .river-seg:not(#\#)::-webkit-scrollbar { display: none; }
-.obsidian-sim .river-seg:not(#\#) button {
-  position: relative;
-  flex: 0 0 auto !important;
-  height: 30px !important;
-  min-height: 30px !important;
-  padding: 0 12px !important;
-  border: 0 !important;
-  border-radius: 8px !important;
-  background: transparent !important;
-  color: var(--flow-muted) !important;
-  box-shadow: none !important;
-  font-family: inherit;
-  font-size: 12px !important;
-  font-weight: 500 !important;
-  line-height: 1 !important;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.obsidian-sim .river-seg:not(#\#) button::before {
-  content: "";
-  position: absolute;
-  inset: -3px -2px;
-}
-.obsidian-sim .river-seg:not(#\#) button:hover {
-  color: var(--flow-text) !important;
-  background: var(--flow-fill-hover) !important;
-}
-.obsidian-sim .river-seg:not(#\#) button.is-on {
-  background: var(--flow-accent-surface) !important;
-  color: var(--flow-accent-text) !important;
-  font-weight: 600 !important;
-}
-
 /* ===== P2-2 touch target sweep: text buttons and small folded controls ===== */
 .obsidian-sim .flow-core-text-button:not(#\#),
 .obsidian-sim .flow-core-text-button-compact:not(#\#) {
@@ -511,4 +449,22 @@
   content: "";
   position: absolute;
   inset: -2px;
+}
+
+/* 河流：保持原视觉，只扩大不可见的触控命中区 */
+.obsidian-sim .river-seg:not(#\#) button {
+  position: relative;
+}
+.obsidian-sim .river-seg:not(#\#) button::before {
+  content: "";
+  position: absolute;
+  inset: -4px -2px;
+}
+.obsidian-sim .river-stop:not(#\#) {
+  position: relative;
+}
+.obsidian-sim .river-stop:not(#\#)::before {
+  content: "";
+  position: absolute;
+  inset: -4px -2px;
 }
