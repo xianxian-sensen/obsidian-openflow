@@ -3435,7 +3435,7 @@ class RiverPanelModal extends Modal {
     themeRiverModal(this, this.plugin);
     this.modalEl.addClass('river-panel-modal');
     this.titleEl.setText('Time River');
-    this._hostEl = this.contentEl.createDiv({ cls: 'river-panel-modal-host' });
+    this._hostEl = this.contentEl.createDiv({ cls: 'river-panel-modal-host flow-unified-panel-slot flow-river-view' });
     this.plugin._openViews = (this.plugin._openViews || 0) + 1;
     if (this.plugin._startUiTicker) this.plugin._startUiTicker();
     this._tickTimer = window.setInterval(() => this.tick(), 1000);

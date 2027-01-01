@@ -328,6 +328,24 @@ body.is-mobile .openflow-river-capsule { bottom: calc(var(--keyboard-height, 0px
   background: var(--flow-primary-hover);
 }
 
+.flow-unified-panel-slot.flow-river-view .river-point-go {
+  height: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--flow-radius-sm);
+  background: var(--flow-fill);
+  color: var(--flow-text);
+  font-family: var(--font-interface);
+  font-size: var(--flow-font-small);
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: none;
+}
+.flow-unified-panel-slot.flow-river-view .river-point-go:hover {
+  background: var(--flow-fill-hover);
+}
+
 /* ---------- 从更早开始 ---------- */
 .flow-unified-panel-slot.flow-river-view .river-backdate {
   margin: -2px 2px 10px;
@@ -861,6 +879,15 @@ body.is-mobile .openflow-river-capsule { bottom: calc(var(--keyboard-height, 0px
 .flow-unified-panel-slot.flow-river-view .river-pomo-redirect { margin: 0 0 10px; color: var(--flow-muted); font-size: var(--flow-font-micro); line-height: 1.5; }
 
 /* 手机端河流面板：全屏 Modal，关闭后回到打开前的笔记，不占用主视图 */
+/* 弹窗宿主复用面板河流的完整外观（按钮、输入行、卡片、记录行、绑定胶囊），只撤掉槽位的高度/底色 */
+.modal.river-panel-modal .river-panel-modal-host.flow-unified-panel-slot.flow-river-view {
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+  box-sizing: border-box;
+}
 .modal.river-panel-modal {
   display: flex;
   flex-direction: column;
