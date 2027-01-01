@@ -1,6 +1,7 @@
 'use strict';
 const { resolveDark, styleRoot } = require('../theme');
 const {ItemView, Modal, moment}=require('obsidian');
+const modalForm=require('../ui/modal-form');
 const TYPE='openflow-timeline';
 const taskPlanCache=new WeakMap();
 const dayKey=()=>moment().format('YYYY-MM-DD');
@@ -138,38 +139,47 @@ class TimelineView extends ItemView{
   this.snapshot=snapshot;
  }
  navigate(day){this.day=day;return this.render(true);}
- editThemeDay(existing){
-   const modal=new Modal(this.river.app);modal.contentEl.addClass('flow-theme-day-modal');modal.titleEl.setText(existing?'编辑主题日':'设置主题日');
-   const title=modal.contentEl.createEl('input',{type:'text',attr:{placeholder:'例如：厦门旅行日','aria-label':'主题日名称'}});title.value=existing?.title||'';
-   const note=modal.contentEl.createEl('textarea',{attr:{placeholder:'可选：今天想记住什么','aria-label':'主题日备注'}});note.value=existing?.note||'';
-   const row=modal.contentEl.createDiv({cls:'flow-timeline-theme-actions'});const save=row.createEl('button',{text:'保存主题日',cls:'mod-cta'});const clear=row.createEl('button',{text:'清除'});
-   save.onclick=async()=>{const value=title.value.trim();if(!value){title.focus();return;}this.river.settings.themeDays=this.river.settings.themeDays||{};this.river.settings.themeDays[this.day]={title:value,note:note.value.trim()};await this.river.saveSettings();modal.close();await this.render(false);};
-   clear.onclick=async()=>{if(!existing)return;delete this.river.settings.themeDays[this.day];await this.river.saveSettings();modal.close();await this.render(false);};
+  editThemeDay(existing){
+   const modal=new Modal(this.river.app);
+   const form=modalForm.mount(modal,{title:existing?'编辑主题日':'设置主题日',modalClass:'flow-form-compact-host'});
+   const title=form.field(form.root,{label:'主题日名称',placeholder:'例如：厦门旅行日',ariaLabel:'主题日名称',value:existing?.title||''}).input;
+   const noteRow=form.row(form.root,'备注');
+   const note=document.createElement('textarea');note.className='flow-form-input flow-form-textarea';note.setAttribute('aria-label','主题日备注');note.placeholder='可选：今天想记住什么';note.value=existing?.note||'';noteRow.control.appendChild(note);
+   const footer=form.footer();
+   if(existing)footer.addButton('清除',{variant:'danger',onClick:async()=>{delete this.river.settings.themeDays[this.day];await this.river.saveSettings();modal.close();await this.render(false);}});
+   footer.addButton('取消',{variant:'neutral',onClick:()=>modal.close()});
+   footer.addButton('保存主题日',{variant:'primary',onClick:async()=>{const value=title.value.trim();if(!value){title.focus();return;}this.river.settings.themeDays=this.river.settings.themeDays||{};this.river.settings.themeDays[this.day]={title:value,note:note.value.trim()};await this.river.saveSettings();modal.close();await this.render(false);}});
    modal.open();
   }
   addPlan(){
-  const modal=new Modal(this.river.app);modal.titleEl.setText('添加日记计划');
-  const date=modal.contentEl.createEl('input',{type:'date',attr:{'aria-label':'计划日期'}});date.value=this.day;
-  const start=modal.contentEl.createEl('input',{type:'time',attr:{'aria-label':'计划开始'}});start.value='09:00';
-  const end=modal.contentEl.createEl('input',{type:'time',attr:{'aria-label':'计划结束'}});end.value='10:00';
-  const text=modal.contentEl.createEl('input',{type:'text',attr:{placeholder:'计划做什么','aria-label':'计划内容'}});
-  const category=modal.contentEl.createEl('select',{attr:{'aria-label':'计划分类'}});category.createEl('option',{value:'',text:'未分类'});
-  for(const c of this.river.settings.categories||[])category.createEl('option',{value:c,text:c});
-  const message=modal.contentEl.createEl('p',{text:'写入所选日期日记的河流小节，不带 @，不会算作实际记录。'});
-  const save=modal.contentEl.createEl('button',{text:'保存计划',cls:'mod-cta'});
-  save.onclick=async()=>{
-   if(save.disabled)return;save.disabled=true;
-   try{await this.river.addPlan(date.value,start.value,end.value,text.value,category.value);modal.close();await this.render(false);}
-   catch(e){message.setText(e.message||String(e));}finally{save.disabled=false;}
-  };modal.open();
- }
- showEvent(event){
-  const modal=new Modal(this.river.app);modal.titleEl.setText(event.planned?'计划':event.point?'时间点':'河流时间块');
-  modal.contentEl.createEl('h3',{text:event.text});
-  modal.contentEl.createEl('p',{text:`${event.sourceDay} · ${event.category||'未分类'}`});
-  modal.contentEl.createEl('p',{text:event.running?'正在计时':event.point?hm(event.startMin):`${hm(event.startMin)}–${hm(event.endMin%1440)}${event.durMin!=null?` · 记录时长 ${event.durMin} 分钟`:''}`});
-  const b=modal.contentEl.createEl('button',{text:event.running?'打开河流计时':'打开来源日记'});b.onclick=()=>{modal.close();if(event.running)this.river.openPanel();else if(event.taskPath)this.river.app.workspace.openLinkText(event.taskPath,'',false);else this.river.openDayNote(event.sourceDay,this.river.app);};modal.open();
- }
+   const modal=new Modal(this.river.app);
+   const form=modalForm.mount(modal,{title:'添加日记计划',modalClass:'flow-form-compact-host'});
+   const date=form.field(form.root,{label:'日期',type:'date',value:this.day,ariaLabel:'计划日期'}).input;
+   const start=form.field(form.root,{label:'开始时间',type:'time',value:'09:00',ariaLabel:'计划开始'}).input;
+   const end=form.field(form.root,{label:'结束时间',type:'time',value:'10:00',ariaLabel:'计划结束'}).input;
+   const text=form.field(form.root,{label:'计划内容',placeholder:'计划做什么',ariaLabel:'计划内容'}).input;
+   const category=form.select(form.root,{label:'分类',ariaLabel:'计划分类',options:[['','未分类'],...(this.river.settings.categories||[]).map(c=>[c,c])],value:''}).select;
+   form.hint(form.root,'写入所选日期日记的河流小节，不带 @，不会算作实际记录。');
+   const message=form.error(form.root);
+   const footer=form.footer();
+   footer.addButton('取消',{variant:'neutral',onClick:()=>modal.close()});
+   const save=footer.addButton('保存计划',{variant:'primary',onClick:async()=>{
+    if(save.disabled)return;save.disabled=true;
+    try{await this.river.addPlan(date.value,start.value,end.value,text.value,category.value);modal.close();await this.render(false);}
+    catch(e){message.setText(e.message||String(e));}finally{save.disabled=false;}
+   }});
+   modal.open();
+  }
+  showEvent(event){
+   const modal=new Modal(this.river.app);
+   const form=modalForm.mount(modal,{title:event.planned?'计划':event.point?'时间点':'河流时间块',subtitle:`${event.sourceDay} · ${event.category||'未分类'}`,modalClass:'flow-form-compact-host'});
+   form.root.createDiv({cls:'flow-form-static flow-timeline-event-summary',text:event.text});
+   form.root.createEl('p',{cls:'flow-form-hint',text:event.running?'正在计时':event.point?hm(event.startMin):`${hm(event.startMin)}–${hm(event.endMin%1440)}${event.durMin!=null?` · 记录时长 ${event.durMin} 分钟`:''}`});
+   const footer=form.footer();
+   footer.addButton('关闭',{variant:'neutral',onClick:()=>modal.close()});
+   footer.addButton(event.running?'打开河流计时':'打开来源日记',{variant:'primary',onClick:()=>{modal.close();if(event.running)this.river.openPanel();else if(event.taskPath)this.river.app.workspace.openLinkText(event.taskPath,'',false);else this.river.openDayNote(event.sourceDay,this.river.app);}});
+   modal.open();
+  }
 }
 async function openTimeline(river){let leaf=river.app.workspace.getLeavesOfType(TYPE)[0];if(!leaf){leaf=river.app.workspace.getLeaf('tab');await leaf.setViewState({type:TYPE,active:true});}await river.app.workspace.revealLeaf(leaf);return leaf;}
 module.exports={TYPE,TimelineView,openTimeline,eventsForDay,layoutEvents,color,taskPlans};

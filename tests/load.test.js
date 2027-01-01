@@ -1025,7 +1025,10 @@ test('main.tick 打开排期提醒弹窗（启用提醒时）', async () => {
   await plugin.tick();
   await env.flush();
   const modals = env.obsidian.__mock.openModals;
-  assert.ok(modals.some((m) => m.contentEl.textContent.includes('排期提醒')), '应打开排期提醒弹窗');
+  const reminderModal = modals.find((m) => m.contentEl.textContent.includes('排期提醒'));
+  assert.ok(reminderModal, '应打开排期提醒弹窗');
+  assert.equal(reminderModal.contentEl.querySelectorAll('.flow-reminder-snooze').length, 3);
+  assert.equal(reminderModal.contentEl.querySelectorAll('.setting-item').length, 0);
   assert.ok(env.notices.some((n) => n.message.includes('排期提醒')));
   for (const modal of [...modals]) modal.close();
   assertNoInternalErrors('reminders');

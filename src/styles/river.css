@@ -529,11 +529,16 @@
 .river-times {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  row-gap: 8px;
   gap: 8px;
   margin-bottom: 10px;
 }
 
 .river-time-input {
+  flex: 0 1 128px;
+  min-width: 108px;
+  max-width: 100%;
   font-size: 15px;
   padding: 6px 9px;
   border-radius: 8px;
@@ -555,6 +560,7 @@
 
 .river-modal-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   justify-content: flex-end;
 }

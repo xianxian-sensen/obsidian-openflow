@@ -695,7 +695,6 @@ class CustomRangeModal extends Modal {
     this.ctx = ctx || {};
   }
   onOpen() {
-    themeModal(this, this.p);
     const shared = require('./report/shared');
     const ctx = this.ctx;
     const pad2 = n => String(n).padStart(2, '0');
@@ -705,43 +704,34 @@ class CustomRangeModal extends Modal {
     const startKey = spec.startKey || ymd(new Date(Date.now() - 29 * 86400000));
     const endKey = spec.endKey || today;
 
-    try { this.modalEl.addClass('flow-core-modal', 'flow-time-range-modal'); } catch (_) { /* ignore */ }
-    this.titleEl.setText('自定义时间范围');
-    const { contentEl } = this;
-    contentEl.addClass('flow-core-modal-content');
-    contentEl.createEl('p', { cls: 'flow-time-range-modal-note', text: '开始和结束日期都会计入统计；结束日期不能晚于今天。' });
-
-    const row = (name, value) => {
-      const item = contentEl.createDiv({ cls: 'setting-item' });
-      item.createDiv({ cls: 'setting-item-info' }).createDiv({ cls: 'setting-item-name', text: name });
-      const control = item.createDiv({ cls: 'setting-item-control' });
-      const input = control.createEl('input', { cls: 'flow-input' });
-      input.setAttribute('type', 'date');
-      input.setAttribute('aria-label', name);
-      input.setAttribute('max', today);
-      input.value = value;
-      return input;
-    };
-    const startInput = row('开始日期', startKey);
-    const endInput = row('结束日期', endKey);
-    endInput.setAttribute('min', startInput.value);
+    const form = modalForm.mount(this, {
+      title: '自定义时间范围',
+      className: 'flow-time-range-modal',
+      modalClass: 'flow-form-compact-host flow-time-range-modal',
+    });
+    form.hint(form.root, '开始和结束日期都会计入统计；结束日期不能晚于今天。');
+    const startField = form.field(form.root, { label: '开始日期', type: 'date', value: startKey, ariaLabel: '开始日期' });
+    const endField = form.field(form.root, { label: '结束日期', type: 'date', value: endKey, ariaLabel: '结束日期' });
+    const startInput = startField.input, endInput = endField.input;
+    startInput.setAttribute('max', today);
+    endInput.setAttribute('max', today);
+    endInput.setAttribute('min', startKey);
     startInput.addEventListener('change', () => { endInput.setAttribute('min', startInput.value); });
-
-    const actions = contentEl.createDiv({ cls: 'modal-button-container flow-time-range-modal-actions' });
-    const cancel = actions.createEl('button', { cls: 'flow-core-button-neutral', text: '取消' });
-    cancel.setAttribute('type', 'button');
-    cancel.onclick = () => this.close();
-    const apply = actions.createEl('button', { cls: 'flow-core-button-primary mod-cta', text: '应用' });
-    apply.setAttribute('type', 'button');
-    apply.onclick = () => {
-      const sk = String(startInput.value || '');
-      const ek = String(endInput.value || '');
-      if (!sk || !ek) { this.p.notify('请选择开始和结束日期'); return; }
-      if (sk > ek) { this.p.notify('开始日期不能晚于结束日期'); return; }
-      if (ek > today) { this.p.notify('结束日期不能晚于今天'); return; }
-      shared.setCustomRange(ctx, sk, ek);
-      this.close();
-    };
+    const error = form.error(form.root);
+    const footer = form.footer();
+    footer.addButton('取消', { variant: 'neutral', onClick: () => this.close() });
+    footer.addButton('应用', {
+      variant: 'primary',
+      onClick: () => {
+        const sk = String(startInput.value || '');
+        const ek = String(endInput.value || '');
+        if (!sk || !ek) { error.setText('请选择开始和结束日期'); return; }
+        if (sk > ek) { error.setText('开始日期不能晚于结束日期'); return; }
+        if (ek > today) { error.setText('结束日期不能晚于今天'); return; }
+        shared.setCustomRange(ctx, sk, ek);
+        this.close();
+      },
+    });
   }
   onClose() { this.contentEl.empty(); }
 }
@@ -754,18 +744,17 @@ class HelpModal extends Modal {
     this.helpBody = body || '';
   }
   onOpen() {
-    themeModal(this, this.p);
-    const { contentEl } = this;
-    contentEl.addClass('openflow-help-modal');
-    contentEl.createEl('h3', { text: this.helpTitle });
-    const wrap = contentEl.createDiv({ cls: 'openflow-help-body' });
+    const form = modalForm.mount(this, {
+      title: this.helpTitle,
+      className: 'openflow-help-modal',
+      modalClass: 'flow-form-compact-host',
+    });
+    const wrap = form.root.createDiv({ cls: 'openflow-help-body' });
     for (const line of String(this.helpBody).split('\n')) {
       if (line.trim()) wrap.createEl('p', { text: line });
     }
-    const actions = contentEl.createDiv({ cls: 'openflow-goal-actions' });
-    const ok = actions.createEl('button', { text: '知道了', cls: 'mod-cta' });
-    ok.setAttribute('type', 'button');
-    ok.onclick = () => this.close();
+    const footer = form.footer();
+    footer.addButton('知道了', { variant: 'primary', onClick: () => this.close() });
   }
   onClose() { this.contentEl.empty(); }
 }
@@ -776,15 +765,16 @@ class ThemeColorModal extends Modal {
     this.p = plugin;
   }
   onOpen() {
-    themeModal(this, this.p);
-    const { contentEl } = this;
+    const form = modalForm.mount(this, {
+      title: '主题色',
+      subtitle: '选一个色板，报表、面板、行动的强调色和热力色会一起换。',
+      className: 'openflow-theme-modal',
+      modalClass: 'flow-form-compact-host',
+    });
     const { PRESETS, themeVars } = require('../ui/color');
     const dark = resolveDark(this.p);
     const current = this.p.settings.themeId || 'mint';
-    contentEl.addClass('openflow-theme-modal');
-    contentEl.createEl('h3', { text: '主题色' });
-    contentEl.createEl('p', { text: '选一个色板，报表、面板、行动的强调色和热力色会一起换。', cls: 'openflow-theme-hint' });
-    const grid = contentEl.createDiv({ cls: 'openflow-theme-grid' });
+    const grid = form.root.createDiv({ cls: 'openflow-theme-grid' });
     const options = [{ id: 'obsidian', label: '跟随 Obsidian' }, ...PRESETS];
     for (const preset of options) {
       const btn = grid.createEl('button', { cls: 'openflow-theme-swatch' + (preset.id === current ? ' is-active' : '') });

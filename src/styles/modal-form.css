@@ -3,9 +3,18 @@
 .modal.flow-form-modal-host {
   width: min(680px, calc(100vw - 32px));
   max-width: 680px;
+  height: auto;
+  min-height: 0;
+  max-height: calc(100dvh - 24px);
   padding: 0;
   border-radius: 16px;
   overflow: hidden;
+}
+.modal.flow-form-modal-host > .modal-content {
+  flex: 0 1 auto;
+  height: auto;
+  min-height: 0;
+  overflow-y: auto;
 }
 .modal.flow-form-modal-host.flow-form-compact-host {
   width: min(460px, calc(100vw - 32px));
@@ -139,7 +148,21 @@
   min-width: 0;
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
+}
+.flow-form-input[type="date"],
+.flow-form-input[type="time"] {
+  appearance: auto;
+  -webkit-appearance: auto;
+  font-variant-numeric: tabular-nums;
+}
+.flow-form-textarea {
+  height: auto;
+  min-height: 76px;
+  padding: 9px 12px;
+  line-height: 1.5;
+  resize: vertical;
 }
 .flow-form-input,
 .flow-form-select {
@@ -212,10 +235,12 @@
   background: var(--flow-form-soft);
 }
 .flow-form-pill-date {
-  flex: 1.5 1 140px;
+  flex: 1.5 1 180px;
+  min-width: 160px;
 }
 .flow-form-pill-time {
-  flex: 0.8 1 86px;
+  flex: 0 0 112px;
+  min-width: 112px;
 }
 .flow-form-pill[hidden] {
   display: none;
@@ -319,6 +344,7 @@
   color: var(--flow-form-text);
 }
 .flow-form-pill-clear:disabled {
+  visibility: hidden;
   opacity: 0.32;
   cursor: default;
 }
@@ -585,6 +611,75 @@
   font-size: 12px;
   line-height: 1.5;
 }
+/* Compact plan reminder modal */
+.modal.flow-reminder-modal {
+  width: min(336px, calc(100vw - 24px));
+  max-width: 336px;
+  height: auto;
+  min-height: 0;
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.modal.flow-reminder-modal > .modal-content {
+  flex: 0 1 auto;
+  height: auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+.flow-reminder-content {
+  padding: 20px 20px 18px;
+}
+.flow-reminder-title {
+  margin: 0 0 8px;
+  color: var(--text-normal);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.flow-reminder-task {
+  margin: 0 0 6px;
+  color: var(--text-normal);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.flow-reminder-hint {
+  margin: 0 0 14px;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.flow-reminder-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.flow-reminder-snooze {
+  min-width: 0;
+  min-height: 38px;
+  height: auto;
+  margin: 0;
+  padding: 7px 6px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: var(--background-secondary, var(--flow-form-soft, #f4f4f6));
+  color: var(--text-normal);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.3;
+  white-space: nowrap;
+  box-shadow: none;
+  cursor: pointer;
+}
+.flow-reminder-snooze:hover {
+  border-color: var(--background-modifier-border, #e6e6ea);
+}
+.flow-reminder-snooze:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--interactive-accent, #86c5a8) 45%, transparent);
+  outline-offset: 1px;
+}
 @media (max-width: 600px) {
   .modal.flow-form-modal-host {
     width: calc(100vw - 16px);
@@ -602,7 +697,8 @@
     gap: 10px;
   }
   .flow-form-pill-date {
-    flex-basis: 112px;
+    flex: 1 1 180px;
+    min-width: 160px;
   }
   .flow-form-modal .flow-task-path {
     margin-left: calc(68px + 10px);
@@ -611,7 +707,8 @@
     margin-left: calc(68px + 10px);
   }
   .flow-form-pill-time {
-    flex-basis: 76px;
+    flex: 0 0 112px;
+    min-width: 112px;
   }
   .flow-form-shortcut {
     padding: 0 11px;
@@ -630,4 +727,93 @@
   .flow-form-actions .flow-form-btn {
     flex: 1 1 0;
   }
+}
+
+
+/* ---------- 移动端弹窗不再被系统拉成全屏 ----------
+ * Obsidian 手机端默认把 .modal 拉满高度；这里仅针对内容型弹窗，覆盖成随内容收缩，
+ * 并用内部滚动限制最大高度。全屏的河流面板和大型设置中心不在此列。 */
+.modal-container:has(.modal.flow-form-modal-host),
+.modal-container:has(.modal.flow-reminder-modal),
+.modal-container:has(.modal.flow-reminders-modal-host),
+.modal-container:has(.modal.flow-core-modal.flow-time-range-modal),
+.modal-container:has(.modal:has(> .modal-content.river-entry-modal)),
+.modal-container:has(.modal.flow-theme-day-modal),
+.modal-container:has(.modal.flow-timeline-plan-modal),
+.modal-container:has(.modal.flow-timeline-event-modal) {
+  align-items: center !important;
+  justify-content: center !important;
+}
+.modal-container .modal.flow-form-modal-host,
+.modal-container .modal.flow-reminder-modal,
+.modal-container .modal.flow-reminders-modal-host,
+.modal-container .modal.flow-core-modal.flow-time-range-modal,
+.modal-container .modal:has(> .modal-content.river-entry-modal),
+.modal-container .modal.flow-theme-day-modal,
+.modal-container .modal.flow-timeline-plan-modal,
+.modal-container .modal.flow-timeline-event-modal {
+  position: relative !important;
+  inset: auto !important;
+  flex: 0 1 auto !important;
+  height: fit-content !important;
+  min-height: 0 !important;
+  max-height: min(calc(100% - 24px), 85dvh) !important;
+  overflow: hidden !important;
+}
+.modal-container .modal.flow-form-modal-host,
+.modal-container .modal.flow-reminder-modal,
+.modal-container .modal.flow-reminders-modal-host,
+.modal-container .modal.flow-core-modal.flow-time-range-modal,
+.modal-container .modal:has(> .modal-content.river-entry-modal),
+.modal-container .modal.flow-theme-day-modal,
+.modal-container .modal.flow-timeline-plan-modal,
+.modal-container .modal.flow-timeline-event-modal {
+  display: flex;
+  flex-direction: column;
+}
+.modal-container .modal.flow-form-modal-host > .modal-content,
+.modal-container .modal.flow-reminder-modal > .modal-content,
+.modal-container .modal.flow-reminders-modal-host > .modal-content,
+.modal-container .modal.flow-core-modal.flow-time-range-modal > .modal-content,
+.modal-container .modal:has(> .modal-content.river-entry-modal) > .modal-content,
+.modal-container .modal.flow-theme-day-modal > .modal-content,
+.modal-container .modal.flow-timeline-plan-modal > .modal-content,
+.modal-container .modal.flow-timeline-event-modal > .modal-content {
+  flex: 0 1 auto;
+  height: auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+.modal-container .modal.flow-form-modal-host {
+  width: min(680px, calc(100% - 16px)) !important;
+  max-width: 680px !important;
+}
+.modal-container .modal.flow-reminder-modal {
+  width: min(336px, calc(100% - 24px)) !important;
+  max-width: 336px !important;
+}
+.modal-container .modal.flow-reminders-modal-host {
+  width: min(560px, calc(100% - 24px)) !important;
+  max-width: 560px !important;
+}
+.modal-container .modal.flow-reminders-modal-host .flow-reminders-modal {
+  padding-bottom: 18px;
+}
+.modal-container .modal.flow-core-modal.flow-time-range-modal {
+  width: min(420px, calc(100% - 24px)) !important;
+  max-width: 420px !important;
+}
+.modal-container .modal:has(> .modal-content.river-entry-modal) {
+  width: min(420px, calc(100% - 24px)) !important;
+  max-width: 420px !important;
+}
+.modal-container .modal.flow-theme-day-modal,
+.modal-container .modal.flow-timeline-plan-modal,
+.modal-container .modal.flow-timeline-event-modal {
+  width: min(420px, calc(100% - 24px)) !important;
+  max-width: 420px !important;
+}
+.flow-timeline-event-summary {
+  margin-bottom: 8px;
+  font-weight: 600;
 }
