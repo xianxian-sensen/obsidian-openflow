@@ -28,7 +28,7 @@ async function panelActions(p) {
 
 const button = (root, text) => [...root.querySelectorAll('button')].find(b => b.textContent === text);
 
-test('modal-form：公共头部、日期时间清除/今天、分段禁用与底栏按钮', () => {
+test('modal-form：公共头部、日期时间清除/现在、分段禁用与底栏按钮', () => {
   const contentEl = document.createElement('div');
   const modalEl = document.createElement('div');
   const titleEl = document.createElement('div');
@@ -45,8 +45,9 @@ test('modal-form：公共头部、日期时间清除/今天、分段禁用与底
   assert.equal(dt.date, '');
   assert.equal(dt.time, '09:30');
   assert.equal(dt.dateClear.disabled, true);
-  dt.todayButton.click();
+  dt.nowButton.click();
   assert.equal(dt.date, modalForm.localDateKey());
+  assert.match(dt.timeInput.value, /^(?:[01]\d|2[0-3]):[0-5]\d$/);
 
   const field = form.field(section, { label: '标题', fullWidth: true, value: 'hi' });
   assert(field.row.classList.contains('flow-form-row-full'));
@@ -99,7 +100,7 @@ test('排期弹窗：日期时间、一次性提醒单选、提醒依据与保�
   const endDate = root.querySelector('[aria-label="计划结束日期"]');
   const endTime = root.querySelector('[aria-label="计划结束时间"]');
   for (const input of [startDate, startTime, endDate, endTime]) assert(input);
-  const switches = [...root.querySelectorAll('[role="switch"][aria-label="精确到分钟"]')];
+  const switches = [...root.querySelectorAll('[role="switch"][aria-label="指定时间"]')];
   assert.equal(switches.length, 2);
   assert(switches.every(sw => !sw.checked), '新排期默认日期精度');
   for (const sw of switches) sw.click();
@@ -152,7 +153,7 @@ test('排期弹窗：清空日期、取消提醒后保存会移除日期与提�
   assert.equal(root.querySelector('[aria-label="计划开始时间"]').value, '');
   assert.equal(root.querySelector('[aria-label="计划结束日期"]').value, '');
   assert.equal(root.querySelector('[aria-label="计划结束时间"]').value, '');
-  assert.ok([...root.querySelectorAll('[role="switch"][aria-label="精确到分钟"]')].every(sw => !sw.checked), '清空日期后回到日期精度');
+  assert.ok([...root.querySelectorAll('[role="switch"][aria-label="指定时间"]')].every(sw => !sw.checked), '清空日期后回到日期精度');
   assert.equal(root.querySelector('.flow-form-reminder-preview').textContent, '');
 
   button(root, '取消提醒').onclick();
@@ -175,7 +176,7 @@ test('排期弹窗：已有混合精度分别回显，保存保留各自精度�
   actions.scheduleCurrent();
   const root = env.document.querySelector('.openflow-schedule-modal');
   assert(root);
-  const switches = [...root.querySelectorAll('[role="switch"][aria-label="精确到分钟"]')];
+  const switches = [...root.querySelectorAll('[role="switch"][aria-label="指定时间"]')];
   assert.deepEqual(switches.map(sw => sw.checked), [false, true], '开始纯日期、截止精确到分钟');
   const startTime = root.querySelector('[aria-label="计划开始时间"]');
   const endTime = root.querySelector('[aria-label="计划结束时间"]');
@@ -192,7 +193,7 @@ test('排期弹窗：已有混合精度分别回显，保存保留各自精度�
 
   actions.scheduleCurrent();
   const root2 = env.document.querySelector('.openflow-schedule-modal');
-  const switches2 = [...root2.querySelectorAll('[role="switch"][aria-label="精确到分钟"]')];
+  const switches2 = [...root2.querySelectorAll('[role="switch"][aria-label="指定时间"]')];
   switches2[0].click();
   switches2[1].click();
   assert.equal(root2.querySelector('[aria-label="计划开始时间"]').value, '09:00', '开始切到时分用默认 09:00');
@@ -214,7 +215,7 @@ test('排期弹窗：精确到分钟但清空时间会提示时间无效且不�
   actions.scheduleCurrent();
   const root = env.document.querySelector('.openflow-schedule-modal');
   const btn = button(root, '保存');
-  const sw = root.querySelector('[role="switch"][aria-label="精确到分钟"]');
+  const sw = root.querySelector('[role="switch"][aria-label="指定时间"]');
   sw.click();
   const startDate = root.querySelector('[aria-label="计划开始日期"]');
   const startTime = root.querySelector('[aria-label="计划开始时间"]');
@@ -252,7 +253,7 @@ test('旧版 full 模式：排期弹窗读写计划开始/计划结束并保留�
   actions.scheduleCurrent();
   const root = env.document.querySelector('.openflow-schedule-modal');
   assert(root);
-  const switches = [...root.querySelectorAll('[role="switch"][aria-label="精确到分钟"]')];
+  const switches = [...root.querySelectorAll('[role="switch"][aria-label="指定时间"]')];
   assert.deepEqual(switches.map(sw => sw.checked), [true, false]);
   assert.equal(root.querySelector('[aria-label="计划开始日期"]').value, '2027-01-10');
   assert.equal(root.querySelector('[aria-label="计划开始时间"]').value, '09:30');
@@ -273,7 +274,7 @@ test('项目排期弹窗：适配模式写回 start_date / target_date 并保留
   actions.scheduleCurrent();
   const root = env.document.querySelector('.openflow-schedule-modal');
   assert(root);
-  const switches = [...root.querySelectorAll('[role="switch"][aria-label="精确到分钟"]')];
+  const switches = [...root.querySelectorAll('[role="switch"][aria-label="指定时间"]')];
   assert.deepEqual(switches.map(sw => sw.checked), [true, false]);
   assert.equal(root.querySelector('[aria-label="计划开始日期"]').value, '2027-02-01');
   assert.equal(root.querySelector('[aria-label="计划开始时间"]').value, '09:00');

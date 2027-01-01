@@ -87,7 +87,7 @@ function dateControl(root,label){
  return {
    input,
    control,
-   sw:control.querySelector('[role="switch"][aria-label="精确到分钟"]'),
+   sw:control.querySelector('[role="switch"][aria-label="指定时间"]'),
    time:control.querySelector('input[type="time"]'),
    pill:control.querySelector('.flow-form-pill-time'),
  };
