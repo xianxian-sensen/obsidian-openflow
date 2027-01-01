@@ -373,6 +373,50 @@
   box-shadow: none;
 }
 
+/* 运行中卡片按钮：压过全局 button 重置，窄屏时元信息与按钮分行不重叠 */
+.river-view .river-cur button.river-stop,
+.river-view .river-pomo-btns button.river-stop {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  height: auto;
+  padding: 6px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: none;
+  cursor: pointer;
+}
+.river-view .river-cur button.river-stop.is-ghost,
+.river-view .river-pomo-btns button.river-stop.is-ghost,
+.river-view .river-cur button.river-stop.is-danger,
+.river-view .river-pomo-btns button.river-stop.is-danger {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.4);
+  font-weight: 600;
+}
+.river-view .river-cur-bot {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.river-view .river-cur-bot > span {
+  flex: 1 1 150px;
+  min-width: 0;
+}
+.river-view .river-cur-btns {
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
+}
+
 .river-cur.is-idle {
   background: var(--background-secondary) !important;
   color: var(--text-normal);
