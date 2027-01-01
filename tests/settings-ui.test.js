@@ -127,3 +127,42 @@ test('设置页：强调色用于页面变量，开关行在移动端使用左�
   assert.ok(colorInput, '默认设置应包含颜色选择器');
   assert.equal(colorInput.title, '点击选择颜色');
 });
+
+test('设置页：未保存过提前量时默认提前量下拉显示“当天”，不出现空白', async () => {
+  const { root } = await setup();
+  const select = root.querySelector('select[aria-label="默认提前量"]');
+  assert.ok(select, '提醒设置应有默认提前量下拉');
+  assert.equal(select.value, '0');
+  assert.equal(select.options[select.selectedIndex].textContent, '当天');
+});
+
+test('设置页：任务提醒超过 4 个时默认折叠其余任务，可展开收起', async () => {
+  env.reset();
+  const app = env.createApp();
+  app.__pluginData = { settings: { startupPanel: false, vaultMode: 'adapted', remindersEnabled: true }, data: { reminders: {} } };
+  await app.vault.createFolder('任务');
+  for (let i = 1; i <= 6; i++) {
+    await app.vault.create(`任务/提醒任务${i}.md`, `---\nFLO.W:\n  - Task\nStatus: Doing\n计划开始: 2027-01-0${i}\n---\n\n# 提醒任务${i}\n`);
+  }
+  plugin = new Plugin(app);
+  await plugin.onload();
+  await app.workspace._triggerLayoutReady();
+  await env.flush();
+  const tab = new FlowSettingTab(app, plugin);
+  tab.display();
+  const root = tab.containerEl;
+  const items = [...root.querySelectorAll('.flow-reminder-item')];
+  assert.equal(items.length, 6);
+  assert.deepEqual(items.map(item => item.hidden), [false, false, false, false, true, true]);
+  const more = root.querySelector('.flow-reminder-more');
+  assert.ok(more);
+  assert.equal(more.textContent, '展开其余 2 个任务');
+  await more.onclick();
+  assert.ok(items.every(item => !item.hidden));
+  assert.equal(more.textContent, '收起任务列表');
+  assert.equal(more.getAttribute('aria-expanded'), 'true');
+  await more.onclick();
+  assert.equal(items[4].hidden, true);
+  assert.equal(items[5].hidden, true);
+  assert.equal(more.textContent, '展开其余 2 个任务');
+});

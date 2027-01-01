@@ -216,7 +216,11 @@ class SettingsUI {
     if (!options && (type === 'text' || !type) && typeof key === 'string' && /Folder$/.test(key)) this.attachFolderList(row, input);
     if (type === 'number') input.inputMode = 'decimal';
     if (type === 'checkbox') input.checked = !!p.settings[key];
-    else input.value = p.settings[key] ?? '';
+    else if (options) {
+      const current = p.settings[key];
+      const hasCurrent = options.some(([value]) => String(value) === String(current));
+      input.value = hasCurrent ? String(current) : String(options[0][0]);
+    } else input.value = p.settings[key] ?? '';
     input.onchange = safe(p, async () => {
       let value = type === 'checkbox' ? input.checked : type === 'number' ? Number(input.value) : input.value;
       if (type === 'number' && !Number.isFinite(value)) throw Error('请输入有效数字');
@@ -556,25 +560,46 @@ class SettingsUI {
     const reminders = this.section('提醒设置', '仅在打开 Obsidian 时提醒计划日期');
     this.field(reminders, '启用计划提醒', 'remindersEnabled', 'checkbox', '需要 Obsidian 正在运行；无系统通知权限时使用应用内提示');
     this.field(reminders, '默认提前量', 'reminderAdvanceDays', 'number', '当天为 0；可选 0 / 1 / 2 / 3 / 7 天', [[0, '当天'], [1, '提前 1 天'], [2, '提前 2 天'], [3, '提前 3 天'], [7, '提前 1 周']]);
-    for (const r2 of p.core.files().filter(r => ['Task', 'Project'].includes(r.type) && r.status !== 'Done' && !r.fm?.['完成时间'] && (r.fm?.['计划开始'] || r.fm?.['计划结束']))) {
-      const row = this.row(reminders, r2.name);
-      const basis = el(row, 'select');
+    const reminderTasks = p.core.files().filter(r => ['Task', 'Project'].includes(r.type) && r.status !== 'Done' && !r.fm?.['完成时间'] && (r.fm?.['计划开始'] || r.fm?.['计划结束']));
+    const reminderList = el(reminders, 'div', undefined, 'flow-reminder-list');
+    const REMINDER_PREVIEW = 4;
+    let expanded = !!this.remindersExpanded;
+    const extraRows = [];
+    reminderTasks.forEach((r2, index) => {
+      const row = this.row(reminderList, r2.name);
+      row.classList.add('flow-reminder-item');
+      const controls = el(row, 'div', undefined, 'flow-reminder-controls');
+      const basis = el(controls, 'select');
       for (const key of ['计划开始', '计划结束']) if (r2.fm[key]) { const o = el(basis, 'option', key); o.value = key; }
       const saved = (p.data.reminders || {})[r2.path];
       basis.value = saved?.basis || basis.value;
       basis.setAttribute('aria-label', '提醒依据');
-      const days = el(row, 'select');
+      const days = el(controls, 'select');
       for (const d of [0, 1, 2, 3, 7]) { const o = el(days, 'option', d === 0 ? '当天' : `提前 ${d} 天`); o.value = String(d); }
       days.value = String(saved?.advanceDays ?? p.settings.reminderAdvanceDays ?? 0);
       days.setAttribute('aria-label', '提前天数');
-      btn(row, '保存提醒', p, async () => {
+      btn(controls, '保存提醒', p, async () => {
         p.data.reminders = p.data.reminders || {};
         p.data.reminders[r2.path] = { ...(p.data.reminders[r2.path] || {}), basis: basis.value, advanceDays: Number(days.value) };
         await p.saveData(); p.notify('提醒已保存');
       });
-      btn(row, '推迟 10 分钟', p, () => this.snooze(r2, basis.value, 10 * 60000));
-      btn(row, '推迟 1 小时', p, () => this.snooze(r2, basis.value, 3600000));
-      btn(row, '明天 09:00', p, async () => { const date = new Date(); date.setDate(date.getDate() + 1); date.setHours(9, 0, 0, 0); await this.snooze(r2, basis.value, date.getTime() - Date.now()); });
+      const actions = el(row, 'div', undefined, 'flow-reminder-actions');
+      btn(actions, '推迟 10 分钟', p, () => this.snooze(r2, basis.value, 10 * 60000));
+      btn(actions, '推迟 1 小时', p, () => this.snooze(r2, basis.value, 3600000));
+      btn(actions, '明天 09:00', p, async () => { const date = new Date(); date.setDate(date.getDate() + 1); date.setHours(9, 0, 0, 0); await this.snooze(r2, basis.value, date.getTime() - Date.now()); });
+      if (index >= REMINDER_PREVIEW) { row.hidden = !expanded; extraRows.push(row); }
+    });
+    if (reminderTasks.length > REMINDER_PREVIEW) {
+      const more = btn(reminders, '', p, async () => {
+        expanded = !expanded;
+        this.remindersExpanded = expanded;
+        for (const row of extraRows) row.hidden = !expanded;
+        more.textContent = expanded ? '收起任务列表' : `展开其余 ${extraRows.length} 个任务`;
+        more.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+      });
+      more.classList.add('flow-reminder-more');
+      more.textContent = expanded ? '收起任务列表' : `展开其余 ${extraRows.length} 个任务`;
+      more.setAttribute('aria-expanded', expanded ? 'true' : 'false');
     }
 
     const countdown = this.section('倒数纪念', '重要日子与每年重复');
