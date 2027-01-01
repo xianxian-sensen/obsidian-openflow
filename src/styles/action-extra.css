@@ -159,24 +159,42 @@ button.flow-action-return-ball:focus-visible { outline: 2px solid var(--interact
 
 /* 总览：领域 → 项目 → 任务的可折叠思维导图式树。 */
 .flow-action-map{padding:4px 0 20px;min-width:0}
-.flow-action-map-caption{color:var(--flow-report-muted,var(--text-muted));font-size:var(--flow-font-small,12px);margin:0 0 12px 4px}
+.flow-action-map-toolbar{align-items:center;display:flex;flex-wrap:wrap;gap:8px 12px;margin:0 0 12px 4px}
+.flow-action-map-caption{color:var(--flow-report-muted,var(--text-muted));font-size:var(--flow-font-small,12px);margin:0}
+.flow-action-map-tools{align-items:center;display:flex;flex-wrap:wrap;gap:6px;margin-left:auto;min-width:0}
+.flow-action-map-tools .flow-core-button-compact{min-height:30px}
+.flow-action-map-search{background:transparent;border:1px solid var(--flow-report-border,var(--background-modifier-border));border-radius:6px;color:var(--flow-text,var(--text-normal));font:inherit;font-size:12px;height:30px;max-width:220px;min-width:140px;padding:0 9px}
+.flow-action-map-search:focus{border-color:var(--flow-accent,var(--interactive-accent));outline:none}
 .flow-action-map-node{margin:6px 0 6px 12px;position:relative}
 .flow-action-map-node::before{border-left:1px solid var(--flow-report-border,var(--background-modifier-border));content:'';inset:0 auto 0 -8px;position:absolute}
 .flow-action-map-node.is-area{margin-left:0}
 .flow-action-map-node.is-area::before{display:none}
-.flow-action-map-node summary{align-items:center;display:flex;gap:7px;list-style:none;min-height:36px;cursor:pointer}
+.flow-action-map-node.is-leaf{margin-bottom:2px;margin-top:2px}
+.flow-action-map-node > summary,.flow-action-map-node > .flow-action-map-summary{align-items:center;display:flex;gap:7px;min-height:36px;min-width:0}
+.flow-action-map-node > summary{list-style:none;cursor:pointer}
+.flow-action-map-node.is-leaf > .flow-action-map-summary{min-height:30px}
 .flow-action-map-node summary::-webkit-details-marker{display:none}
 .flow-action-map-node summary::before{color:var(--flow-report-muted,var(--text-muted));content:'›';font-size:18px;line-height:1;transform:rotate(0deg);transition:transform .12s ease;width:12px}
 .flow-action-map-node[open]>summary::before{transform:rotate(90deg)}
+.flow-action-map-node > summary.has-open{padding-right:34px}
 .flow-action-map-kind{border:1px solid var(--flow-report-border,var(--background-modifier-border));border-radius:999px;color:var(--flow-report-muted,var(--text-muted));font-size:10px;padding:2px 6px;white-space:nowrap}
 .flow-action-map-node.is-area>.flow-action-map-summary .flow-action-map-kind{border-color:color-mix(in srgb,var(--flow-accent,var(--interactive-accent)) 55%,var(--flow-report-border));color:var(--flow-accent,var(--interactive-accent))}
 .flow-action-map-node.is-project>.flow-action-map-summary .flow-action-map-kind{border-color:color-mix(in srgb,#7aa7d8 58%,var(--flow-report-border));color:color-mix(in srgb,#7aa7d8 78%,var(--flow-text,var(--text-normal)))}
 .flow-action-map-node.is-project.is-unclassified>.flow-action-map-summary .flow-action-map-kind{border-color:color-mix(in srgb,#7aa7d8 58%,var(--flow-report-border));color:color-mix(in srgb,#7aa7d8 78%,var(--flow-text,var(--text-normal)))}
-.flow-action-map-title.is-unclassified-title{color:#E95E78}
-.flow-action-map-title{background:none;border:0;color:var(--flow-text,var(--text-normal));font:inherit;font-weight:600;min-width:0;overflow:hidden;padding:2px 0;text-align:left;text-overflow:ellipsis;white-space:nowrap}
+.flow-action-map-title{background:none;border:0;color:var(--flow-text,var(--text-normal));flex:1 1 auto;font:inherit;font-weight:600;min-width:0;overflow:hidden;padding:2px 0;text-align:left;text-overflow:ellipsis;white-space:nowrap}
+.flow-action-map-title.is-unclassified-title{color:var(--flow-report-muted,var(--text-muted));font-style:italic;font-weight:500}
 .flow-action-map-title:hover{color:var(--flow-accent,var(--interactive-accent))}
-.flow-action-map-count{color:var(--flow-report-muted,var(--text-muted));font-size:11px;margin-left:auto;padding-right:8px}
+.flow-action-map-open{align-items:center;background:none;border:0;border-radius:6px;color:var(--flow-report-muted,var(--text-muted));cursor:pointer;display:inline-flex;height:28px;justify-content:center;padding:0;position:absolute;right:0;top:4px;width:28px;z-index:1}
+.flow-action-map-open:hover{background:var(--flow-fill,rgba(128,128,128,.14));color:var(--flow-accent,var(--interactive-accent))}
+.flow-action-map-open svg{height:15px;width:15px}
+.flow-action-map-count{color:var(--flow-report-muted,var(--text-muted));flex:none;font-size:11px;font-variant-numeric:tabular-nums;margin-left:auto;padding-right:0}
 .flow-action-map-children{border-left:1px solid var(--flow-report-border,var(--background-modifier-border));margin-left:6px;padding-left:8px}
+/* 未来规划标签：开始 / 截止 / 持续（同一天开始并结束为 开始 · 截止）。 */
+.obsidian-sim .is-action-page .flow-object-picker-row-right.is-tag.flow-action-log-tag{flex:0 0 auto;min-width:var(--flow-row-h-xl,44px);padding:2px 7px;white-space:nowrap;width:auto}
+.obsidian-sim .is-action-page .flow-object-picker-row-right.is-tag.flow-action-log-tag.is-start,
+.obsidian-sim .is-action-page .flow-object-picker-row-right.is-tag.flow-action-log-tag.is-both{background:var(--flow-report-accent-soft);color:var(--flow-link)}
+.obsidian-sim .is-action-page .flow-object-picker-row-right.is-tag.flow-action-log-tag.is-end{background:color-mix(in srgb,#d99a2b 16%,transparent);color:color-mix(in srgb,#d99a2b 70%,var(--flow-text,var(--text-normal)))}
+.obsidian-sim .is-action-page .flow-object-picker-row-right.is-tag.flow-action-log-tag.is-span{background:var(--flow-fill,rgba(128,128,128,.14));color:var(--flow-report-muted,var(--text-muted))}
 /* 往日行动：日期选择器与左右切换，桌面/手机都保持紧凑可点击。 */
 .flow-action-toolbar-date{display:flex;align-items:center;min-width:0}
 .flow-action-date-picker{display:flex;align-items:center;gap:6px;min-width:0}
@@ -187,6 +205,8 @@ button.flow-action-return-ball:focus-visible { outline: 2px solid var(--interact
 @media (max-width:560px){
   .flow-action-toolbar-date{order:3;width:100%;justify-content:center;padding-top:2px}
   .flow-action-date-label{font-size:12px}
+  .flow-action-map-tools{margin-left:0;width:100%}
+  .flow-action-map-search{flex:1 1 140px;max-width:none}
 }
 /* 行动页：任务/项目按状态筛选（横向 chip 条） */
 .flow-action-status-filter{margin:0 2px;padding:6px 2px 10px;display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}

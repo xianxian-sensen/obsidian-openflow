@@ -21,6 +21,7 @@ const ACTION_ICONS = {
   close: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"></path></svg>',
   help: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><path d="M12 17h.01"></path></svg>',
   edit: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>',
+  open: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M14 4h6v6"></path><path d="M20 4 10 14"></path><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"></path></svg>',
   chevLeft: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"></path></svg>',
   chevRight: '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"></path></svg>',
 };
@@ -434,24 +435,29 @@ function calendarPane(ctx) {
   const base = new Date(ctx.now.getFullYear(), ctx.now.getMonth() + offset, 1);
   const monthLabel = `${base.getFullYear()} 年 ${base.getMonth() + 1} 月`;
   const records = ctx.records.filter(r => (planType === 'task' ? vm.isTask(r) : vm.isProject(r)) && !vm.isDone(r));
-  // demo 口径：计划开始当天出现「日程」，计划结束当天出现「待办」；同一天两个日期只出现一次（日程优先）
+  // 计划开始日标「开始」、结束日标「截止」，跨天区间中间日期标「持续」；同一天开始并结束显示「开始 · 截止」。
   const byDay = new Map();
+  const monthStart = new Date(base.getFullYear(), base.getMonth(), 1);
+  const monthEnd = new Date(base.getFullYear(), base.getMonth() + 1, 0);
   for (const r of records) {
     const startD = vm.planStart(r);
     const endD = vm.planEnd(r);
-    const add = (d, kind) => {
-      if (!d || d.getMonth() !== base.getMonth() || d.getFullYear() !== base.getFullYear()) return;
-      const key = vm.dayKey(d);
+    if (!startD && !endD) continue;
+    let from = startD || endD;
+    let to = endD || startD;
+    if (from > to) [from, to] = [to, from];
+    let cursor = from < monthStart ? monthStart : new Date(from.getTime());
+    const last = to > monthEnd ? monthEnd : to;
+    while (cursor <= last) {
+      const key = vm.dayKey(cursor);
+      const isStart = !!startD && vm.dayKey(startD) === key;
+      const isEnd = !!endD && vm.dayKey(endD) === key;
+      const relation = isStart && isEnd ? 'both' : isStart ? 'start' : isEnd ? 'end' : 'span';
+      const label = relation === 'both' ? '开始 · 截止' : relation === 'start' ? '开始' : relation === 'end' ? '截止' : '持续';
       if (!byDay.has(key)) byDay.set(key, []);
-      const list = byDay.get(key);
-      if (list.some(x => x.r === r)) {
-        if (kind === 'schedule') list.find(x => x.r === r).kind = 'schedule';
-        return;
-      }
-      list.push({ r, day: d, kind });
-    };
-    add(startD, 'schedule');
-    add(endD, 'todo');
+      byDay.get(key).push({ r, day: new Date(cursor.getTime()), relation, label });
+      cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + 1);
+    }
   }
   const createKey = state.actionCreateDate;
   const openCreate = key => { state.actionCreateDate = key; if (ctx.rerender) ctx.rerender(); };
@@ -478,13 +484,11 @@ function calendarPane(ctx) {
       h('span', { class: 'flow-action-log-day', text: String(day) }),
       h('span', { class: 'flow-action-log-weekday', text: isToday ? '今天' : weekday })));
     const itemsEl = h('div', { class: 'flow-action-log-items' });
-    for (const { r, kind } of items) {
-      const isSchedule = kind === 'schedule' || !!(r.fm && (r.fm['提醒'] || r.fm['日程'] || r.fm['重复']));
-      const tag = isSchedule ? '日程' : '待办';
+    for (const { r, relation, label } of items) {
       itemsEl.appendChild(h('div', { class: 'flow-action-log-item' },
         h('div', { class: 'flow-action-log-detail' },
           h('button', { class: 'flow-action-log-title', type: 'button', text: r.name, onClick: () => ctx.actions && ctx.actions.openPath && ctx.actions.openPath(r.path) })),
-        h('span', { class: 'flow-object-picker-row-right is-tag is-type flow-action-log-tag' + (isSchedule ? ' is-schedule' : ''), text: tag })));
+        h('span', { class: `flow-object-picker-row-right is-tag is-type flow-action-log-tag is-${relation}`, 'data-relation': relation, text: label })));
     }
     rowEl.appendChild(itemsEl);
     if (!isOpen) {
@@ -569,19 +573,42 @@ function overviewNode(ctx, record, kind, children = []) {
   const state = ctx.state || (ctx.state = {});
   const openMap = state.actionOverviewOpen || (state.actionOverviewOpen = {});
   const key = record ? record.path : kind;
-  const open = openMap[key] !== false;
+  const hasChildren = children.length > 0;
+  const open = Object.prototype.hasOwnProperty.call(openMap, key) ? !!openMap[key] : kind === 'area';
   const label = kind === 'area' ? '领域' : kind === 'project' ? '项目' : '任务';
-  const node = h('details', { class: ['flow-action-map-node', `is-${kind}`, !record ? 'is-unclassified' : ''], open: open ? true : undefined });
-  node.addEventListener('toggle', () => { openMap[key] = node.open; });
-  const summary = h('summary', { class: 'flow-action-map-summary' },
-    h('span', { class: 'flow-action-map-kind', text: label }),
-    h('button', { class: ['flow-action-map-title', !record ? 'is-unclassified-title' : ''], type: 'button', text: record ? record.name : '未归类', onClick: e => { e.preventDefault(); if (record && ctx.actions?.openPath) ctx.actions.openPath(record.path); } }),
-    record ? h('span', { class: 'flow-action-map-count', text: children.length ? String(children.length) : '' }) : null);
-  node.appendChild(summary);
-  if (children.length) {
+  const title = record ? record.name : '未归类';
+  const titleClass = ['flow-action-map-title', !record ? 'is-unclassified-title' : ''];
+  const count = kind !== 'task' || hasChildren
+    ? h('span', { class: 'flow-action-map-count', text: String(children.length) })
+    : null;
+  const nodeClass = ['flow-action-map-node', `is-${kind}`, !record ? 'is-unclassified' : '', !hasChildren ? 'is-leaf' : ''];
+  let node;
+  if (hasChildren) {
+    node = h('details', { class: nodeClass, 'data-key': key, 'data-name': title.toLowerCase(), open: open ? true : undefined });
+    node.addEventListener('toggle', () => { openMap[key] = node.open; });
+    const summary = h('summary', { class: ['flow-action-map-summary', record ? 'has-open' : ''].join(' ') },
+      h('span', { class: 'flow-action-map-kind', text: label }),
+      h('span', { class: titleClass, text: title }),
+      count);
+    node.appendChild(summary);
+    if (record) {
+      node.appendChild(h('button', {
+        class: 'flow-action-map-open', type: 'button', title: `打开「${title}」`, 'aria-label': `打开「${title}」`, html: ACTION_ICONS.open,
+        onClick: e => { e.preventDefault(); e.stopPropagation(); if (ctx.actions?.openPath) ctx.actions.openPath(record.path); },
+      }));
+    }
     const branch = h('div', { class: 'flow-action-map-children' });
     children.forEach(child => branch.appendChild(child));
     node.appendChild(branch);
+  } else {
+    node = h('div', { class: nodeClass, 'data-name': title.toLowerCase() });
+    const titleEl = record
+      ? h('button', { class: titleClass, type: 'button', text: title, onClick: () => { if (ctx.actions?.openPath) ctx.actions.openPath(record.path); } })
+      : h('span', { class: titleClass, text: title });
+    node.appendChild(h('div', { class: 'flow-action-map-summary' },
+      h('span', { class: 'flow-action-map-kind', text: label }),
+      titleEl,
+      count));
   }
   return node;
 }
@@ -611,12 +638,52 @@ function overviewPane(ctx) {
   const taskNode = task => overviewNode(ctx, task, 'task');
   const projectNode = project => overviewNode(ctx, project, 'project', (projectTasks.get(project.path) || []).map(taskNode));
   const roots = h('div', { class: 'flow-action-map' });
-  roots.appendChild(h('div', { class: 'flow-action-map-caption', text: '领域 → 项目 → 任务' }));
   areas.forEach(area => roots.appendChild(overviewNode(ctx, area, 'area', (areaProjects.get(area.path) || []).map(projectNode))));
   if (looseProjects.length) roots.appendChild(overviewNode(ctx, null, 'area', looseProjects.map(projectNode)));
   if (looseTasks.length) roots.appendChild(overviewNode(ctx, null, 'project', looseTasks.map(taskNode)));
   if (!areas.length && !projects.length && !tasks.length) roots.appendChild(h('div', { class: 'flow-action-empty', text: '还没有领域、项目或任务。' }));
-  return h('section', { class: 'flow-report-actions-overview-section flow-action-pane' }, roots);
+  const state = ctx.state || (ctx.state = {});
+  const openMap = state.actionOverviewOpen || (state.actionOverviewOpen = {});
+  const input = h('input', {
+    class: 'flow-action-map-search', type: 'search', placeholder: '搜索领域、项目或任务', 'aria-label': '搜索总览',
+  });
+  input.value = state.actionOverviewQuery || '';
+  const setAllOpen = open => {
+    const keys = Array.from(roots.querySelectorAll('details.flow-action-map-node')).map(node => node.dataset.key).filter(Boolean);
+    for (const key of keys) openMap[key] = open;
+    if (ctx.rerender) ctx.rerender();
+  };
+  const applyFilter = () => {
+    const q = input.value.trim().toLowerCase();
+    state.actionOverviewQuery = input.value;
+    const walk = (node, ancestorMatch = false) => {
+      const own = !q || String(node.dataset.name || '').includes(q);
+      const forceShow = !q || ancestorMatch || own;
+      let childHit = false;
+      const branch = Array.from(node.children).find(el => el.classList && el.classList.contains('flow-action-map-children'));
+      if (branch) {
+        for (const child of Array.from(branch.children)) {
+          if (child.classList && child.classList.contains('flow-action-map-node') && walk(child, forceShow)) childHit = true;
+        }
+      }
+      const show = forceShow || childHit;
+      node.hidden = !show;
+      if (q && show && node.tagName === 'DETAILS') node.open = true;
+      return show;
+    };
+    for (const node of Array.from(roots.children)) {
+      if (node.classList && node.classList.contains('flow-action-map-node')) walk(node);
+    }
+  };
+  input.addEventListener('input', applyFilter);
+  const toolbar = h('div', { class: 'flow-action-map-toolbar' },
+    h('div', { class: 'flow-action-map-caption', text: '领域 → 项目 → 任务' }),
+    h('div', { class: 'flow-action-map-tools' },
+      input,
+      h('button', { class: 'flow-core-button-neutral flow-core-button-compact', type: 'button', text: '全部展开', onClick: () => setAllOpen(true) }),
+      h('button', { class: 'flow-core-button-neutral flow-core-button-compact', type: 'button', text: '全部收起', onClick: () => setAllOpen(false) })));
+  if (state.actionOverviewQuery) applyFilter();
+  return h('section', { class: 'flow-report-actions-overview-section flow-action-pane' }, toolbar, roots);
 }
 
 function render(root, ctx, opts = {}) {
