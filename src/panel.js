@@ -1,4 +1,5 @@
 'use strict';
+const { isImeEnter } = require('./ui/ime');
 const {POINTS,points}=require('./rewards');
 /* Six operational panels. Markdown remains the source of capture/object data.
  * Optional persisted UI settings: quickActions, habitsEnabled, recentEnabled.
@@ -438,7 +439,8 @@ class PanelView extends ItemView {
       finally { save.disabled = false; }
     }, 'flow-primary flow-send');
     area.onkeydown = e => {
-      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); save.click(); }
+      if (isImeEnter(e)) return;
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); save.click(); }
     };
 
     const layout = el(this.body, 'div', 'flow-capture-layout');

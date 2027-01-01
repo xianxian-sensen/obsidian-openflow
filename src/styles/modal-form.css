@@ -98,7 +98,7 @@
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
-.flow-form-row-full {
+.flow-form-row.flow-form-row-full {
   grid-template-columns: minmax(0, 1fr);
 }
 .flow-form-row-full .flow-form-label {
@@ -696,6 +696,9 @@
     grid-template-columns: 68px minmax(0, 1fr);
     gap: 10px;
   }
+  .flow-form-row.flow-form-row-full {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .flow-form-pill-date {
     flex: 1 1 180px;
     min-width: 160px;
@@ -816,4 +819,11 @@
 .flow-timeline-event-summary {
   margin-bottom: 8px;
   font-weight: 600;
+}
+.flow-confirm-message {
+  margin: 0 0 6px;
+  color: var(--flow-form-text);
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
 }

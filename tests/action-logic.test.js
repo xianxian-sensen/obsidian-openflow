@@ -47,6 +47,22 @@ test('编辑铅笔放在任务行最右侧，不再挤在左侧操作区',()=>{
  assert.equal(edit.closest('.flow-action-trow-acts'),null,'编辑铅笔不应留在左侧操作区');
 });
 
+test('移动端到期标签保留逾期、剩余和今天方向词',()=>{
+ const keyAt=offset=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+offset);return vm.dayKey(d);};
+ const late=draw([rec('逾期','todo',{due_date:keyAt(-1)})],{actionStatus:'all'});
+ assert.equal(late.querySelector('.flow-action-due-days').textContent,'逾期1天');
+ const today=draw([rec('今天','todo',{due_date:keyAt(0)})],{actionStatus:'all'});
+ assert.equal(today.querySelector('.flow-action-due-days').textContent,'今天');
+ const soon=draw([rec('剩余','todo',{due_date:keyAt(3)})],{actionStatus:'all'});
+ assert.equal(soon.querySelector('.flow-action-due-days').textContent,'剩3天');
+});
+test('设为今天按钮使用明确文案、图标和无障碍名称',()=>{
+ const root=draw([rec('未来','todo',{start_date:'2099-01-01'})],{actionStatus:'all'});
+ const btn=root.querySelector('.flow-action-mini-secondary');
+ assert.match(btn.textContent,/设为今天/);
+ assert(btn.querySelector('.flow-action-mini-date-icon svg'));
+ assert.equal(btn.getAttribute('aria-label'),'把计划结束设成今天');
+});
 test('今天按钮保留原有开始和截止时间，不把时分降成纯日期',()=>{
  let args;const root=draw([rec('带时间','todo',{start_date:'2099-01-01T09:30',due_date:'2099-01-03T18:00'})],{}, {schedule(...a){args=a;}});
  root.querySelector('.flow-action-mini-secondary').click();

@@ -49,3 +49,20 @@ test('侧边栏关联任务弹窗：输入关键字筛选任务，点一下即�
  const raw=p.core.index.get(host.path).rawFm;
  assert.match(String(raw['关联任务']||''),/买牛奶/);
 });
+
+test('可搜索选择器：中文输入法选字回车不误选项目',()=>{
+ const parent=document.createElement('div');
+ const picked=[];
+ searchSelect(parent,{options:[{value:'a',label:'买牛奶'},{value:'b',label:'写周报'}],onPick:o=>picked.push(o.value)});
+ const input=parent.querySelector('.flow-search-select-input');
+ const ev=new window.KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true});
+ Object.defineProperty(ev,'isComposing',{value:true});
+ input.dispatchEvent(ev);
+ assert.deepEqual(picked,[]);
+ const ev229=new window.KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true});
+ Object.defineProperty(ev229,'keyCode',{value:229});
+ input.dispatchEvent(ev229);
+ assert.deepEqual(picked,[]);
+ input.dispatchEvent(new window.KeyboardEvent('keydown',{key:'Enter'}));
+ assert.deepEqual(picked,['a']);
+});

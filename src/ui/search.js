@@ -1,4 +1,5 @@
 'use strict';
+const { isImeEvent } = require('./ime');
 /**
  * 可搜索选择器（手机友好）。用于侧边栏呼出的「选择任务 / 项目 / 对象」弹窗。
  *
@@ -87,6 +88,7 @@ function searchSelect(parent, opts = {}) {
   };
   input.oninput = () => { state.active = 0; render(); };
   input.onkeydown = e => {
+    if (isImeEvent(e)) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       state.active = Math.max(0, Math.min(state.filtered.length - 1, state.active + (e.key === 'ArrowDown' ? 1 : -1)));

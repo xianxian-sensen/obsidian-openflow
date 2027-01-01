@@ -5,6 +5,7 @@
  * 结构与类名照抄 demo（design/dom/panel-*.html），样式来自 src/styles/imported.css。
  */
 const { h, svg, surface, fmtNum, dateCN, shortMD, dayKey, pad2, weekdayCN, isoWeek } = require('../ui/dom');
+const { isImeEnter } = require('../ui/ime');
 const vm = require('../ui/vm');
 const M = require('../model');
 const { track } = require('../usage-log');
@@ -604,7 +605,13 @@ function capturePanel(ctx) {
       if (ctx.rerender) return ctx.rerender();
     });
   };
-  input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); } });
+  input.addEventListener('keydown', e => {
+    if (isImeEnter(e)) return;
+    if (e.key === 'Enter' && !e.shiftKey) {
+      if (ctx.mobile) return; // 手机没有 Shift，回车留给换行，发送走右侧按钮
+      e.preventDefault(); submit();
+    }
+  });
   const expandInput = () => {
     input.classList.add('is-expanded');
     input.style.height = '120px';
@@ -911,7 +918,13 @@ function creationPanel(ctx) {
     h('div', { class: 'flow-scratch-buffer-hint', text: '⏎ 保存 · ⇧⏎ 换行' }),
     h('button', { class: 'flow-scratch-buffer-submit flow-core-icon-button', type: 'button', 'aria-label': '保存到草稿', title: '保存到草稿', html: ICON.send, onClick: send }));
   // demo: ⏎ 保存、⇧⏎ 换行
-  input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
+  input.addEventListener('keydown', e => {
+    if (isImeEnter(e)) return;
+    if (e.key === 'Enter' && !e.shiftKey) {
+      if (ctx.mobile) return; // 手机没有 Shift，回车留给换行，保存走右侧按钮
+      e.preventDefault(); send();
+    }
+  });
   const toolbar = h('div', { class: 'flow-scratch-buffer-toolbar' },
     h('div', { class: 'flow-scratch-buffer-preview-lines' },
       h('span', { class: 'flow-scratch-buffer-preview-label', text: '折叠显示' }),

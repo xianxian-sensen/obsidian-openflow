@@ -202,10 +202,12 @@ function bigValue(value, unit) {
   return [node, unit ? h('span', { class: 'flow-unit flow-dash-unit', text: unit }) : null];
 }
 function deltaBlock(lead, value, unit) {
-  return h('span', { class: 'flow-dash-muted flow-dash-delta', title: `${lead} ${value}${unit || ''}` },
+  const tight = unit === '%';
+  const shown = `${value}${tight ? '' : unit ? ' ' : ''}${unit || ''}`;
+  return h('span', { class: 'flow-dash-muted flow-dash-delta', title: `${lead} ${shown}`.trim() },
     h('span', { class: 'flow-dash-delta-lead' }, h('i', { 'aria-hidden': 'true' }), h('span', { text: lead })),
     h('b', { class: 'flow-dash-delta-value' },
-      h('span', { text: String(value) }), unit ? h('span', { class: 'flow-unit', text: unit }) : null));
+      h('span', { text: String(value) }), unit ? h('span', { class: 'flow-unit' + (tight ? ' is-tight' : ''), text: unit }) : null));
 }
 function tickBar(value, opts = {}) {
   const r = Math.max(0, Math.min(1, Number(value) || 0));

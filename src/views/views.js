@@ -1,5 +1,6 @@
 'use strict';
 const { resolveDark, themeModal } = require('../theme');
+const { confirmAction } = require('../ui/confirm');
 const R = require('../rewards');
 /*
  * src/views/views.js — Obsidian ItemView wrappers for the three OpenFlow views.
@@ -140,7 +141,14 @@ async function buildCtx(plugin, view, tab) {
       schedule(path, start, end) { return p.core.schedule(path, start, end); },
       capture(text, date) { return p.core.capture(text, date); },
       convertCapture(c, type, title) { return p.core.convertCapture(c, type, title); },
-      deleteCapture(c) { return p.core.deleteCapture(c); },
+      deleteCapture(c) {
+        return confirmAction(p, {
+          title: '删除这条速记？',
+          body: '仅删除日笔记中的这条快速捕捉，不会删除整篇日笔记。删除后无法恢复。',
+          confirmText: '删除',
+          danger: true,
+        }).then(ok => ok ? p.core.deleteCapture(c) : false);
+      },
       refresh() { if (view) view.render(); else p.refreshViews(); },
       toggleTheme() { return p.runAction('theme'); },
       pickTheme() { new ThemeColorModal(p).open(); },
@@ -323,7 +331,18 @@ async function buildCtx(plugin, view, tab) {
       help(title, body) { new HelpModal(p, title, body).open(); },
       editGoal(path, words) { new WritingGoalModal(p, path, words).open(); },
       editSprint() { new SprintModal(p).open(); },
-      deleteDraft(id) { p.data.drafts = (p.data.drafts || []).filter(d => d.id !== id); return p.guard(() => p.saveData()).then(() => ctx.rerender && ctx.rerender()); },
+      deleteDraft(id) {
+        return confirmAction(p, {
+          title: '删除这份草稿？',
+          body: '删除后无法恢复，不会修改原文档。',
+          confirmText: '删除',
+          danger: true,
+        }).then(ok => {
+          if (!ok) return false;
+          p.data.drafts = (p.data.drafts || []).filter(d => d.id !== id);
+          return p.guard(() => p.saveData()).then(() => ctx.rerender && ctx.rerender());
+        });
+      },
       close() { try { if (view && view.leaf) view.leaf.detach(); } catch (_) { /* ignore */ } },
       openSettings() { p.openSettings(); },
 

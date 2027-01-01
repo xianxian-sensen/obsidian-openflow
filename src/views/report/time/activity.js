@@ -8,18 +8,20 @@ const { heatBreakpoints, heatLevel } = require('../charts');
 const WEEK_LABELS = ['一', '二', '三', '四', '五', '六', '日'];
 
 function sumRange(dayMap, from, to) {
+  const startKey = u.dayKeyOf(from), endKey = u.dayKeyOf(to);
   let total = 0;
   for (const [key, value] of dayMap) {
-    const d = u.parseDay(key);
-    if (d >= u.startOfDay(from) && d <= u.startOfDay(to)) total += value;
+    const k = String(key);
+    if (k >= startKey && k <= endKey) total += value;
   }
   return total;
 }
 function activeDays(dayMap, from, to) {
+  const startKey = u.dayKeyOf(from), endKey = u.dayKeyOf(to);
   let n = 0;
   for (const [key, value] of dayMap) {
-    const d = u.parseDay(key);
-    if (value > 0 && d >= u.startOfDay(from) && d <= u.startOfDay(to)) n++;
+    const k = String(key);
+    if (value > 0 && k >= startKey && k <= endKey) n++;
   }
   return n;
 }
@@ -60,6 +62,12 @@ function render(ctx) {
   const todayKey = u.dayKeyOf(now);
   const today = dayMap.get(todayKey) || 0;
   const yesterday = dayMap.get(u.dayKeyOf(u.addDays(now, -1))) || 0;
+  const todayDiff = today - yesterday;
+  const todayDelta = u.deltaBlock(
+    todayDiff > 0 ? '比昨天多' : todayDiff < 0 ? '比昨天少' : '比昨天',
+    todayDiff === 0 ? '持平' : fmtNum(Math.abs(todayDiff)),
+    todayDiff === 0 ? '' : '分钟'
+  );
   const last7Start = u.addDays(now, -6);
   const prev7Start = u.addDays(now, -13);
   const week = sumRange(dayMap, last7Start, now);
@@ -82,7 +90,7 @@ function render(ctx) {
       label: '今天', icon: u.ICONS.sun,
       desc: '今天有编辑的分钟数：一分钟里有过编辑就算 1 分钟，每小时最多 60 分钟。',
       value: today, unit: ' 分钟',
-      delta: u.deltaBlock('比昨天', u.fmtSigned(today - yesterday), ''),
+      delta: todayDelta,
       foot: [h('span', { text: `最多的一天 ${fmtNum(maxDay)} 分钟` })],
       tail: u.tickBar(maxDay ? today / maxDay : 0),
     }),

@@ -15,6 +15,13 @@
 .view-content.openflow-host .flow-core-report-header{position:sticky;top:0;z-index:6}
 /* 手机端行动行只保留「完成」小按钮，「今天」按钮在窄屏隐藏（与 demo 手机版一致） */
 .obsidian-sim.is-mobile .flow-action-checklist .flow-action-mini.flow-action-mini-secondary{display:none}
+
+/* 到期短标签必须保留“逾期/剩/今天”方向词，不能只显示数字 */
+.obsidian-sim .flow-action-checklist .flow-action-due-short,
+.obsidian-sim .flow-action-checklist .flow-action-due-days{font-size:11px;line-height:1.3;white-space:nowrap;font-variant-numeric:tabular-nums}
+.flow-action-mini-date-icon{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;flex:0 0 auto}
+.flow-action-mini-date-icon svg{width:100%;height:100%}
+.obsidian-sim .flow-action-mini.flow-action-mini-secondary{gap:4px}
 /* 手机端范围切换不显示「自定义」（与 demo 手机版一致） */
 .obsidian-sim.is-mobile .flow-report-range-button[data-range-kind="custom"]{display:none}
 /* 手机端底部是 Obsidian 悬浮工具栏，给报表/行动内容留出空间，避免最后一行被挡住 */

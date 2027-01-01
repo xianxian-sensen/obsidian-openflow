@@ -5,6 +5,7 @@
  */
 const { Modal } = require('obsidian');
 const modalForm = require('./modal-form');
+const { isImeEnter } = require('./ime');
 
 class LinePromptModal extends Modal {
   constructor(plugin, opts) {
@@ -35,7 +36,8 @@ class LinePromptModal extends Modal {
       onClick: () => { this.submit(input.value); },
     });
     input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); this.submit(input.value); }
+      if (isImeEnter(e)) return;
+      if (e.key === 'Enter') { e.preventDefault(); this.submit(input.value); }
       else if (e.key === 'Escape') { e.preventDefault(); this.close(); }
     });
     window.setTimeout(() => { try { input.focus(); } catch (_) { /* ignore */ } }, 0);

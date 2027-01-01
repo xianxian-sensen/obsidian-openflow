@@ -1,5 +1,6 @@
 'use strict';
 const { rewardOf, validPoints } = require('../rewards');
+const { isImeEnter } = require('../ui/ime');
 /*
  * 「FLO.W 行动」视图（今日行动 / 未来规划 / 未读剪藏）
  * 结构与类名照抄 demo（design/dom/desktop-action.html）。
@@ -77,19 +78,18 @@ function dueInfo(r) {
   const due = vm.dueDate(r);
   if (!due) return null;
   const diff = vm.daysBetween(new Date(), due);
-  if (diff < 0) return { text: `逾期 ${-diff} 天`, late: true, title: `计划结束 ${due.getFullYear()}/${due.getMonth() + 1}/${due.getDate()}（已逾期 ${-diff} 天）` };
-  if (diff === 0) return { text: '今天截止', late: false, title: '今天截止' };
-  return { text: `剩 ${diff} 天`, late: false, title: `计划结束 ${due.getFullYear()}/${due.getMonth() + 1}/${due.getDate()}` };
+  if (diff < 0) return { text: `逾期 ${-diff} 天`, compact: `逾期${-diff}天`, late: true, title: `计划结束 ${due.getFullYear()}/${due.getMonth() + 1}/${due.getDate()}（已逾期 ${-diff} 天）` };
+  if (diff === 0) return { text: '今天截止', compact: '今天', late: false, title: '今天截止' };
+  return { text: `剩 ${diff} 天`, compact: `剩${diff}天`, late: false, title: `计划结束 ${due.getFullYear()}/${due.getMonth() + 1}/${due.getDate()}` };
 }
 function dueEl(r) {
   const info = vm.isDone(r) ? null : dueInfo(r);
   if (!info) return h('span', { class: 'flow-action-plan' }, '');
-  const short = info.text === '今天截止' ? '今' : info.late ? info.text.replace('逾期 ', '') : info.text.replace('剩 ', '');
-  const quiet = !info.late && info.text !== '今天截止';
+  const quiet = !info.late && info.compact !== '今天';
   return h('span', { class: ['flow-action-due', quiet ? 'is-quiet' : ''], title: info.title },
     h('span', { class: 'flow-action-due-full', text: info.text }),
-    h('span', { class: 'flow-action-due-short', text: short }),
-    h('span', { class: 'flow-action-due-days', text: short }));
+    h('span', { class: 'flow-action-due-short', text: info.compact }),
+    h('span', { class: 'flow-action-due-days', text: info.compact }));
 }
 const planText = d => d ? `${d.getMonth() + 1} 月 ${d.getDate()} 日` : '';
 
@@ -109,7 +109,8 @@ function miniButtons(ctx, r, isProject) {
   },
   h('span', { class: 'flow-action-status-mark', html: taskMark(mark) }),
   h('span', { class: 'flow-action-mini-full', text: label }));
-  const today = h('button', { class: 'flow-core-button-neutral flow-core-button-compact flow-action-mini flow-action-mini-secondary', type: 'button', title: '把计划结束设成今天', onClick: () => {
+  const dateIcon = '<svg class="svg-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path><path d="m9 16 2 2 4-4"></path></svg>';
+  const today = h('button', { class: 'flow-core-button-neutral flow-core-button-compact flow-action-mini flow-action-mini-secondary', type: 'button', title: '把计划结束设成今天', 'aria-label': '把计划结束设成今天', onClick: () => {
     const today0 = new Date();
     const planned = vm.planStart(r);
     const start = planned && vm.daysBetween(today0, planned) <= 0 ? planned : today0;
@@ -119,7 +120,7 @@ function miniButtons(ctx, r, isProject) {
     const startValue = vm.dayKey(start) + timeOf(rawStart);
     const endValue = vm.dayKey(today0) + timeOf(rawEnd);
     if (ctx.actions && ctx.actions.schedule) ctx.actions.schedule(r.path, startValue, endValue);
-  } }, h('span', { class: 'flow-action-mini-full', text: '今天' }), h('span', { class: 'flow-action-mini-short', text: '今' }));
+  } }, h('span', { class: 'flow-action-mini-date-icon', html: dateIcon }), h('span', { class: 'flow-action-mini-full', text: '设为今天' }));
   return h('div', { class: 'flow-action-trow-acts' }, statusButton, done ? null : today);
 }
 
@@ -372,7 +373,8 @@ function taskQuickCreate(ctx) {
     taskCreateRequest(ctx, text);
   };
   input.addEventListener('keydown', e => {
-    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); submit(); }
+    if (isImeEnter(e)) return;
+    if (e.key === 'Enter') { e.preventDefault(); submit(); }
     else if (e.key === 'Escape') { e.preventDefault(); input.value = ''; }
   });
   return h('div', { class: 'flow-action-log-create flow-action-task-create' },
@@ -412,7 +414,8 @@ function agendaCreate(ctx, key) {
   const submit = () => agendaCreateRequest(ctx, key, input.value);
   const cancel = () => { delete (ctx.state || {}).actionCreateDate; if (ctx.rerender) ctx.rerender(); };
   input.addEventListener('keydown', e => {
-    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); submit(); }
+    if (isImeEnter(e)) return;
+    if (e.key === 'Enter') { e.preventDefault(); submit(); }
     else if (e.key === 'Escape') { e.preventDefault(); cancel(); }
   });
   setTimeout(() => { try { input.focus(); } catch (_) { /* ignore */ } }, 0);
