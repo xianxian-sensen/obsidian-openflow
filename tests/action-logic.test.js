@@ -37,3 +37,12 @@ test('项目清单方标也打开状态选择器，包括已完成项目',()=>{
  const calls=[];const root=draw([{...rec('已完成项目','done'),type:'Project'}],{actionList:'project',actionStatus:'all'},{changeStatus:path=>calls.push(path),complete:()=>calls.push('意外完成')});
  const b=root.querySelector('.flow-action-status-control');assert(b);b.click();assert.deepEqual(calls,['已完成项目.md']);
 });
+
+test('编辑铅笔放在任务行最右侧，不再挤在左侧操作区',()=>{
+ const root=draw([rec('要编辑的任务')]);
+ const trow=root.querySelector('.flow-action-trow');
+ const edit=trow.querySelector('.flow-action-edit');
+ assert.ok(edit,'任务行应有编辑铅笔');
+ assert.equal(trow.lastElementChild,edit,'编辑铅笔应是任务行最后一个元素');
+ assert.equal(edit.closest('.flow-action-trow-acts'),null,'编辑铅笔不应留在左侧操作区');
+});

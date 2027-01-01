@@ -194,3 +194,20 @@ button.flow-action-return-ball:focus-visible { outline: 2px solid var(--interact
 .flow-action-status-chip{flex-shrink:0;min-height:30px;padding:0 12px;border:1px solid var(--flow-border,#38383c);border-radius:999px;background:var(--flow-fill,#2e2e32);color:var(--flow-muted,#a1a1a8);font-family:inherit;font-size:12px;line-height:1;cursor:pointer;transition:background-color .12s ease,border-color .12s ease,color .12s ease}
 .flow-action-status-chip:hover{border-color:var(--flow-accent,var(--interactive-accent));color:var(--flow-text,#dcdcde)}
 .flow-action-status-chip.is-active{background:var(--flow-fill-active,#414146);background:color-mix(in srgb,var(--flow-accent,var(--interactive-accent)) 22%,var(--flow-surface,#1e1e20));border-color:var(--flow-accent,var(--interactive-accent));color:var(--flow-text,#dcdcde);font-weight:600}
+
+/* 行动页任务行：编辑铅笔固定放在最右侧，不再挤在左侧状态按钮旁。 */
+.obsidian-sim .is-action-page .flow-report-actions-section .flow-action-checklist{grid-template-columns:var(--flow-action-acts-col,auto) minmax(0,1fr) auto auto auto auto auto}
+.obsidian-sim .is-action-page .flow-action-trow>.flow-action-edit{justify-self:end;align-self:center}
+@container flow-actions (max-width: 640px){
+  .obsidian-sim .is-action-page .flow-report-actions-section .flow-action-checklist{grid-template-columns:auto minmax(0,1fr) auto auto auto}
+}
+@container flow-actions (max-width: 440px){
+  .obsidian-sim:not(.is-mobile) .flow-report-actions-section .flow-action-checklist{grid-template-columns:calc(var(--flow-row-h-xs) * 2 + var(--flow-space-pair)) minmax(0,1fr) auto auto auto}
+}
+@container flow-actions (max-width: 380px){
+  .obsidian-sim:not(.is-mobile) .flow-report-actions-section .flow-action-checklist{grid-template-columns:calc(var(--flow-row-h-xs) * 2 + var(--flow-space-pair)) minmax(0,1fr) auto auto}
+}
+@container flow-actions (max-width: 560px){
+  .obsidian-sim .is-action-page.is-mobile .flow-action-checklist>.flow-action-trow{grid-template-columns:auto minmax(0,1fr) auto auto}
+  .obsidian-sim.is-mobile .flow-core-report-root.is-action-page .flow-action-checklist>.flow-action-trow:not(.is-head){grid-template-columns:auto minmax(0,1fr) auto auto}
+}

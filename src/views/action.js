@@ -115,8 +115,12 @@ function miniButtons(ctx, r, isProject) {
     const start = planned && vm.daysBetween(today0, planned) <= 0 ? planned : today0;
     if (ctx.actions && ctx.actions.schedule) ctx.actions.schedule(r.path, vm.dayKey(start), vm.dayKey(today0));
   } }, h('span', { class: 'flow-action-mini-full', text: '今天' }), h('span', { class: 'flow-action-mini-short', text: '今' }));
+  return h('div', { class: 'flow-action-trow-acts' }, statusButton, done ? null : today);
+}
+
+function editButton(ctx, r, isProject) {
   const editLabel = isProject ? '编辑项目' : '编辑任务';
-  const editButton = h('button', {
+  return h('button', {
     class: 'flow-core-icon-button-compact flow-action-edit',
     type: 'button',
     'aria-label': `${editLabel}：${r.name}`,
@@ -124,7 +128,6 @@ function miniButtons(ctx, r, isProject) {
     html: ACTION_ICONS.edit,
     onClick: e => { if (e && e.stopPropagation) e.stopPropagation(); ctx.actions?.editObject?.(r.path); },
   });
-  return h('div', { class: 'flow-action-trow-acts' }, statusButton, done ? null : today, editButton);
 }
 
 function row(ctx, r, { isProject } = {}) {
@@ -135,7 +138,8 @@ function row(ctx, r, { isProject } = {}) {
     h('button', { class: 'flow-action-row-title', type: 'button', text: r.name, onClick: () => ctx.actions && ctx.actions.openPath && ctx.actions.openPath(r.path) }),
     h('div', { class: 'flow-action-trow-meta' }, statusTag(r), dueEl(r), r.type === 'Task' && validPoints(rewardOf(r.fm)) ? h('span', { class: 'flow-action-reward', text: '+' + rewardOf(r.fm) + ' 积分' }) : null),
     h('span', { class: 'flow-action-plan', text: planText(start) }),
-    h('span', { class: 'flow-action-plan', text: planText(end) }));
+    h('span', { class: 'flow-action-plan', text: planText(end) }),
+    editButton(ctx, r, isProject));
 }
 
 const TIER_DESC = {
