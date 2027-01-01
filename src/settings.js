@@ -8,6 +8,7 @@ const TM = require('./task-model');
 const Diagnostics = require('./diagnostics');
 const usageLog = require('./usage-log');
 const { styleRoot, themeModal } = require('./theme');
+const { parseColor, contrast } = require('./ui/color');
 
 function el(parent, tag, text, cls) { const n = document.createElement(tag); if (tag === 'input') n.type = 'text'; if (text !== undefined) n.textContent = String(text); if (cls) n.className = cls; parent.appendChild(n); return n; }
 function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
@@ -15,6 +16,19 @@ function safe(p, fn) { return async (...args) => { try { await fn(...args); } ca
 function btn(parent, text, p, fn, variant) { const b = el(parent, 'button', text, 'flow-setting-button' + (variant ? ' ' + variant : '')); b.type = 'button'; b.onclick = safe(p, fn); return b; }
 function icon(parent, name, cls) { const n = el(parent, 'span', undefined, cls || 'flow-icon'); setIcon(n, name); return n; }
 function id() { return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8); }
+/** 在浅色强调色上选深墨字、深色强调色上选白字，保证设置页主按钮和强调文字可读。 */
+function accentInk(value) {
+  const hex = parseColor(value || '#86c5a8') || '#86c5a8';
+  const csv = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(',');
+  const dark = '#10231b', white = '#ffffff';
+  return contrast(csv, '16,35,27') >= contrast(csv, '255,255,255') ? dark : white;
+}
+function applySettingsAccent(root, p) {
+  if (!root || !root.style) return;
+  const accent = (p && p.settings && p.settings.accent) || '#86c5a8';
+  root.style.setProperty('--flow-accent', accent);
+  root.style.setProperty('--flow-accent-ink', accentInk(accent));
+}
 
 const SECTION_ICONS = {
   '使用教程': 'book-open',
@@ -272,7 +286,7 @@ class SettingsUI {
       if (key === 'dailyFolder' && (value.includes('..') || value.startsWith('/'))) throw Error('请输入库内相对文件夹');
       p.settings[key] = value;
       await this.save();
-      if (key === 'accent') this.root.style.setProperty('--flow-accent', value || '#86c5a8');
+      if (key === 'accent') applySettingsAccent(this.root, this.p);
       this.syncConditional();
     });
     return input;
@@ -311,7 +325,7 @@ class SettingsUI {
     clear(r);
     r.classList.add('flow-settings');
     styleRoot(r, p);
-    r.style.setProperty('--flow-accent', p.settings.accent || '#86c5a8');
+    applySettingsAccent(r, p);
     this.query = '';
 
     const head = el(r, 'header', undefined, 'flow-settings-head');
@@ -772,7 +786,7 @@ class TaskRemindersModal extends Modal {
     themeModal(this, this.p);
     this.modalEl.classList.add('flow-reminders-modal-host');
     this.contentEl.classList.add('flow-settings', 'flow-reminders-modal');
-    this.contentEl.style.setProperty('--flow-accent', this.p.settings.accent || '#86c5a8');
+    applySettingsAccent(this.contentEl, this.p);
     this.render();
   }
 
@@ -780,6 +794,7 @@ class TaskRemindersModal extends Modal {
     clear(this.contentEl);
     this.contentEl.classList.remove('flow-settings', 'flow-reminders-modal');
     this.contentEl.style.removeProperty('--flow-accent');
+    this.contentEl.style.removeProperty('--flow-accent-ink');
     this.modalEl.classList.remove('flow-reminders-modal-host');
   }
 
@@ -937,10 +952,11 @@ class SettingsModal extends Modal {
 exports.FlowSettingTab = FlowSettingTab;
 exports.SettingsModal = SettingsModal;
 exports.TaskRemindersModal = TaskRemindersModal;
+exports.accentInk = accentInk;
 
 class DiagnosticsModal extends Modal {
   constructor(p) { super(p.app); this.p = p; }
-  onOpen() { themeModal(this, this.p); this.titleEl.setText('OpenFlow · 系统自检'); styleRoot(this.contentEl, this.p); this.contentEl.classList.add('flow-settings'); renderDiagnostics(this.contentEl, this.p).check(); }
+  onOpen() { themeModal(this, this.p); this.titleEl.setText('OpenFlow · 系统自检'); styleRoot(this.contentEl, this.p); this.contentEl.classList.add('flow-settings'); applySettingsAccent(this.contentEl, this.p); renderDiagnostics(this.contentEl, this.p).check(); }
   onClose() { clear(this.contentEl); }
 }
 exports.DiagnosticsModal = DiagnosticsModal;

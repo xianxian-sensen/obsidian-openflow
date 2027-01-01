@@ -4,6 +4,7 @@
  --flow-bg: var(--flow-surface, var(--background-primary));
  --flow-soft: var(--flow-fill, var(--background-secondary));
  --flow-accent: #86c5a8;
+ --flow-accent-ink: #10231b;
  box-sizing: border-box; width: 100%; min-width: 0; color: var(--flow-text, var(--text-normal));
 }
 .flow-settings *, .flow-settings *::before, .flow-settings *::after { box-sizing: border-box; }
@@ -128,7 +129,7 @@
   box-shadow: none;
 }
 .flow-settings .flow-settings-nav-item:hover{ color: var(--flow-text); background: var(--background-modifier-hover); }
-.flow-settings .flow-settings-nav-item.is-active{ color: var(--flow-accent, #86c5a8); background: color-mix(in srgb, var(--flow-accent, #86c5a8) 12%, transparent); font-weight: 600; }
+.flow-settings .flow-settings-nav-item.is-active{ color: var(--flow-text, var(--text-normal)); background: color-mix(in srgb, var(--flow-accent, #86c5a8) 12%, transparent); font-weight: 600; }
 .flow-settings .flow-settings-nav-item:focus-visible{ outline: 2px solid var(--flow-accent, #86c5a8); outline-offset: 1px; }
 .flow-settings [hidden]{ display: none !important; }
 .flow-settings .flow-settings-search-status{ margin: -4px 2px 12px; color: var(--flow-muted); font-size: 11px; }
@@ -333,11 +334,11 @@
 .flow-settings .flow-setting-button.is-primary{
   border-color: var(--flow-accent, #86c5a8);
   background: var(--flow-accent, #86c5a8);
-  color: var(--text-on-accent, #fff);
+  color: var(--flow-accent-ink, #10231b);
   font-weight: 600;
 }
 .flow-settings .flow-setting-button.is-primary:hover{
-  color: var(--text-on-accent, #fff);
+  color: var(--flow-accent-ink, #10231b);
   background: color-mix(in srgb, var(--flow-accent, #86c5a8) 88%, var(--flow-text));
   border-color: color-mix(in srgb, var(--flow-accent, #86c5a8) 88%, var(--flow-text));
 }
