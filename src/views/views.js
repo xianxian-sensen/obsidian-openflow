@@ -11,6 +11,7 @@ const R = require('../rewards');
  */
 const { ItemView, Modal, Platform, TFile, Setting, Menu } = require('obsidian');
 const M = require('../model');
+const TM = require('../task-model');
 const report = require('./report');
 const action = require('./action');
 const panel = require('./panel');
@@ -346,7 +347,13 @@ async function buildCtx(plugin, view, tab) {
       },
       setFieldToday(field) {
         const path = this.requirePath();
-        return p.guard(() => p.core.patch(path, { [field]: M.dayKey() })).then(() => rerenderView(view));
+        const rec = p.core.index.get(path) || {};
+        const canonicalKind = TM.kind(rec.rawFm || {});
+        const canonicalField = field === '计划开始' ? 'start_date' : (canonicalKind === 'Project' ? 'target_date' : 'due_date');
+        const raw = canonicalKind ? rec.rawFm?.[canonicalField] : (rec.rawFm?.[field] ?? rec.fm?.[field]);
+        const parsed = TM.readWhen(raw);
+        const value = M.dayKey() + (parsed && parsed.precision === 'minute' ? 'T' + parsed.time : '');
+        return p.guard(() => p.core.patch(path, { [field]: value })).then(() => rerenderView(view));
       },
       refreshCurrent() {
         const path = this.requirePath();
@@ -878,12 +885,11 @@ class ScheduleModal extends Modal {
     const p = this.p;
     const rec = p.core.index.get(this.path);
     const fm = (rec && rec.fm) || {};
-    const parseStamp = (v) => {
-      const m = String(v == null ? '' : v).match(/^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}))?/);
-      return { date: m ? m[1] : '', time: m && m[2] ? m[2] : '' };
-    };
-    const startInit = parseStamp(fm['计划开始']);
-    const endInit = parseStamp(fm['计划结束']);
+    const parseStamp = (v) => TM.readWhen(v) || { date: '', time: '', precision: 'date' };
+    const rawFm = rec?.rawFm || {};
+    const canonicalKind = TM.kind(rawFm);
+    const startInit = parseStamp(canonicalKind ? rawFm.start_date : (rawFm['计划开始'] ?? fm['计划开始']));
+    const endInit = parseStamp(canonicalKind ? (canonicalKind === 'Project' ? rawFm.target_date : rawFm.due_date) : (rawFm['计划结束'] ?? fm['计划结束']));
     const saved = p.data.reminders && p.data.reminders[this.path];
     const savedDays = saved && Number.isFinite(Number(saved.advanceDays)) ? Number(saved.advanceDays) : 0;
     const dayOptions = [[0, '当天'], [1, '提前 1 天'], [2, '提前 2 天'], [3, '提前 3 天'], [7, '提前 1 周']];
@@ -902,8 +908,8 @@ class ScheduleModal extends Modal {
     const planSection = form.section('计划时间');
     let syncBasis, renderPreview, updateCleanup;
     const onPlanChange = () => { if (syncBasis) syncBasis(); if (renderPreview) renderPreview(); if (updateCleanup) updateCleanup(); };
-    const startDT = form.dateTime(planSection, { label: '计划开始', date: startInit.date, time: startInit.time, onChange: onPlanChange });
-    const endDT = form.dateTime(planSection, { label: '计划结束', date: endInit.date, time: endInit.time, onChange: onPlanChange });
+    const startDT = form.dateTime(planSection, { label: '计划开始', date: startInit.date, time: startInit.time, precision: startInit.precision, defaultTime: '09:00', onChange: onPlanChange });
+    const endDT = form.dateTime(planSection, { label: '计划结束', date: endInit.date, time: endInit.time, precision: endInit.precision, defaultTime: '18:00', onChange: onPlanChange });
 
     const remindSection = form.section('提醒');
     const modeField = form.select(remindSection, {
@@ -932,8 +938,8 @@ class ScheduleModal extends Modal {
       variant: 'ghost',
       small: true,
       onClick: () => {
-        startDT.setValue({ date: '', time: '' });
-        endDT.setValue({ date: '', time: '' });
+        startDT.setValue({ date: '', time: '', precision: 'date' });
+        endDT.setValue({ date: '', time: '', precision: 'date' });
         onPlanChange();
       },
     });
@@ -952,7 +958,7 @@ class ScheduleModal extends Modal {
     const compose = (dt) => {
       const value = dt.getValue();
       if (!value.date) return null;
-      return value.time ? value.date + 'T' + value.time : value.date;
+      return TM.formatWhen(value.date, value.time, dt.getPrecision());
     };
 
     syncBasis = () => {
@@ -1005,11 +1011,11 @@ class ScheduleModal extends Modal {
     const saveBtn = footer.addButton('保存', {
       variant: 'primary',
       onClick: async () => {
-        const start = compose(startDT);
-        const end = compose(endDT);
-        const mode = modeField.select.value;
-        const hasDate = !!(start || end);
         try {
+          const start = compose(startDT);
+          const end = compose(endDT);
+          const mode = modeField.select.value;
+          const hasDate = !!(start || end);
           await p.core.schedule(this.path, start, end, mode === 'off' ? 0 : Number(mode) || 0, {
             reminder: mode !== 'off' && hasDate,
             basis: basisField.getValue(),

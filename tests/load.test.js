@@ -1589,7 +1589,7 @@ test('面板动作页：复制路径、设今天、插入 Base、清空空属性
   await gotoPage();
   clickAction(view, 'set-current-page-start-today');
   await env.flush();
-  assert.equal(plugin.core.index.get('任务/写测试.md').fm['计划开始'], M.dayKey(), '计划开始应设为今天');
+  assert.equal(plugin.core.index.get('任务/写测试.md').fm['计划开始'], M.dayKey() + 'T09:00', '计划开始设为今天并保留原有 09:00');
 
   clickAction(view, 'insert-field-area');
   await env.flush();

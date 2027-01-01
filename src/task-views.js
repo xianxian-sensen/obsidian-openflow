@@ -32,9 +32,9 @@ function taskDashboard(today = M.dayKey()) {
     '  and:',
     "    - 'note.type == \"task\"'",
     'views:',
-    view('今日任务', [...notClosed, `'note.start_date <= ${t}'`, `'note.due_date >= ${t}'`], TASK_ORDER),
-    view('近期任务', [...notClosed, `'note.start_date > ${t}'`, `'note.start_date <= ${week}'`], ['file.name', 'note.status', 'note.priority', 'note.start_date', 'note.due_date']),
-    view('逾期任务', [...notClosed, `'note.due_date < ${t}'`], ['file.name', 'note.status', 'note.due_date', 'note.project']),
+    view('今日任务', [...notClosed, `'note.start_date.date() <= ${t}'`, `'note.due_date.date() >= ${t}'`], TASK_ORDER),
+    view('近期任务', [...notClosed, `'note.start_date.date() > ${t}'`, `'note.start_date.date() <= ${week}'`], ['file.name', 'note.status', 'note.priority', 'note.start_date', 'note.due_date']),
+    view('逾期任务', [...notClosed, `'note.due_date.date() < ${t}'`], ['file.name', 'note.status', 'note.due_date', 'note.project']),
     view('待办', ["'note.status == \"todo\"'"], TASK_ORDER),
     view('进行中', ["'note.status == \"doing\"'"], TASK_ORDER, { groupBy: 'note.project' }),
     view('收集箱', ["'note.status == \"inbox\"'"], ['file.name', 'note.priority', 'note.created']),
@@ -67,8 +67,8 @@ function projectCalendar() {
     "    - 'note.type == \"task\"'",
     "    - 'note.type == \"project\"'",
     'views:',
-    view('未来排期', [...notClosed, `'note.start_date >= ${t}'`, `'note.start_date <= ${horizon}'`], order),
-    view('未来截止', [...notClosed, `'note.due_date >= ${t}'`, `'note.due_date <= ${horizon}'`], order),
+    view('未来排期', [...notClosed, `'note.start_date.date() >= ${t}'`, `'note.start_date.date() <= ${horizon}'`], order),
+    view('未来截止', [...notClosed, `'note.due_date.date() >= ${t}'`, `'note.due_date.date() <= ${horizon}'`], order),
     view('全部排期', null, order),
   ].join('\n') + '\n';
 }

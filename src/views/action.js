@@ -113,7 +113,12 @@ function miniButtons(ctx, r, isProject) {
     const today0 = new Date();
     const planned = vm.planStart(r);
     const start = planned && vm.daysBetween(today0, planned) <= 0 ? planned : today0;
-    if (ctx.actions && ctx.actions.schedule) ctx.actions.schedule(r.path, vm.dayKey(start), vm.dayKey(today0));
+    const timeOf = raw => { const m = String(raw == null ? '' : raw).match(/[T ](\d{2}:\d{2})/); return m ? 'T' + m[1] : ''; };
+    const rawStart = r.fm && (r.fm.start_date || r.fm['计划开始']);
+    const rawEnd = r.fm && (r.fm.due_date || r.fm.target_date || r.fm['计划结束']);
+    const startValue = vm.dayKey(start) + timeOf(rawStart);
+    const endValue = vm.dayKey(today0) + timeOf(rawEnd);
+    if (ctx.actions && ctx.actions.schedule) ctx.actions.schedule(r.path, startValue, endValue);
   } }, h('span', { class: 'flow-action-mini-full', text: '今天' }), h('span', { class: 'flow-action-mini-short', text: '今' }));
   return h('div', { class: 'flow-action-trow-acts' }, statusButton, done ? null : today);
 }

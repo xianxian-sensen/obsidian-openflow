@@ -109,17 +109,25 @@ class ManagementModal extends Modal{
    showProject(options.find(o=>o.value===raw.project));
    project=searchSelect(wrap,{options,onChange:(_,o)=>showProject(o),value:raw.project||'',placeholder:'搜索项目名…',emptyText:'还没有项目，可先新建',showCount:false});
   }
+  const parseDateField=(value)=>TM.readWhen(value);
+  const canonicalKind=TM.kind(raw);
+  const startInit=parseDateField(canonicalKind?raw.start_date:raw['计划开始']);
+  const endInit=parseDateField(canonicalKind?(type==='Project'?raw.target_date:raw.due_date):raw['计划结束']);
   const start=form.dateTime(group,{
    label:'开始日期',
    dateAriaLabel:'开始日期',
-   date:String(raw.start_date||'').slice(0,10),
-   withTime:false,
+   date:startInit?.date||'',
+   time:startInit?.time||'',
+   precision:startInit?.precision||'date',
+   defaultTime:'09:00',
   });
   const end=form.dateTime(group,{
    label:type==='Task'?'截止日期':'目标日期',
    dateAriaLabel:type==='Task'?'截止日期':'目标日期',
-   date:String(raw.due_date||raw.target_date||'').slice(0,10),
-   withTime:false,
+   date:endInit?.date||'',
+   time:endInit?.time||'',
+   precision:endInit?.precision||'date',
+   defaultTime:'18:00',
   });
   const footer=form.footer();
   const editorButton=(label,fn,variant='neutral')=>{
@@ -130,7 +138,9 @@ class ManagementModal extends Modal{
   if(record)editorButton('打开文件',async()=>{await this.p.openFile(record.file);this.close();});
   const saveBtn=editorButton(creating?'创建任务':'保存',async()=>{
    if(!title.input.value.trim())throw Error('请输入标题');
-   const startValue=start.date||null,endValue=end.date||null;
+   const startPick=start.getValue(),endPick=end.getValue();
+   const startValue=startPick.date?TM.formatWhen(startPick.date,startPick.time,start.getPrecision()):null;
+   const endValue=endPick.date?TM.formatWhen(endPick.date,endPick.time,end.getPrecision()):null;
    const fields=fieldsFor(type,{status:status.select.value,priority:priority.select.value,project:project?project.getValue():'',start:startValue,end:endValue,completed:raw.completed_date,related_projects:raw.related_projects});
    if(reward)fields[POINTS]=points(reward.input.value);
    if(this.p.settings.vaultMode!=='adapted'&&!TM.kind(raw)){

@@ -11,14 +11,16 @@ test('未变化时间轴100次刷新保留DOM，任务排期只扫描一次，�
  assert.equal(v.contentEl.querySelector('.flow-timeline-event'),node);assert.equal(scans,1);
  core.index.revision++;await v.render(false);assert.equal(scans,2);assert.notEqual(v.contentEl.querySelector('.flow-timeline-event'),node);await v.onClose();
 });
-test('无@时间行属于计划，@实际不混算，任务必须有具体起止时刻',()=>{
+test('无@时间行属于计划，@实际不混算，纯日期任务不进分钟轴、混合精度按有时刻一侧显示',()=>{
  const I=require('../src/river/river').__internals;
  const entries=I.parseSection('#### 🌊 河流\n- 09:00-10:00  计划读书\n- @09:30-10:00  实际读书 30m\n- 12:00 出门\n- 普通文字','河流');
  assert.deepEqual(entries.map(e=>e.kind),['plan','time','plan-point','plain']);
  const events=eventsForDay('2026-12-12',[{day:'2026-12-12',entries}],null);
  assert.equal(events.filter(e=>e.planned).length,2);assert.equal(events.filter(e=>!e.planned).length,1);
  assert.equal(I.dayTotals(entries).reduce((n,e)=>n+e.min,0),30);
- const plans=taskPlans({files:()=>[{name:'任务',path:'任务/a.md',rawFm:{start_date:'2026-12-12T10:00',due_date:'2026-12-12T11:00'}},{rawFm:{start_date:'2026-12-12',due_date:'2026-12-13'}}]},'2026-12-12');assert.equal(plans.length,1);assert.equal(plans[0].start,600);
+ const files=[{name:'任务',path:'任务/a.md',rawFm:{start_date:'2026-12-12T10:00',due_date:'2026-12-12T11:00'}},{rawFm:{start_date:'2026-12-12',due_date:'2026-12-13'}},{name:'截止有时刻',path:'任务/b.md',rawFm:{start_date:'2026-12-12',due_date:'2026-12-12T11:00'}},{name:'截止纯日期',path:'任务/c.md',rawFm:{start_date:'2026-12-12T10:00',due_date:'2026-12-12'}}];
+ const plans=taskPlans({files:()=>files},'2026-12-12');assert.equal(plans.length,3);
+ assert.deepEqual(plans.map(x=>[x.taskPath||'',x.start,x.end]),[['任务/a.md',600,660],['任务/b.md',0,660],['任务/c.md',600,1440]]);
 });
 test('时间轴裁剪昨日跨午夜，点记录不伪造时长，实际时长保留',()=>{
  const events=eventsForDay('2026-12-12',[

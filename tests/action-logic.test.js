@@ -46,3 +46,9 @@ test('编辑铅笔放在任务行最右侧，不再挤在左侧操作区',()=>{
  assert.equal(trow.lastElementChild,edit,'编辑铅笔应是任务行最后一个元素');
  assert.equal(edit.closest('.flow-action-trow-acts'),null,'编辑铅笔不应留在左侧操作区');
 });
+
+test('今天按钮保留原有开始和截止时间，不把时分降成纯日期',()=>{
+ let args;const root=draw([rec('带时间','todo',{start_date:'2099-01-01T09:30',due_date:'2099-01-03T18:00'})],{}, {schedule(...a){args=a;}});
+ root.querySelector('.flow-action-mini-secondary').click();
+ assert(args);assert.match(args[1],/^\d{4}-\d{2}-\d{2}T09:30$/);assert.match(args[2],/^\d{4}-\d{2}-\d{2}T18:00$/);
+});

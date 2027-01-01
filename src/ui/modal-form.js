@@ -141,18 +141,24 @@ function mount(modal, opts = {}) {
 
   /**
    * Date + optional time row with clear buttons and a “今天” shortcut.
-   * Returns handles for reading/writing values in later modal steps.
+   * “精确到分钟” switches between date-only and date+minute storage.
    */
   function dateTime(parent, fieldOpts = {}) {
     const withTime = fieldOpts.withTime !== false;
+    const showToggle = fieldOpts.precisionToggle !== false && withTime;
+    const fallbackTime = /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(String(fieldOpts.defaultTime || '')) ? String(fieldOpts.defaultTime) : '09:00';
+    let precision = fieldOpts.precision === 'minute' || fieldOpts.precision === 'date'
+      ? fieldOpts.precision
+      : (withTime ? 'minute' : 'date');
     const r = row(parent, fieldOpts.label || '', {
       className: ['flow-form-datetime-row', fieldOpts.rowClass].filter(Boolean).join(' '),
     });
     const control = r.control;
     control.classList.add('flow-form-datetime-control');
+    const line = div('flow-form-datetime-line', control);
 
     const makePill = (type, ariaLabel, value) => {
-      const pill = div('flow-form-pill flow-form-pill-' + type, control);
+      const pill = div('flow-form-pill flow-form-pill-' + type, line);
       const input = document.createElement('input');
       input.type = type;
       input.className = 'flow-form-pill-input flow-form-' + type + '-input';
@@ -176,57 +182,102 @@ function mount(modal, opts = {}) {
       fieldOpts.dateAriaLabel || ((fieldOpts.label || '') + '日期'),
       fieldOpts.date,
     );
-    const timePart = withTime
-      ? makePill('time', fieldOpts.timeAriaLabel || ((fieldOpts.label || '') + '时间'), fieldOpts.time)
-      : null;
+    const timePart = makePill(
+      'time',
+      fieldOpts.timeAriaLabel || ((fieldOpts.label || '') + '时间'),
+      fieldOpts.time,
+    );
     const todayBtn = document.createElement('button');
     todayBtn.type = 'button';
     todayBtn.className = 'flow-form-shortcut';
     todayBtn.textContent = '今天';
     todayBtn.setAttribute('aria-label', '将' + (fieldOpts.label || '日期') + '设为今天');
-    control.appendChild(todayBtn);
+    line.appendChild(todayBtn);
+
+    let precisionInput = null;
+    if (showToggle) {
+      const toggle = document.createElement('label');
+      toggle.className = 'flow-form-precision-toggle';
+      precisionInput = document.createElement('input');
+      precisionInput.type = 'checkbox';
+      precisionInput.className = 'flow-form-precision-input';
+      precisionInput.setAttribute('role', 'switch');
+      precisionInput.setAttribute('aria-label', '精确到分钟');
+      precisionInput.checked = precision === 'minute';
+      toggle.appendChild(precisionInput);
+      const track = document.createElement('span');
+      track.className = 'flow-form-precision-track';
+      track.setAttribute('aria-hidden', 'true');
+      const thumb = document.createElement('span');
+      thumb.className = 'flow-form-precision-thumb';
+      track.appendChild(thumb);
+      toggle.appendChild(track);
+      const text = document.createElement('span');
+      text.className = 'flow-form-precision-text';
+      text.textContent = '精确到分钟';
+      toggle.appendChild(text);
+      control.appendChild(toggle);
+    }
 
     const emit = () => {
       syncClear();
-      if (typeof fieldOpts.onChange === 'function') fieldOpts.onChange(getValue());
+      if (typeof fieldOpts.onChange === 'function') fieldOpts.onChange(getValue(), precision);
     };
     const syncClear = () => {
       datePart.clear.disabled = !datePart.input.value;
-      if (timePart) timePart.clear.disabled = !timePart.input.value;
+      timePart.clear.disabled = !timePart.input.value;
+      timePart.pill.hidden = precision !== 'minute';
+    };
+    const syncPrecision = (fillDefault = false) => {
+      timePart.pill.hidden = precision !== 'minute';
+      if (precisionInput) precisionInput.checked = precision === 'minute';
+      if (fillDefault && precision === 'minute' && !timePart.input.value) timePart.input.value = fallbackTime;
     };
     const getValue = () => ({
       date: datePart.input.value || '',
-      time: timePart ? timePart.input.value || '' : '',
+      time: precision === 'minute' ? (timePart.input.value || '') : '',
     });
+    const setPrecision = (next, opts = {}) => {
+      const normalized = next === 'minute' ? 'minute' : 'date';
+      if (normalized === precision) { syncPrecision(); return; }
+      precision = normalized;
+      syncPrecision(true);
+      if (!opts.silent) emit();
+    };
     const setValue = (value = {}) => {
       if (Object.prototype.hasOwnProperty.call(value, 'date')) datePart.input.value = value.date || '';
-      if (timePart && Object.prototype.hasOwnProperty.call(value, 'time')) timePart.input.value = value.time || '';
+      if (Object.prototype.hasOwnProperty.call(value, 'time')) timePart.input.value = value.time || '';
+      if (Object.prototype.hasOwnProperty.call(value, 'precision')) precision = value.precision === 'minute' ? 'minute' : 'date';
+      syncPrecision();
       syncClear();
     };
 
     datePart.input.addEventListener('input', emit);
     datePart.input.addEventListener('change', emit);
-    if (timePart) {
-      timePart.input.addEventListener('input', emit);
-      timePart.input.addEventListener('change', emit);
-    }
+    timePart.input.addEventListener('input', emit);
+    timePart.input.addEventListener('change', emit);
     datePart.clear.addEventListener('click', () => {
       datePart.input.value = '';
       emit();
       datePart.input.focus();
     });
-    if (timePart) {
-      timePart.clear.addEventListener('click', () => {
-        timePart.input.value = '';
-        emit();
-        timePart.input.focus();
-      });
-    }
+    timePart.clear.addEventListener('click', () => {
+      timePart.input.value = '';
+      emit();
+      timePart.input.focus();
+    });
     todayBtn.addEventListener('click', () => {
       datePart.input.value = localDateKey();
+      if (precision === 'minute' && !timePart.input.value) timePart.input.value = fallbackTime;
       emit();
       if (typeof fieldOpts.onToday === 'function') fieldOpts.onToday(localDateKey());
     });
+    if (precisionInput) {
+      const onPrecisionInput = () => setPrecision(precisionInput.checked ? 'minute' : 'date');
+      precisionInput.addEventListener('change', onPrecisionInput);
+      precisionInput.addEventListener('click', onPrecisionInput);
+    }
+    if (showToggle) syncPrecision(); else timePart.pill.hidden = precision !== 'minute';
     syncClear();
 
     return {
@@ -235,13 +286,18 @@ function mount(modal, opts = {}) {
       control,
       dateInput: datePart.input,
       dateClear: datePart.clear,
-      timeInput: timePart ? timePart.input : null,
-      timeClear: timePart ? timePart.clear : null,
+      timeInput: timePart.input,
+      timeClear: timePart.clear,
+      timePill: timePart.pill,
+      precisionToggle: precisionInput,
       todayButton: todayBtn,
       getValue,
       setValue,
+      setPrecision,
+      getPrecision: () => precision,
       get date() { return datePart.input.value || ''; },
-      get time() { return timePart ? timePart.input.value || '' : ''; },
+      get time() { return precision === 'minute' ? (timePart.input.value || '') : ''; },
+      get precision() { return precision; },
     };
   }
 

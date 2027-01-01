@@ -4,6 +4,7 @@
  * Visual shell: a card list with icon + title + subtitle, details expand inline. */
 const { PluginSettingTab, Modal, setIcon } = require('obsidian');
 const { dayKey } = require('./model');
+const TM = require('./task-model');
 const Diagnostics = require('./diagnostics');
 const usageLog = require('./usage-log');
 const { styleRoot, themeModal } = require('./theme');
@@ -642,12 +643,8 @@ class SettingsUI {
   }
 
   async snooze(record, basis, ms) {
-    const date = new Date(Date.now() + ms);
-    const value = `${dayKey(date)}T${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
-    await this.p.core.patch(record.path, { [basis]: value });
-    this.p.data.reminders = this.p.data.reminders || {};
-    this.p.data.reminders[record.path] = { ...(this.p.data.reminders[record.path] || {}), basis: basis, snoozeUntil: date.getTime(), advanceDays: 0 };
-    await this.p.saveData(); this.p.notify('已推迟并同步计划日期'); this.p.refreshViews(); this.render();
+    await this.p.snoozeReminder(record, basis, Date.now() + ms);
+    this.p.notify('已推迟提醒'); this.p.refreshViews(); this.render();
   }
 }
 
@@ -733,7 +730,7 @@ function reminderState(p, record) {
   const basis = saved.basis && record.fm[saved.basis] ? saved.basis : (record.fm['计划开始'] ? '计划开始' : '计划结束');
   const advanceDays = Number(saved.advanceDays ?? p.settings.reminderAdvanceDays ?? 0);
   const raw = saved.snoozeUntil || record.fm[basis];
-  const dueMs = new Date(raw).getTime() - (saved.snoozeUntil ? 0 : (Number.isFinite(advanceDays) ? advanceDays : 0) * 86400000);
+  const dueMs = TM.localTimestamp(raw) - (saved.snoozeUntil ? 0 : (Number.isFinite(advanceDays) ? advanceDays : 0) * 86400000);
   return { saved, basis, advanceDays: Number.isFinite(advanceDays) ? advanceDays : 0, raw, dueMs };
 }
 
@@ -756,7 +753,7 @@ function formatReminderDue(raw, dueMs) {
   const d = new Date(dueMs);
   const p2 = n => String(n).padStart(2, '0');
   const date = `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
-  if (/\dT\d/.test(String(raw || ''))) return `${date} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+  if (typeof raw === 'number' || /\dT\d/.test(String(raw || ''))) return `${date} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
   return date;
 }
 
@@ -788,13 +785,8 @@ class TaskRemindersModal extends Modal {
 
   async snooze(record, basis, ms) {
     const p = this.p;
-    const date = new Date(Date.now() + ms);
-    const value = `${dayKey(date)}T${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
-    await p.core.patch(record.path, { [basis]: value });
-    p.data.reminders = p.data.reminders || {};
-    p.data.reminders[record.path] = { ...(p.data.reminders[record.path] || {}), basis, snoozeUntil: date.getTime(), advanceDays: 0 };
-    await p.saveData();
-    p.notify('已推迟并同步计划日期');
+    await p.snoozeReminder(record, basis, Date.now() + ms);
+    p.notify('已推迟提醒');
     p.refreshViews();
     this.openPath = record.path;
     this.render();

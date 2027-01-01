@@ -237,13 +237,9 @@ class Core{
  }
  async complete(path){return this.patch(path,{Status:'Done','完成时间':M.localStamp()});}
  async schedule(path,start,end,advanceDays=0,options={}){
-  if(start&&isNaN(new Date(start)))throw Error('开始日期无效');if(end&&isNaN(new Date(end)))throw Error('结束日期无效');
-  if(start&&end){
-   const sd=String(start).slice(0,10),ed=String(end).slice(0,10);
-   if(sd>ed)throw Error('结束不能早于开始');
-   const hasTime=v=>/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(String(v));
-   if(sd===ed&&hasTime(start)&&hasTime(end)&&new Date(start).getTime()>new Date(end).getTime())throw Error('结束不能早于开始');
-  }
+  try{if(start)TM.parseWhen(start);}catch{throw Error('开始日期无效');}
+  try{if(end)TM.parseWhen(end);}catch{throw Error('结束日期无效');}
+  if(start&&end&&TM.compareWhen(start,end)>0)throw Error('结束不能早于开始');
   const f=await this.patch(path,{'计划开始':start||null,'计划结束':end||null});
   const opts=options||{};
   if(opts.reminder===false){if(this.p.data.reminders)delete this.p.data.reminders[f.path];}

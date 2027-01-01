@@ -17,11 +17,14 @@ function taskPlans(core,day){
   const fm=r.fm||{},raw=r.rawFm||fm;
   if((r.canonicalStatus||raw.status)==='abandon')continue;
   const s=raw.start_date||fm['计划开始'],e=raw.due_date||fm['计划结束'];
-  if(!/T\d{2}:\d{2}/.test(String(s))||!/T\d{2}:\d{2}/.test(String(e)))continue;
-  const start=new Date(s).getTime(),end=new Date(e).getTime();
+  const readPlan=(v)=>{const m=String(v==null?'':v).trim().match(/^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2})(?::\d{2})?)?$/);if(!m)return null;const timed=!!m[2];const t=new Date(m[1]+'T'+(m[2]||'00:00')+':00').getTime();return Number.isFinite(t)?{t,timed}:null;};
+  const ps=readPlan(s),pe=readPlan(e);
+  if(!ps||!pe||(!ps.timed&&!pe.timed))continue;
+  const start=ps.t,end=pe.t+(pe.timed?0:86400000);
   if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start||end<=base||start>=next)continue;
   const minute=t=>{const d=new Date(t);return d.getHours()*60+d.getMinutes();};
-  out.push({kind:'plan',planned:true,taskPath:r.path,text:r.name,category:'任务',sourceDay:day,start:start<=base?0:minute(start),end:end>=next?1440:minute(end),startMin:minute(start),endMin:minute(end)});
+  const clipStart=start<=base?0:minute(start),clipEnd=end>=next?1440:minute(end);
+  out.push({kind:'plan',planned:true,taskPath:r.path,text:r.name,category:'任务',sourceDay:day,start:clipStart,end:clipEnd,startMin:clipStart,endMin:clipEnd});
  }
  if(core && revision!==undefined)taskPlanCache.set(core,{day,revision,value:out});
  return out;
