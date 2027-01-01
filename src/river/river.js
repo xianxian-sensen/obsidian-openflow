@@ -1000,7 +1000,7 @@ class RiverLogPlugin {
     const item = targets.find((x) => x.el === el);
     if (!item || !item.el || document.visibilityState === 'hidden' || (!force && !item.el.isConnected) || (!force && item.el.isShown && !item.el.isShown())) return;
     const active = document.activeElement;
-    if (active && item.el.contains(active) && isRiverTextEntry(active)) return;
+    if (active && item.el.contains(active) && /^(INPUT|TEXTAREA)$/.test(active.tagName)) return;
     const opts = item.opts || {};
     const tab = opts.tab || this.settings.uiTab || 'timer';
     const status = await this.buildStatus();
@@ -1160,8 +1160,7 @@ class RiverLogPlugin {
   }
 
   async openPomodoro() {
-    this.settings.uiTab = 'timer';
-    this.settings.timerMode = 'pomo';
+    this.settings.uiTab = 'pomo';
     await this.saveSettings();
     await this.openPanel();
     this.refreshPanels();
@@ -2537,29 +2536,16 @@ function riverIconSpan(parent, cls, name) {
   return el;
 }
 
-function isRiverTextEntry(el) {
-  if (!el) return false;
-  if (el.tagName === 'TEXTAREA') return true;
-  if (el.tagName !== 'INPUT') return false;
-  return !/^(radio|checkbox|button|submit|reset|file|range|color|hidden|image)$/i.test(el.type || '');
-}
-
-let riverTabsSeq = 0;
+let riverModeSeq = 0;
 
 async function renderRiverUI(container, plugin, opts) {
   const o = opts || {};
   const compact = !!o.compact;
-  let tab = compact ? 'timer' : (o.tab || plugin.settings.uiTab || 'timer');
-  // 兼容旧设置：专注不再是顶层页签，合并到计时页的番茄模式
-  if (!compact && tab === 'pomo') {
-    tab = 'timer';
-    plugin.settings.uiTab = 'timer';
-    plugin.settings.timerMode = 'pomo';
-  }
+  const tab = compact ? 'timer' : (o.tab || plugin.settings.uiTab || 'timer');
 
-  // 正在打字就别重建；点完切换控件后 radio 获得焦点不算打字，仍需重绘
+  // 正在打字就别重建
   const active = document.activeElement;
-  if (active && container.contains(active) && isRiverTextEntry(active)) return;
+  if (active && container.contains(active) && /^(INPUT|TEXTAREA)$/.test(active.tagName)) return;
 
   // 报表页先把数据读到再清空旧界面：读文件期间保留上一帧，不会先空白再等。
   if (tab === 'reports' && !compact) {
@@ -2582,82 +2568,18 @@ async function renderRiverUI(container, plugin, opts) {
     close.onclick = () => { plugin.lastWriteError = null; plugin.refreshPanels(); };
   }
 
-  /* 当前活动大卡：同一时间只展示一个主计时（番茄优先，其次正计时/暂停/空闲） */
-  const run = status.run;
-  const paused = status.paused;
-  const pm = plugin.settings.pomo || null;
-  const busy = !!(pm || run || paused);
-  let mode = pm ? 'pomo' : ((run || paused) ? 'timer' : (plugin.settings.timerMode === 'pomo' ? 'pomo' : 'timer'));
-
-  /* 顶层切换：计时 / 报表；专注并入计时，在计时里展开「正计时 / 番茄」 */
-  let tabs = null;
+  /* 分段控件 */
   if (!compact) {
-    const wrap = container.createDiv({ cls: 'river-tabs' + (busy ? ' is-mode-locked' : '') });
-    const uid = `river-tabs-${++riverTabsSeq}`;
-    const mkRadio = (kind, value, checked, disabled) => {
-      const r = wrap.createEl('input', {
-        type: 'radio',
-        cls: `river-tabs-radio river-tabs-radio--${kind} river-tabs-radio--${kind}-${value}`,
-        attr: { name: `${uid}-${kind}`, id: `${uid}-${kind}-${value}`, value }
-      });
-      r.checked = !!checked;
-      r.disabled = !!disabled;
-      return r;
-    };
-    const rTabTimer = mkRadio('tab', 'timer', tab !== 'reports', false);
-    const rTabReports = mkRadio('tab', 'reports', tab === 'reports', false);
-    const rModeTimer = mkRadio('mode', 'timer', mode === 'timer', busy || tab === 'reports');
-    const rModePomo = mkRadio('mode', 'pomo', mode === 'pomo', busy || tab === 'reports');
-
-    const track = wrap.createDiv({ cls: 'river-tabs-track' });
-    const main = track.createDiv({ cls: 'river-tabs-main' });
-    const timerPane = main.createDiv({ cls: 'river-tabs-timer' });
-    timerPane.createEl('label', {
-      cls: 'river-tabs-title river-tabs-timer-title',
-      attr: { for: `${uid}-tab-timer` }
-    }).createSpan({ text: '计时' });
-    const sub = timerPane.createDiv({ cls: 'river-tabs-sub' });
-    sub.createEl('label', {
-      cls: 'river-tabs-sub-option river-tabs-sub-option--timer',
-      attr: { for: `${uid}-mode-timer` }
-    }).createSpan({ text: '正计时' });
-    sub.createSpan({ cls: 'river-tabs-dot', text: '·', attr: { 'aria-hidden': 'true' } });
-    sub.createEl('label', {
-      cls: 'river-tabs-sub-option river-tabs-sub-option--pomo',
-      attr: { for: `${uid}-mode-pomo` }
-    }).createSpan({ text: '番茄' });
-    sub.createDiv({ cls: 'river-tabs-sub-slider', attr: { 'aria-hidden': 'true' } });
-    const reportPane = main.createDiv({ cls: 'river-tabs-reports' });
-    reportPane.createEl('label', {
-      cls: 'river-tabs-title river-tabs-reports-title',
-      attr: { for: `${uid}-tab-reports` }
-    }).createSpan({ text: '报表' });
-    track.createDiv({ cls: 'river-tabs-slider', attr: { 'aria-hidden': 'true' } });
-
-    if (busy && tab !== 'reports') {
-      const lock = wrap.createDiv({ cls: 'river-tabs-lock' });
-      lock.innerHTML = `${riverIconSvg('lock')}<span>先结束当前计时再切换</span>`;
-    }
-
-    tabs = { rTabTimer, rTabReports, rModeTimer, rModePomo };
-    let tabSwitchTimer = null;
-    const goTab = (target) => {
-      if (plugin.settings.uiTab === target) return;
+    const seg = container.createDiv({ cls: 'river-seg' });
+    const go = async (target) => {
       plugin.settings.uiTab = target;
-      if (plugin.saveSettings) void plugin.saveSettings();
-      let reduce = false;
-      try { reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { /* ignore */ }
-      const finish = () => {
-        tabSwitchTimer = null;
-        if (o.refresh) o.refresh();
-        else if (plugin.refreshPanels) plugin.refreshPanels(true);
-      };
-      if (tabSwitchTimer) window.clearTimeout(tabSwitchTimer);
-      if (reduce) finish();
-      else tabSwitchTimer = window.setTimeout(finish, 300);
+      await plugin.saveSettings();
+      if (o.refresh) o.refresh();
     };
-    rTabTimer.addEventListener('change', () => { if (rTabTimer.checked) goTab('timer'); });
-    rTabReports.addEventListener('change', () => { if (rTabReports.checked) goTab('reports'); });
+    [['timer', '计时'], ['pomo', '专注'], ['reports', '报表']].forEach(([key, label]) => {
+      const b = seg.createEl('button', { text: label, cls: tab === key ? 'is-on' : '' });
+      b.onclick = () => go(key);
+    });
   }
 
   const segs = collectSegments(status);
@@ -2668,6 +2590,11 @@ async function renderRiverUI(container, plugin, opts) {
 
   if (tab === 'reports' && !compact) {
     await renderReportPane(container, plugin);
+    return;
+  }
+
+  if (tab === 'pomo' && !compact) {
+    renderPomoPane(container, plugin, status);
     return;
   }
 
@@ -2682,6 +2609,44 @@ async function renderRiverUI(container, plugin, opts) {
     right.createSpan({ text: '今日 ' });
     right.createEl('b', { cls: 'river-total-live', text: fmtDurMin(totalMin) });
     container.createDiv({ cls: 'river-quote', text: '时间带走了我的洪水，但我亦为河流' });
+  }
+
+  /* 当前活动大卡：同一时间只展示一个主计时（番茄优先，其次正计时/暂停/空闲） */
+  const run = status.run;
+  const paused = status.paused;
+  const pm = plugin.settings.pomo || null;
+  const busy = !!(pm || run || paused);
+  let mode = pm ? 'pomo' : ((run || paused) ? 'timer' : (plugin.settings.timerMode === 'pomo' ? 'pomo' : 'timer'));
+
+  /* 模式切换：原生 radio + 持久滑块，计时中锁定；多实例用唯一 name/id */
+  let modebar = null;
+  if (!compact) {
+    modebar = container.createDiv({ cls: 'river-modebar' + (busy ? ' is-locked' : '') });
+    const uid = `river-timer-mode-${++riverModeSeq}`;
+    const mkRadio = (value) => {
+      const r = modebar.createEl('input', {
+        type: 'radio', cls: 'river-mode-radio',
+        attr: { name: uid, id: `${uid}-${value}`, value }
+      });
+      r.checked = mode === value;
+      r.disabled = busy;
+      return r;
+    };
+    const rTimer = mkRadio('timer');
+    const rPomo = mkRadio('pomo');
+    modebar._radios = [rTimer, rPomo];
+    const track = modebar.createDiv({ cls: 'river-mode-track' });
+    track.createEl('label', {
+      cls: 'river-mode-option', attr: { for: `${uid}-timer` }
+    }).createSpan({ text: '正计时' });
+    track.createEl('label', {
+      cls: 'river-mode-option', attr: { for: `${uid}-pomo` }
+    }).createSpan({ text: '番茄' });
+    track.createDiv({ cls: 'river-mode-slider', attr: { 'aria-hidden': 'true' } });
+    if (busy) {
+      const lock = modebar.createSpan({ cls: 'river-mode-lock' });
+      lock.innerHTML = `${riverIconSvg('lock')}<span>先结束当前计时再切换</span>`;
+    }
   }
 
   const cur = container.createDiv({ cls: 'river-cur' + (run || paused || pm ? '' : ' is-idle') + (pm ? ' is-pomo' : '') });
@@ -2705,14 +2670,12 @@ async function renderRiverUI(container, plugin, opts) {
         : `${pm.paused ? '已暂停' : '专注中'} · ${totalMinP} 分钟${pm.start ? ` · ${fmtHM(pm.start)} 开始` : ''}`
     });
     const btns = bot.createDiv({ cls: 'river-cur-btns' });
-    const pausePomo = btns.createEl('button', { cls: 'river-stop', text: pm.paused ? '继续' : '暂停' });
-    pausePomo.onclick = async (e) => { e.stopPropagation(); await (pm.paused ? plugin.pomoResume() : plugin.pomoPause()); };
     if (isBreak) {
-      const endBreak = btns.createEl('button', { cls: 'river-stop is-ghost', text: '结束休息' });
+      const endBreak = btns.createEl('button', { cls: 'river-stop', text: '结束休息' });
       endBreak.onclick = async (e) => { e.stopPropagation(); await plugin.pomoSkip(); };
     } else {
-      const skipPomo = btns.createEl('button', { cls: 'river-stop is-ghost', text: '跳过专注' });
-      skipPomo.onclick = async (e) => { e.stopPropagation(); await plugin.pomoSkip(); };
+      const pausePomo = btns.createEl('button', { cls: 'river-stop', text: pm.paused ? '继续' : '暂停' });
+      pausePomo.onclick = async (e) => { e.stopPropagation(); await (pm.paused ? plugin.pomoResume() : plugin.pomoPause()); };
       const dropPomo = btns.createEl('button', { cls: 'river-stop is-danger', text: '放弃番茄' });
       dropPomo.onclick = async (e) => { e.stopPropagation(); await plugin.pomoStop(); };
     }
@@ -2774,40 +2737,28 @@ async function renderRiverUI(container, plugin, opts) {
   }
 
   /* 番茄模式空闲时：常用时长快捷胶囊 */
-  let paintPomoExtras = null;
   const presetRow = !compact ? container.createDiv({ cls: 'river-timer-presets' }) : null;
   const paintPresets = () => {
     if (!presetRow) return;
     const show = mode === 'pomo' && !busy;
     presetRow.style.display = show ? '' : 'none';
     presetRow.empty();
-    if (paintPomoExtras) paintPomoExtras();
     if (!show) return;
     const presets = normPomoPresets(plugin.settings.pomoPresets);
     const pick = plugin.pomoPickedMin ? plugin.pomoPickedMin() : (plugin.settings.pomoPick || 25);
     presetRow.createSpan({ cls: 'river-presets-label', text: '常用时长' });
-    presets.forEach((min, i) => {
+    presets.forEach((min) => {
       const chip = presetRow.createEl('button', {
         cls: 'river-preset-chip' + (min === pick ? ' is-on' : ''), text: `${min} 分钟`
       });
-      bindTapAndHold(chip,
-        async (ev) => {
-          if (ev && ev.stopPropagation) ev.stopPropagation();
-          if (plugin.setPomoPick) await plugin.setPomoPick(min);
-          else plugin.settings.pomoPick = min;
-          if (repaintIdle) repaintIdle();
-          paintPresets();
-        },
-        () => new PomoPresetModal(plugin.app, plugin, { index: i, minutes: min }).open()
-      );
+      chip.onclick = async (ev) => {
+        ev.stopPropagation();
+        if (plugin.setPomoPick) await plugin.setPomoPick(min);
+        else plugin.settings.pomoPick = min;
+        if (repaintIdle) repaintIdle();
+        paintPresets();
+      };
     });
-    const add = presetRow.createEl('button', {
-      cls: 'river-preset-add', text: '＋', attr: { title: '添加常用时长' }
-    });
-    add.onclick = (ev) => {
-      if (ev && ev.stopPropagation) ev.stopPropagation();
-      new PomoPresetModal(plugin.app, plugin, { minutes: 30 }).open();
-    };
   };
   paintPresets();
 
@@ -2896,38 +2847,10 @@ async function renderRiverUI(container, plugin, opts) {
     back.style.display = mode === 'timer' ? '' : 'none';
   }
 
-  /* 番茄模式附加区：今天的番茄、规则提示；随模式切换显隐，不重建整页 */
-  let pomoLogSlot = null;
-  let pomoHintEl = null;
-  if (!compact) {
-    pomoLogSlot = container.createDiv({ cls: 'river-pomo-log-slot' });
-    pomoHintEl = container.createDiv({ cls: 'river-pomo-hint' });
-    pomoHintEl.onclick = () => {
-      try {
-        plugin.app.setting.open();
-        plugin.app.setting.openTabById('time-river');
-      } catch (e) { /* 老版本没有这个入口就算了 */ }
-    };
-    paintPomoExtras = () => {
-      const show = mode === 'pomo';
-      pomoLogSlot.style.display = show ? '' : 'none';
-      pomoLogSlot.empty();
-      if (show) renderPomoLog(pomoLogSlot, plugin);
-      pomoHintEl.style.display = show ? '' : 'none';
-      if (!show) return;
-      const pickMin = plugin.pomoPickedMin ? plugin.pomoPickedMin() : (plugin.settings.pomoPick || 25);
-      const breakMin = Math.max(1, Number(plugin.settings.pomoBreak) || 5);
-      const longMin = Math.max(1, Number(plugin.settings.pomoLong) || 15);
-      const every = Math.max(1, Number(plugin.settings.pomoEvery) || 4);
-      pomoHintEl.setText(pomoRuleText(pickMin, breakMin, longMin, every));
-    };
-    paintPomoExtras();
-  }
-
-  if (tabs && !busy) {
+  if (modebar && !busy) {
+    const [rTimer, rPomo] = modebar._radios;
     const applyMode = (next) => {
       if (next === mode) return;
-      if (tabs.rTabReports && tabs.rTabReports.checked) return;
       mode = next;
       plugin.settings.timerMode = next;
       if (repaintIdle) repaintIdle();
@@ -2937,8 +2860,8 @@ async function renderRiverUI(container, plugin, opts) {
       if (backdateEl) backdateEl.style.display = mode === 'timer' ? '' : 'none';
       if (plugin.saveSettings) plugin.saveSettings();
     };
-    tabs.rModeTimer.addEventListener('change', () => { if (tabs.rModeTimer.checked) applyMode('timer'); });
-    tabs.rModePomo.addEventListener('change', () => { if (tabs.rModePomo.checked) applyMode('pomo'); });
+    rTimer.addEventListener('change', () => { if (rTimer.checked) applyMode('timer'); });
+    rPomo.addEventListener('change', () => { if (rPomo.checked) applyMode('pomo'); });
   }
 
   /* 空档 */
@@ -3530,7 +3453,7 @@ class RiverPanelView extends ItemView {
   async refresh() {
     // 正在输入就什么都别动，下次刷新再重建（否则指纹会被提前记下，界面永远不更新）
     const active = document.activeElement;
-    if (active && this.contentEl.contains(active) && isRiverTextEntry(active)) {
+    if (active && this.contentEl.contains(active) && /^(INPUT|TEXTAREA)$/.test(active.tagName)) {
       this._lastKey = '';
       return;
     }

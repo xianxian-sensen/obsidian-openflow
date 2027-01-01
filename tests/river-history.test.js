@@ -43,28 +43,12 @@ test('手机河流弹窗点击页签会立即重绘，不是只改设置',async(
   await p.onload();await env.flush();
   p.river.openPanel();await new Promise(r=>setTimeout(r,30));await env.flush();
   const m=p.river._panelModal;assert.ok(m);
-  assert.equal(p.river.settings.uiTab,'timer');
-  const titleTexts=[...m._hostEl.querySelectorAll('.river-tabs-title')].map(el=>el.textContent);
-  assert.deepEqual(titleTexts,['计时','报表'],'顶层不再有独立的「专注」页签');
-  assert.deepEqual([...m._hostEl.querySelectorAll('.river-tabs-sub-option')].map(el=>el.textContent),['正计时','番茄']);
-  const pomoRadio=m._hostEl.querySelector('input.river-tabs-radio--mode-pomo');
-  assert.ok(pomoRadio);
-  pomoRadio.click();
+  const btns=[...m._hostEl.querySelectorAll('.river-seg button')];
+  btns.find(b=>b.textContent==='专注').click();
   await new Promise(r=>setTimeout(r,30));await env.flush();
-  assert.equal(p.river.settings.uiTab,'timer');
-  assert.equal(p.river.settings.timerMode,'pomo');
-  assert.equal(m._hostEl.querySelector('input.river-tabs-radio--mode-pomo').checked,true);
-  assert.equal(m._hostEl.querySelector('input.river-tabs-radio--tab-timer').checked,true);
-  assert.equal(m._hostEl.querySelector('.river-cur .river-cur-mode')?.textContent,'番茄专注');
-  assert.equal(m._hostEl.querySelector('.river-timer-presets').style.display,'');
-  assert.ok(m._hostEl.querySelector('.river-pomo-log-slot'));
-  // 切到报表：等待嵌套控件过渡结束后重绘，不是只改设置
-  const reportRadio=m._hostEl.querySelector('input.river-tabs-radio--tab-reports');
-  reportRadio.click();
-  await new Promise(r=>setTimeout(r,380));await env.flush();
-  assert.equal(p.river.settings.uiTab,'reports');
-  assert.ok(m._hostEl.querySelector('.river-viewtoggle'));
-  assert.equal(m._hostEl.querySelector('input.river-tabs-radio--tab-reports').checked,true);
+  assert.equal(p.river.settings.uiTab,'pomo');
+  assert.equal(m._hostEl.querySelector('.river-seg button.is-on')?.textContent,'专注');
+  assert.ok(m._hostEl.querySelector('.river-pomo'));
   m.close();p.onunload();
  }finally{
   obs.Platform.isMobile=prev.isMobile;obs.Platform.isMobileApp=prev.isMobileApp;obs.Platform.isPhone=prev.isPhone;

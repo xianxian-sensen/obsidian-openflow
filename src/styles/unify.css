@@ -452,6 +452,14 @@
 }
 
 /* 河流：保持原视觉，只扩大不可见的触控命中区 */
+.obsidian-sim .river-seg:not(#\#) button {
+  position: relative;
+}
+.obsidian-sim .river-seg:not(#\#) button::before {
+  content: "";
+  position: absolute;
+  inset: -4px -2px;
+}
 .obsidian-sim .river-stop:not(#\#) {
   position: relative;
 }
