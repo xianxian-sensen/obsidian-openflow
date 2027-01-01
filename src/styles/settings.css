@@ -351,6 +351,47 @@
   color: var(--text-error, #c0504d);
 }
 .flow-settings .flow-settings-card-body > .flow-setting-button{ margin-top: 9px; }
+.flow-settings .flow-quick-settings{
+  border: 1px solid color-mix(in srgb, var(--flow-border) 86%, transparent);
+  border-radius: 12px;
+  background: var(--flow-bg);
+  padding: 0 14px 2px;
+}
+.flow-settings .flow-quick-settings-title{
+  padding: 11px 0 2px;
+  color: var(--flow-muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+.flow-settings .flow-quick-settings-title + .flow-setting-row{ border-top: 0; }
+.flow-settings .flow-quick-settings .flow-setting-row{ padding: 11px 0; }
+.flow-settings .flow-more{
+  margin-top: 8px;
+  padding-top: 2px;
+  border-top: 1px solid color-mix(in srgb, var(--flow-border) 54%, transparent);
+}
+.flow-settings .flow-more-summary{
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0 4px;
+  color: var(--flow-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.flow-settings .flow-more-summary::-webkit-details-marker{ display: none; }
+.flow-settings .flow-more-summary:hover{ color: var(--flow-text); }
+.flow-settings .flow-more-chevron{ width: 16px; height: 16px; transition: transform .18s; }
+.flow-settings .flow-more-chevron svg{ width: 14px; height: 14px; }
+.flow-settings .flow-more[open] > .flow-more-summary{ color: var(--flow-text); }
+.flow-settings .flow-more[open] > .flow-more-summary .flow-more-chevron{ transform: rotate(180deg); }
+.flow-settings .flow-more-body{ padding-top: 2px; min-width: 0; }
+.flow-settings .flow-more-body > .flow-setting-row:first-child{ border-top: 0; }
+.flow-settings .flow-more-body > .flow-setting-button{ margin-top: 5px; }
+.flow-settings .flow-route-extra{ min-width: 0; }
 .flow-settings.flow-reminders-modal{
   max-width: none;
   width: 100%;
@@ -583,4 +624,6 @@
  .flow-settings.flow-reminders-modal{ padding: 6px 10px calc(56px + env(safe-area-inset-bottom, 0px)); }
  .flow-settings .flow-reminder-task-summary{ padding: 10px 11px; }
  .flow-settings .flow-reminder-task-body{ padding: 0 11px 11px; }
+ .flow-settings .flow-quick-settings{ padding: 0 11px 2px; }
+ .flow-settings .flow-quick-settings .flow-setting-row{ padding: 10px 0; }
 }

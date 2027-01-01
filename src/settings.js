@@ -31,7 +31,6 @@ const SECTION_ICONS = {
 const REPO_URL = 'https://github.com/xianxian-sensen/obsidian-openflow';
 const GROUP_DEFS = [
   { id: 'common', title: '常用', hint: '高频设置', sections: [
-    ['默认设置', '启动入口、标题格式与主题色'],
     ['任务系统 2.0', '任务、项目独立成文件，用总览汇总，不自动迁移旧笔记'],
     ['日记', '按年/月存放日记，记录日常、待办与河流'],
   ] },
@@ -99,7 +98,17 @@ class SettingsUI {
     this.sections.set(title, entry);
     card.addEventListener('toggle', () => {
       if (this.query) return;
-      if (card.open) this.openSections.add(title); else this.openSections.delete(title);
+      if (card.open) {
+        this.openSections.add(title);
+        for (const other of this.cards) {
+          if (other !== card && other.open) {
+            other.open = false;
+            this.openSections.delete(other.dataset.section || '');
+          }
+        }
+      } else {
+        this.openSections.delete(title);
+      }
       this.updateExpandLabel();
     });
     return entry;
@@ -137,11 +146,24 @@ class SettingsUI {
       const matched = !q || (card.dataset.search || '').includes(q) || card.textContent.toLowerCase().includes(q);
       const visible = q ? matched : card.dataset.group === this.activeGroup;
       card.hidden = !visible;
-      if (q && visible) card.open = true;
-      else if (!q) card.open = this.openSections.has(card.dataset.section || '');
+      if (q && visible) {
+        card.open = true;
+        for (const more of card.querySelectorAll('details.flow-more')) {
+          more.open = more.textContent.toLowerCase().includes(q);
+        }
+      } else if (!q) {
+        card.open = this.openSections.has(card.dataset.section || '');
+        for (const more of card.querySelectorAll('details.flow-more')) more.open = false;
+      }
       if (q && visible) hits++;
     }
-    for (const group of this.groups.values()) group.el.hidden = !group.cards.some(card => !card.hidden);
+    const quickMatch = !!q && !!this.quick && this.quick.textContent.toLowerCase().includes(q);
+    if (this.quick) this.quick.hidden = q ? !quickMatch : false;
+    if (quickMatch) hits++;
+    for (const group of this.groups.values()) {
+      const hasCard = group.cards.some(card => !card.hidden);
+      group.el.hidden = !(hasCard || (group.id === 'common' && quickMatch));
+    }
     this.none.hidden = !q || hits > 0;
     if (this.searchStatus) {
       this.searchStatus.hidden = !q || hits === 0;
@@ -165,6 +187,23 @@ class SettingsUI {
     if (!this.groups.has(id)) return;
     this.activeGroup = id;
     this.applyFilter('');
+  }
+
+  moreDetails(parent, label) {
+    const wrap = el(parent, 'details', undefined, 'flow-more');
+    const summary = el(wrap, 'summary', undefined, 'flow-more-summary');
+    el(summary, 'span', label || '更多选项');
+    const glyph = icon(summary, 'chevron-down', 'flow-more-chevron flow-icon');
+    glyph.setAttribute('aria-hidden', 'true');
+    return el(wrap, 'div', undefined, 'flow-more-body');
+  }
+
+  syncConditional() {
+    if (!this.root) return;
+    const remindersOn = this.p.settings.remindersEnabled !== false;
+    const routeOn = !!this.p.settings.autoRoute;
+    for (const node of this.root.querySelectorAll('.flow-dep-reminders')) node.hidden = !remindersOn;
+    for (const node of this.root.querySelectorAll('.flow-dep-route')) node.hidden = !routeOn;
   }
 
   row(parent, label, description) {
@@ -232,6 +271,7 @@ class SettingsUI {
       p.settings[key] = value;
       await this.save();
       if (key === 'accent') this.root.style.setProperty('--flow-accent', value || '#86c5a8');
+      this.syncConditional();
     });
     return input;
   }
@@ -291,10 +331,7 @@ class SettingsUI {
     clearBtn.type = 'button';
     clearBtn.setAttribute('aria-label', '清空搜索');
     clearBtn.hidden = true;
-    const expandBtn = el(toolbar, 'button', '展开本页', 'flow-settings-expand');
-    expandBtn.type = 'button';
-    expandBtn.setAttribute('aria-label', '展开或收起当前分类的全部分区');
-    this.expandBtn = expandBtn;
+    this.expandBtn = null;
     this.clearBtn = clearBtn;
 
     const nav = el(tools, 'nav', undefined, 'flow-settings-nav');
@@ -326,19 +363,16 @@ class SettingsUI {
       if (event.key === 'Escape' && search.value) { search.value = ''; apply(); }
     };
     clearBtn.onclick = () => { search.value = ''; apply(); search.focus(); };
-    expandBtn.onclick = () => {
-      const visible = this.cards.filter(card => !card.hidden);
-      const openAll = !visible.every(card => card.open);
-      for (const card of visible) {
-        card.open = openAll;
-        if (!this.query) {
-          if (openAll) this.openSections.add(card.dataset.section || '');
-          else this.openSections.delete(card.dataset.section || '');
-        }
-      }
-      this.updateExpandLabel();
-    };
     this.updateExpandLabel();
+
+    const commonGroup = this.groups.get('common');
+    const quick = el(commonGroup.body, 'section', undefined, 'flow-quick-settings');
+    commonGroup.body.insertBefore(quick, commonGroup.body.firstChild);
+    this.quick = quick;
+    el(quick, 'div', '常用设置', 'flow-quick-settings-title');
+    this.field(quick, '启动时打开面板', 'startupPanel', 'checkbox');
+    this.field(quick, '标题添加时间前缀', 'titlePrefix', 'checkbox');
+    this.field(quick, '主题强调色', 'accent', 'color', '点击右侧色块更换，立即选中并预览');
 
     const intro = this.section('使用教程', '秩序 → 链接 → 行动 → 校准');
     el(intro, 'p', p.settings.vaultMode==='adapted'?'通过“任务 · 项目 · 领域”管理独立文件：新建、关联、排期及完成。面板和报表入口共用同一份 Markdown 数据；不扫描日记勾选框为任务、不自动迁移或移动旧笔记。速记、河流等其他功能保留，只有主动操作时才写入。':'① 初始化库结构。② 新建并关联对象。③ 在行动页完成和排期。④ 报表只统计真实记录。', 'flow-setting-help');
@@ -351,12 +385,13 @@ class SettingsUI {
     const integration=this.section('任务系统 2.0','任务、项目独立成文件，用总览汇总，不自动迁移旧笔记');
     el(integration,'p',adapted?'当前为适配模式：不创建系统目录，也不移动已有文件，只读取库内已有内容。任务与项目会按下方目录新建；仪表盘与模板需要手动生成。':'当前为原版兼容模式；切换适配模式不会移动或改写已有文件。');
     btn(integration,'打开任务与项目',p,()=>p.openManagement(),'is-primary');
-    btn(integration,'建立任务仪表盘与模板',p,async()=>{const made=await p.core.ensureTaskSystem();p.notify('已建立：'+made.join('、'));});
     btn(integration,'打开任务总览',p,async()=>{await p.core.openDashboard('Task');});
-    btn(integration,'打开项目总览',p,async()=>{await p.core.openDashboard('Project');});
-    btn(integration,'打开项目日历',p,async()=>{await p.core.openDashboard('Calendar');});
-    if(!adapted)btn(integration,'启用安全适配模式',p,async()=>{p.settings.vaultMode='adapted';p.settings.autoRoute=false;await this.save();this.render();});
-    for(const [type,label]of [['Task','任务目录'],['Project','项目目录']]){const row=this.row(integration,label,'仅影响之后新建文件，不移动已有文件');const input=el(row,'input');input.value=p.settings.objectFolders?.[type]||require('./model').OBJECTS[type];input.setAttribute('aria-label',label);this.attachFolderList(row,input);input.onchange=safe(p,async()=>{const model=require('./model');const folders={...p.settings.objectFolders,[type]:input.value};model.objectFolder(type,{objectFolders:folders});p.settings.objectFolders=folders;await this.save();});}
+    const taskMore = this.moreDetails(integration, '更多操作与目录');
+    btn(taskMore,'建立任务仪表盘与模板',p,async()=>{const made=await p.core.ensureTaskSystem();p.notify('已建立：'+made.join('、'));});
+    btn(taskMore,'打开项目总览',p,async()=>{await p.core.openDashboard('Project');});
+    btn(taskMore,'打开项目日历',p,async()=>{await p.core.openDashboard('Calendar');});
+    if(!adapted)btn(taskMore,'启用安全适配模式',p,async()=>{p.settings.vaultMode='adapted';p.settings.autoRoute=false;await this.save();this.render();});
+    for(const [type,label]of [['Task','任务目录'],['Project','项目目录']]){const row=this.row(taskMore,label,'仅影响之后新建文件，不移动已有文件');const input=el(row,'input');input.value=p.settings.objectFolders?.[type]||require('./model').OBJECTS[type];input.setAttribute('aria-label',label);this.attachFolderList(row,input);input.onchange=safe(p,async()=>{const model=require('./model');const folders={...p.settings.objectFolders,[type]:input.value};model.objectFolder(type,{objectFolders:folders});p.settings.objectFolders=folders;await this.save();});}
     const diary = this.section('日记', '按年/月存放日记，记录日常、待办与河流');
     el(diary, 'p', adapted ? '速记直接追加到「📖 日记」，河流写入「🌊 河流」；不再生成旧版日笔记。迁移只搬速记内容、只给旧日记补日记类型标记，不改日记正文。' : '日记文件夹与日期格式同时用于河流；旧模式下的日笔记仍按原规则生成。', 'flow-setting-help');
     const diaryFolderRow = this.row(diary, '日记文件夹', '库内相对路径，默认 日记；河流也写这里');
@@ -383,14 +418,10 @@ class SettingsUI {
       await this.save();
     });
     btn(diary, '打开今天日记', p, async () => { const file = await p.core.periodic('day'); if (file) await p.app.workspace.openLinkText(file.path, '', false); }, 'is-primary');
-    btn(diary, '迁移旧日笔记到日记', p, async () => { const r = await p.core.migrateDiaries(); p.notify(`迁移完成：旧日笔记 ${r.dailyNotes} 篇、速记 ${r.entries} 条、补 笔记类型: Diary ${r.property} 篇`); this.render(); });
-    btn(diary, '只给旧日记补 笔记类型: Diary', p, async () => { const n = await p.core.migrateDiaryFlag(); p.notify('已补 ' + n + ' 篇日记的 笔记类型: Diary'); this.render(); });
-
-    const defaults = this.section('默认设置', '启动入口、新建对象与日笔记');
-    this.field(defaults, '启动时打开面板', 'startupPanel', 'checkbox');
-    this.field(defaults, '标题添加时间前缀', 'titlePrefix', 'checkbox');
-    this.field(defaults, '旧日笔记文件夹', 'dailyFolder', 'text', adapted ? '仅用于迁移：这个目录里的 FLOW 日笔记会搬进日记' : '库内相对路径');
-    this.field(defaults, '主题强调色', 'accent', 'color', '点击右侧色块更换，立即选中并预览');
+    const migration = this.moreDetails(diary, '旧数据与迁移');
+    this.field(migration, '旧日笔记文件夹', 'dailyFolder', 'text', adapted ? '仅用于迁移：这个目录里的 FLOW 日笔记会搬进日记' : '库内相对路径');
+    btn(migration, '迁移旧日笔记到日记', p, async () => { const r = await p.core.migrateDiaries(); p.notify(`迁移完成：旧日笔记 ${r.dailyNotes} 篇、速记 ${r.entries} 条、补 笔记类型: Diary ${r.property} 篇`); this.render(); });
+    btn(migration, '只给旧日记补 笔记类型: Diary', p, async () => { const n = await p.core.migrateDiaryFlag(); p.notify('已补 ' + n + ' 篇日记的 笔记类型: Diary'); this.render(); });
 
     const advancedSettings = this.section('高级自定义', '目录、显示方式、专注参数与快捷动作');
     el(advancedSettings, 'p', '这些选项只影响 OpenFlow 的新建、显示和快捷操作，不会移动已有笔记。', 'flow-setting-help');
@@ -428,13 +459,14 @@ class SettingsUI {
     const route = this.section('自动路由', '按对象类型、状态和笔记类型自动归位');
     const routeControls=el(route,'fieldset');
     this.field(routeControls, '启用自动路由', 'autoRoute', 'checkbox');
-    btn(route, '立即整理现有任务位置', p, async () => {
+    const routeExtra = el(route, 'div', undefined, 'flow-route-extra flow-dep-route');
+    btn(routeExtra, '立即整理现有任务位置', p, async () => {
       const moved = await p.core.reconcileAdaptedRoutes();
       p.notify(moved ? `已整理 ${moved} 个任务/项目` : '没有需要整理的任务/项目');
     });
-    if(adapted)el(route,'p','适配模式按「对象目录 / 状态」归位：收集箱留在对象目录根目录，待处理、进行中、已完成、已取消各进一个子目录；手动拖走的笔记不再拉回。','flow-setting-help');
-    else el(route,'p','自定义规则按类型与属性值精确匹配，优先于默认规则。任务/项目/剪藏需填写状态，笔记需填写笔记类型。领域路径由 core 管理。应用规则前请先检查目标路径。','flow-setting-help');
-    const advanced=el(route,'div');
+    if(adapted)el(routeExtra,'p','适配模式按「对象目录 / 状态」归位：收集箱留在对象目录根目录，待处理、进行中、已完成、已取消各进一个子目录；手动拖走的笔记不再拉回。','flow-setting-help');
+    else el(routeExtra,'p','自定义规则按类型与属性值精确匹配，优先于默认规则。任务/项目/剪藏需填写状态，笔记需填写笔记类型。领域路径由 core 管理。应用规则前请先检查目标路径。','flow-setting-help');
+    const advanced=el(routeExtra,'div');
     for (const [i, item] of (p.settings.routes || []).entries()) {
       const row = el(advanced, 'div', undefined, 'flow-setting-editor');
       el(row, 'strong', `${item.type || '*'} / ${item.field || 'Status'} = ${item.value || '未设置'} → ${item.folder || '未设置'}`);
@@ -456,12 +488,12 @@ class SettingsUI {
       p.settings.routes.push({ type: rt.value, field: rt.value === 'Note' ? '笔记类型' : 'Status', value: value, folder: folder });
       await this.save(); this.render();
     });
-    btn(route, '按当前规则归位全部对象', p, async () => {
+    btn(routeExtra, '按当前规则归位全部对象', p, async () => {
       let count = 0;
       for (const r2 of p.core.files()) { await p.core.routeFile(r2.file || p.app.vault.getAbstractFileByPath(r2.path)); count++; }
       await p.core.rebuildIndex(); p.notify(`已检查 ${count} 个对象的归位`);
     });
-    const areaBox=el(route,'div');
+    const areaBox=el(routeExtra,'div');
     for (const area of p.core.files('Area')) {
       const row = this.row(areaBox, area.name, area.path);
       btn(row, '修复关联页', p, async () => { await p.core.repairArea(area.path); p.notify('关联页已修复'); });
@@ -559,10 +591,11 @@ class SettingsUI {
 
     const reminders = this.section('提醒设置', '仅在打开 Obsidian 时提醒计划日期');
     this.field(reminders, '启用计划提醒', 'remindersEnabled', 'checkbox', '需要 Obsidian 正在运行；无系统通知权限时使用应用内提示');
-    this.field(reminders, '默认提前量', 'reminderAdvanceDays', 'number', '当天为 0；可选 0 / 1 / 2 / 3 / 7 天', [[0, '当天'], [1, '提前 1 天'], [2, '提前 2 天'], [3, '提前 3 天'], [7, '提前 1 周']]);
+    const defaultAdvance = this.field(reminders, '默认提前量', 'reminderAdvanceDays', 'number', '当天为 0；可选 0 / 1 / 2 / 3 / 7 天', [[0, '当天'], [1, '提前 1 天'], [2, '提前 2 天'], [3, '提前 3 天'], [7, '提前 1 周']]);
+    if (defaultAdvance.closest('.flow-setting-row')) defaultAdvance.closest('.flow-setting-row').classList.add('flow-dep-reminders');
     const reminderCount = reminderTaskRecords(p).length;
     const reminderEntry = this.row(reminders, '任务提醒', reminderCount ? `${reminderCount} 个任务已排期，可单独调整依据、提前量或推迟提醒` : '暂无已排期的任务');
-    reminderEntry.classList.add('flow-reminder-entry');
+    reminderEntry.classList.add('flow-reminder-entry', 'flow-dep-reminders');
     btn(reminderEntry, reminderCount ? `管理任务提醒（${reminderCount}）` : '管理任务提醒', p, async () => {
       new TaskRemindersModal(p).open();
     }, 'is-primary');
@@ -601,6 +634,7 @@ class SettingsUI {
     repoLink.href = REPO_URL;
     repoLink.target = '_blank';
     repoLink.rel = 'noopener noreferrer';
+    this.syncConditional();
     this.applyFilter('');
   }
 
