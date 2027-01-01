@@ -1679,14 +1679,16 @@ test('河流页签：报表 日/月 切换生效，页签槽自己滚动', async
   const { app, plugin } = await setup();
   const leaf = await plugin.openPanel('河流');
   const host = leaf.view.contentEl;
+  document.body.appendChild(host);
   await env.flush();
   await env.waitFor(() => host.querySelector('.river-view'), '河流页签挂载');
 
-  const segBtn = [...host.querySelectorAll('.river-seg button')].find(b => b.textContent === '报表');
-  assert.ok(segBtn, '应有「报表」分段按钮');
-  segBtn.click();
+  const reportLabel = [...host.querySelectorAll('.river-tabs-title')].find(el => el.textContent === '报表');
+  assert.ok(reportLabel, '应有「报表」一级选项');
+  assert.equal(host.querySelector('.river-tabs-radio--tab-reports').checked, false);
+  reportLabel.click();
   await env.waitFor(() => host.querySelector('.river-viewtoggle'), '报表页');
-
+  assert.equal(host.querySelector('.river-tabs-radio--tab-reports').checked, true);
   const monthBtn = [...host.querySelectorAll('.river-viewtoggle button')].find(b => b.textContent === '月');
   assert.ok(monthBtn, '应有「月」按钮');
   monthBtn.click();
@@ -1702,6 +1704,7 @@ test('河流页签：报表 日/月 切换生效，页签槽自己滚动', async
   assert.ok(slot, '河流页签槽应带 flow-river-view');
   assert.equal(slot.classList.contains('flow-unified-panel-surface-shell'), false, '槽不要带 surface-shell（会被 overflow:hidden 裁掉）');
   assertNoInternalErrors('river-panel-report');
+  host.remove();
 });
 
 test('河流报表「全部」按库里最早的记录算，能看到独立河流文件', async () => {

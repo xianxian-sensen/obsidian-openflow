@@ -69,41 +69,30 @@ body.is-mobile .openflow-river-capsule { bottom: calc(var(--keyboard-height, 0px
   line-height: 1.45;
 }
 
-/* ---------- 二级切换（计时 / 专注 / 报表）：面板二级页签同款 ---------- */
-.flow-unified-panel-slot.flow-river-view .river-seg {
-  display: flex;
-  gap: var(--flow-space-pair);
-  background: transparent;
-  border-radius: 0;
-  padding: 0;
+/* ---------- 顶层嵌套切换：计时（正计时/番茄）/ 报表 ---------- */
+.flow-unified-panel-slot.flow-river-view .river-tabs {
   margin: 0 0 12px;
 }
-
-.flow-unified-panel-slot.flow-river-view .river-seg button {
-  flex: 1 1 0;
-  height: var(--flow-tab-h);
-  min-height: var(--flow-tab-h);
-  padding: 0 10px;
-  border: 0;
-  border-radius: var(--flow-radius-sm);
+.flow-unified-panel-slot.flow-river-view .river-tabs-track {
+  height: 44px;
+  border-color: var(--flow-border);
   background: var(--flow-fill);
-  color: var(--flow-text);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+.flow-unified-panel-slot.flow-river-view .river-tabs-title,
+.flow-unified-panel-slot.flow-river-view .river-tabs-sub-option {
   font-family: var(--font-interface);
   font-size: var(--flow-font-small);
-  font-weight: 400;
-  line-height: 1.2;
-  box-shadow: none;
 }
-
-.flow-unified-panel-slot.flow-river-view .river-seg button:hover {
-  background: var(--flow-fill-hover);
+.flow-unified-panel-slot.flow-river-view .river-tabs-slider {
+  background: var(--flow-accent);
 }
-
-.flow-unified-panel-slot.flow-river-view .river-seg button.is-on {
-  background: var(--flow-accent-tint);
-  color: var(--flow-accent);
-  font-weight: 600;
-  box-shadow: none;
+.flow-unified-panel-slot.flow-river-view .river-tabs-sub-slider {
+  background: var(--flow-surface);
+}
+.flow-unified-panel-slot.flow-river-view .river-tabs-lock {
+  color: var(--flow-muted);
+  font-size: var(--flow-font-micro);
 }
 
 /* ---------- 日期行 / 引语 ---------- */
@@ -861,18 +850,11 @@ body.is-mobile .openflow-river-capsule { bottom: calc(var(--keyboard-height, 0px
 .flow-unified-panel-slot.flow-river-view .river-pomo-start{width:100%;margin-top:2px}
 @container (max-width:260px){.flow-unified-panel-slot.flow-river-view .river-pomo-ring{width:112px;height:112px}.flow-unified-panel-slot.flow-river-view .river-cur.is-idle{align-items:flex-start;flex-direction:column}}
 
-/* 计时页模式条在统一面板里的尺寸与令牌 */
-.flow-unified-panel-slot.flow-river-view .river-modebar { margin: 0 2px 8px; gap: 8px; }
-.flow-unified-panel-slot.flow-river-view .river-mode-track { height: 34px; background: var(--flow-fill); border-color: var(--flow-border); }
-.flow-unified-panel-slot.flow-river-view .river-mode-option { font-family: var(--font-interface); font-size: var(--flow-font-small); color: var(--flow-muted); }
-.flow-unified-panel-slot.flow-river-view .river-mode-slider { background: var(--flow-accent); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16); }
-.flow-unified-panel-slot.flow-river-view .river-mode-radio:nth-of-type(1):checked ~ .river-mode-track .river-mode-option:nth-child(1),
-.flow-unified-panel-slot.flow-river-view .river-mode-radio:nth-of-type(2):checked ~ .river-mode-track .river-mode-option:nth-child(2) { color: var(--flow-on-accent, var(--text-on-accent, #fff)); }
-.flow-unified-panel-slot.flow-river-view .river-mode-lock { color: var(--flow-muted); font-size: var(--flow-font-micro); }
 .flow-unified-panel-slot.flow-river-view .river-timer-presets { margin: 0 2px 8px; gap: 6px; }
 .flow-unified-panel-slot.flow-river-view .river-presets-label { color: var(--flow-muted); font-size: var(--flow-font-micro); }
 .flow-unified-panel-slot.flow-river-view .river-preset-chip { height: 30px; min-height: 30px; padding: 0 10px; border-color: var(--flow-border); border-radius: 999px; background: var(--flow-fill); color: var(--flow-muted); font-family: var(--font-interface); font-size: var(--flow-font-small); font-weight: 500; box-shadow: none; }
 .flow-unified-panel-slot.flow-river-view .river-preset-chip.is-on { border-color: var(--flow-accent); background: var(--flow-accent-tint); color: var(--flow-accent); }
+.flow-unified-panel-slot.flow-river-view .river-preset-add { width: 30px; height: 30px; min-height: 30px; border-color: var(--flow-border); color: var(--flow-muted); }
 .flow-unified-panel-slot.flow-river-view .river-preset-chip:hover { color: var(--flow-text); }
 .flow-unified-panel-slot.flow-river-view .river-go:disabled { background: var(--flow-fill); color: var(--flow-muted); opacity: 0.65; }
 .flow-unified-panel-slot.flow-river-view .river-input:disabled { opacity: 0.55; }
