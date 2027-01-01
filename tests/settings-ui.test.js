@@ -136,13 +136,13 @@ test('设置页：未保存过提前量时默认提前量下拉显示“当天�
   assert.equal(select.options[select.selectedIndex].textContent, '当天');
 });
 
-test('设置页：任务提醒超过 4 个时默认折叠其余任务，可展开收起', async () => {
+test('设置页：任务提醒进入独立管理弹窗，支持搜索和单任务展开', async () => {
   env.reset();
   const app = env.createApp();
   app.__pluginData = { settings: { startupPanel: false, vaultMode: 'adapted', remindersEnabled: true }, data: { reminders: {} } };
   await app.vault.createFolder('任务');
   for (let i = 1; i <= 6; i++) {
-    await app.vault.create(`任务/提醒任务${i}.md`, `---\nFLO.W:\n  - Task\nStatus: Doing\n计划开始: 2027-01-0${i}\n---\n\n# 提醒任务${i}\n`);
+    await app.vault.create(`任务/提醒任务${i}.md`, `---\nFLO.W:\n  - Task\nStatus: Doing\n计划开始: 2099-01-0${i}\n---\n\n# 提醒任务${i}\n`);
   }
   plugin = new Plugin(app);
   await plugin.onload();
@@ -151,18 +151,35 @@ test('设置页：任务提醒超过 4 个时默认折叠其余任务，可展�
   const tab = new FlowSettingTab(app, plugin);
   tab.display();
   const root = tab.containerEl;
-  const items = [...root.querySelectorAll('.flow-reminder-item')];
-  assert.equal(items.length, 6);
-  assert.deepEqual(items.map(item => item.hidden), [false, false, false, false, true, true]);
-  const more = root.querySelector('.flow-reminder-more');
-  assert.ok(more);
-  assert.equal(more.textContent, '展开其余 2 个任务');
-  await more.onclick();
-  assert.ok(items.every(item => !item.hidden));
-  assert.equal(more.textContent, '收起任务列表');
-  assert.equal(more.getAttribute('aria-expanded'), 'true');
-  await more.onclick();
-  assert.equal(items[4].hidden, true);
-  assert.equal(items[5].hidden, true);
-  assert.equal(more.textContent, '展开其余 2 个任务');
+  assert.equal(root.querySelectorAll('.flow-reminder-task').length, 0, '设置页不再直接铺开任务提醒表单');
+  const manage = root.querySelector('.flow-reminder-entry .flow-setting-button');
+  assert.ok(manage);
+  assert.match(manage.textContent, /管理任务提醒（6）/);
+  await manage.onclick();
+
+  const modal = document.querySelector('.flow-reminders-modal');
+  assert.ok(modal, '应打开任务提醒管理弹窗');
+  const tasks = [...modal.querySelectorAll('.flow-reminder-task')];
+  assert.equal(tasks.length, 6);
+  assert.ok(modal.querySelectorAll('.flow-reminder-group').length >= 1);
+
+  const search = modal.querySelector('[aria-label="搜索任务提醒"]');
+  search.value = '提醒任务5';
+  search.oninput();
+  const visible = tasks.filter(item => !item.hidden);
+  assert.equal(visible.length, 1);
+  assert.match(visible[0].querySelector('.flow-reminder-task-name').textContent, /提醒任务5/);
+  const clear = modal.querySelector('[aria-label="清空任务搜索"]');
+  assert.equal(clear.hidden, false);
+  clear.onclick();
+  assert.ok(tasks.every(item => !item.hidden));
+
+  tasks[0].open = true;
+  tasks[0].dispatchEvent(new env.window.Event('toggle'));
+  tasks[1].open = true;
+  tasks[1].dispatchEvent(new env.window.Event('toggle'));
+  assert.equal(tasks[0].open, false, '同一时间只展开一个任务');
+  assert.equal(tasks[1].open, true);
+  assert.equal(tasks[1].querySelector('select[aria-label="提醒依据"]').value, '计划开始');
+  assert.equal(tasks[1].querySelector('select[aria-label="提前天数"]').value, '0');
 });

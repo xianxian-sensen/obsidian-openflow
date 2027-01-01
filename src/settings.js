@@ -560,47 +560,12 @@ class SettingsUI {
     const reminders = this.section('提醒设置', '仅在打开 Obsidian 时提醒计划日期');
     this.field(reminders, '启用计划提醒', 'remindersEnabled', 'checkbox', '需要 Obsidian 正在运行；无系统通知权限时使用应用内提示');
     this.field(reminders, '默认提前量', 'reminderAdvanceDays', 'number', '当天为 0；可选 0 / 1 / 2 / 3 / 7 天', [[0, '当天'], [1, '提前 1 天'], [2, '提前 2 天'], [3, '提前 3 天'], [7, '提前 1 周']]);
-    const reminderTasks = p.core.files().filter(r => ['Task', 'Project'].includes(r.type) && r.status !== 'Done' && !r.fm?.['完成时间'] && (r.fm?.['计划开始'] || r.fm?.['计划结束']));
-    const reminderList = el(reminders, 'div', undefined, 'flow-reminder-list');
-    const REMINDER_PREVIEW = 4;
-    let expanded = !!this.remindersExpanded;
-    const extraRows = [];
-    reminderTasks.forEach((r2, index) => {
-      const row = this.row(reminderList, r2.name);
-      row.classList.add('flow-reminder-item');
-      const controls = el(row, 'div', undefined, 'flow-reminder-controls');
-      const basis = el(controls, 'select');
-      for (const key of ['计划开始', '计划结束']) if (r2.fm[key]) { const o = el(basis, 'option', key); o.value = key; }
-      const saved = (p.data.reminders || {})[r2.path];
-      basis.value = saved?.basis || basis.value;
-      basis.setAttribute('aria-label', '提醒依据');
-      const days = el(controls, 'select');
-      for (const d of [0, 1, 2, 3, 7]) { const o = el(days, 'option', d === 0 ? '当天' : `提前 ${d} 天`); o.value = String(d); }
-      days.value = String(saved?.advanceDays ?? p.settings.reminderAdvanceDays ?? 0);
-      days.setAttribute('aria-label', '提前天数');
-      btn(controls, '保存提醒', p, async () => {
-        p.data.reminders = p.data.reminders || {};
-        p.data.reminders[r2.path] = { ...(p.data.reminders[r2.path] || {}), basis: basis.value, advanceDays: Number(days.value) };
-        await p.saveData(); p.notify('提醒已保存');
-      });
-      const actions = el(row, 'div', undefined, 'flow-reminder-actions');
-      btn(actions, '推迟 10 分钟', p, () => this.snooze(r2, basis.value, 10 * 60000));
-      btn(actions, '推迟 1 小时', p, () => this.snooze(r2, basis.value, 3600000));
-      btn(actions, '明天 09:00', p, async () => { const date = new Date(); date.setDate(date.getDate() + 1); date.setHours(9, 0, 0, 0); await this.snooze(r2, basis.value, date.getTime() - Date.now()); });
-      if (index >= REMINDER_PREVIEW) { row.hidden = !expanded; extraRows.push(row); }
-    });
-    if (reminderTasks.length > REMINDER_PREVIEW) {
-      const more = btn(reminders, '', p, async () => {
-        expanded = !expanded;
-        this.remindersExpanded = expanded;
-        for (const row of extraRows) row.hidden = !expanded;
-        more.textContent = expanded ? '收起任务列表' : `展开其余 ${extraRows.length} 个任务`;
-        more.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-      });
-      more.classList.add('flow-reminder-more');
-      more.textContent = expanded ? '收起任务列表' : `展开其余 ${extraRows.length} 个任务`;
-      more.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-    }
+    const reminderCount = reminderTaskRecords(p).length;
+    const reminderEntry = this.row(reminders, '任务提醒', reminderCount ? `${reminderCount} 个任务已排期，可单独调整依据、提前量或推迟提醒` : '暂无已排期的任务');
+    reminderEntry.classList.add('flow-reminder-entry');
+    btn(reminderEntry, reminderCount ? `管理任务提醒（${reminderCount}）` : '管理任务提醒', p, async () => {
+      new TaskRemindersModal(p).open();
+    }, 'is-primary');
 
     const countdown = this.section('倒数纪念', '重要日子与每年重复');
     for (const c of p.data.countdowns || []) {
@@ -712,6 +677,227 @@ class FlowSettingTab extends PluginSettingTab {
   display() { new SettingsUI(this.containerEl, this.p).render(); }
 }
 
+const REMINDER_GROUPS = [
+  { id: 'overdue', title: '已逾期' },
+  { id: 'today', title: '今天' },
+  { id: 'week', title: '7 天内' },
+  { id: 'later', title: '以后' },
+];
+
+function reminderTaskRecords(p) {
+  return p.core.files().filter(r => ['Task', 'Project'].includes(r.type)
+    && !r.fm?.['完成时间']
+    && !['Done', 'Cancel', 'Archived'].includes(r.status)
+    && (r.fm?.['计划开始'] || r.fm?.['计划结束']));
+}
+
+function reminderState(p, record) {
+  const saved = (p.data.reminders || {})[record.path] || {};
+  const basis = saved.basis && record.fm[saved.basis] ? saved.basis : (record.fm['计划开始'] ? '计划开始' : '计划结束');
+  const advanceDays = Number(saved.advanceDays ?? p.settings.reminderAdvanceDays ?? 0);
+  const raw = saved.snoozeUntil || record.fm[basis];
+  const dueMs = new Date(raw).getTime() - (saved.snoozeUntil ? 0 : (Number.isFinite(advanceDays) ? advanceDays : 0) * 86400000);
+  return { saved, basis, advanceDays: Number.isFinite(advanceDays) ? advanceDays : 0, raw, dueMs };
+}
+
+function reminderGroup(dueMs) {
+  if (!Number.isFinite(dueMs)) return 'later';
+  const due = new Date(dueMs);
+  const now = new Date();
+  const dueDay = dayKey(due);
+  const today = dayKey(now);
+  if (dueDay < today) return 'overdue';
+  if (dueDay === today) return 'today';
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const dueStart = new Date(due.getFullYear(), due.getMonth(), due.getDate()).getTime();
+  const diff = Math.round((dueStart - start) / 86400000);
+  return diff <= 7 ? 'week' : 'later';
+}
+
+function formatReminderDue(raw, dueMs) {
+  if (!Number.isFinite(dueMs)) return '日期无效';
+  const d = new Date(dueMs);
+  const p2 = n => String(n).padStart(2, '0');
+  const date = `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+  if (/\dT\d/.test(String(raw || ''))) return `${date} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+  return date;
+}
+
+class TaskRemindersModal extends Modal {
+  constructor(p) {
+    super(p.app);
+    this.p = p;
+    this.query = '';
+    this.openPath = null;
+    this.entries = [];
+    this.groups = [];
+  }
+
+  onOpen() {
+    this.titleEl.setText('任务提醒');
+    this.modalEl.classList.add('flow-reminders-modal-host');
+    this.contentEl.classList.add('flow-settings', 'flow-reminders-modal');
+    this.contentEl.style.setProperty('--flow-accent', this.p.settings.accent || '#86c5a8');
+    this.render();
+  }
+
+  onClose() {
+    clear(this.contentEl);
+    this.contentEl.classList.remove('flow-settings', 'flow-reminders-modal');
+    this.contentEl.style.removeProperty('--flow-accent');
+    this.modalEl.classList.remove('flow-reminders-modal-host');
+  }
+
+  async snooze(record, basis, ms) {
+    const p = this.p;
+    const date = new Date(Date.now() + ms);
+    const value = `${dayKey(date)}T${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+    await p.core.patch(record.path, { [basis]: value });
+    p.data.reminders = p.data.reminders || {};
+    p.data.reminders[record.path] = { ...(p.data.reminders[record.path] || {}), basis, snoozeUntil: date.getTime(), advanceDays: 0 };
+    await p.saveData();
+    p.notify('已推迟并同步计划日期');
+    p.refreshViews();
+    this.openPath = record.path;
+    this.render();
+  }
+
+  render() {
+    const p = this.p, r = this.contentEl;
+    clear(r);
+    const tasks = reminderTaskRecords(p).map(record => {
+      const state = reminderState(p, record);
+      return { record, state, group: reminderGroup(state.dueMs) };
+    }).sort((a, b) => {
+      const av = Number.isFinite(a.state.dueMs) ? a.state.dueMs : Infinity;
+      const bv = Number.isFinite(b.state.dueMs) ? b.state.dueMs : Infinity;
+      return av - bv || a.record.name.localeCompare(b.record.name, 'zh-CN');
+    });
+
+    el(r, 'p', tasks.length
+      ? `共 ${tasks.length} 个任务有排期。按提醒时间分组，点击任务可调整依据、提前量或推迟提醒。`
+      : '目前没有已排期的任务。',
+    'flow-reminders-summary');
+    if (p.settings.remindersEnabled === false) {
+      el(r, 'p', '计划提醒当前已关闭，可在设置中开启「启用计划提醒」。', 'flow-setting-help flow-reminders-off');
+    }
+
+    const tools = el(r, 'div', undefined, 'flow-settings-tools');
+    const toolbar = el(tools, 'div', undefined, 'flow-settings-toolbar');
+    const searchWrap = el(toolbar, 'div', undefined, 'flow-settings-search-wrap flow-reminders-search-wrap');
+    const searchGlyph = icon(searchWrap, 'search', 'flow-settings-search-icon flow-icon');
+    searchGlyph.setAttribute('aria-hidden', 'true');
+    const search = el(searchWrap, 'input', undefined, 'flow-settings-search');
+    search.type = 'search';
+    search.placeholder = '搜索任务名…';
+    search.setAttribute('aria-label', '搜索任务提醒');
+    search.value = this.query;
+    const clearBtn = el(searchWrap, 'button', '清除', 'flow-settings-search-clear');
+    clearBtn.type = 'button';
+    clearBtn.setAttribute('aria-label', '清空任务搜索');
+    clearBtn.hidden = !this.query;
+    const filter = () => {
+      const q = search.value.trim().toLowerCase();
+      this.query = q;
+      let hits = 0;
+      for (const entry of this.entries) {
+        const hit = !q || entry.record.name.toLowerCase().includes(q);
+        entry.el.hidden = !hit;
+        if (hit) hits++;
+      }
+      for (const group of this.groups) group.el.hidden = !group.entries.some(entry => !entry.el.hidden);
+      clearBtn.hidden = !q;
+      this.empty.hidden = hits > 0 || !tasks.length;
+      this.noMatch.hidden = hits > 0 || !q;
+      if (this.status) this.status.textContent = q ? `找到 ${hits} 个任务` : '';
+      if (this.status) this.status.hidden = !q;
+    };
+    search.oninput = filter;
+    search.onkeydown = event => {
+      if (event.key === 'Escape' && search.value) { search.value = ''; filter(); }
+    };
+    clearBtn.onclick = () => { search.value = ''; filter(); search.focus(); };
+    this.status = el(r, 'p', '', 'flow-settings-search-status');
+    this.status.hidden = true;
+
+    const list = el(r, 'div', undefined, 'flow-reminders-list');
+    this.entries = [];
+    this.groups = [];
+    for (const def of REMINDER_GROUPS) {
+      const groupTasks = tasks.filter(task => task.group === def.id);
+      if (!groupTasks.length) continue;
+      const group = el(list, 'section', undefined, 'flow-reminder-group');
+      group.dataset.group = def.id;
+      const head = el(group, 'div', undefined, 'flow-reminder-group-head');
+      el(head, 'span', def.title);
+      el(head, 'span', String(groupTasks.length), 'flow-reminder-group-count');
+      const groupEntries = [];
+      for (const task of groupTasks) {
+        const { record, state } = task;
+        const card = el(group, 'details', undefined, 'flow-reminder-task');
+        card.dataset.path = record.path;
+        if (this.openPath === record.path) card.open = true;
+        const summary = el(card, 'summary', undefined, 'flow-reminder-task-summary');
+        const main = el(summary, 'div', undefined, 'flow-reminder-task-main');
+        el(main, 'div', record.name, 'flow-reminder-task-name');
+        const advanceText = state.saved.snoozeUntil
+          ? '已推迟'
+          : (state.advanceDays ? `提前 ${state.advanceDays} 天` : '当天');
+        el(main, 'div', `${state.basis} · ${advanceText} · ${formatReminderDue(state.raw, state.dueMs)}`, 'flow-reminder-task-meta');
+        const chevron = icon(summary, 'chevron-down', 'flow-reminder-task-chevron flow-icon');
+        chevron.setAttribute('aria-hidden', 'true');
+        card.addEventListener('toggle', () => {
+          if (card.open) {
+            this.openPath = record.path;
+            for (const other of r.querySelectorAll('.flow-reminder-task')) {
+              if (other !== card) other.open = false;
+            }
+          } else if (this.openPath === record.path) {
+            this.openPath = null;
+          }
+        });
+
+        const body = el(card, 'div', undefined, 'flow-reminder-task-body');
+        const controls = el(body, 'div', undefined, 'flow-reminder-controls');
+        const basis = el(controls, 'select');
+        for (const key of ['计划开始', '计划结束']) if (record.fm[key]) { const o = el(basis, 'option', key); o.value = key; }
+        basis.value = state.basis;
+        basis.setAttribute('aria-label', '提醒依据');
+        const days = el(controls, 'select');
+        for (const d of [0, 1, 2, 3, 7]) { const o = el(days, 'option', d === 0 ? '当天' : `提前 ${d} 天`); o.value = String(d); }
+        days.value = String(state.advanceDays);
+        days.setAttribute('aria-label', '提前天数');
+        btn(controls, '保存提醒', p, async () => {
+          p.data.reminders = p.data.reminders || {};
+          p.data.reminders[record.path] = { ...(p.data.reminders[record.path] || {}), basis: basis.value, advanceDays: Number(days.value) };
+          await p.saveData();
+          p.notify('提醒已保存');
+          this.openPath = record.path;
+          this.render();
+        });
+        const actions = el(body, 'div', undefined, 'flow-reminder-actions');
+        btn(actions, '推迟 10 分钟', p, () => this.snooze(record, basis.value, 10 * 60000));
+        btn(actions, '推迟 1 小时', p, () => this.snooze(record, basis.value, 3600000));
+        btn(actions, '明天 09:00', p, async () => {
+          const date = new Date();
+          date.setDate(date.getDate() + 1);
+          date.setHours(9, 0, 0, 0);
+          await this.snooze(record, basis.value, date.getTime() - Date.now());
+        });
+        const entry = { el: card, record };
+        groupEntries.push(entry);
+        this.entries.push(entry);
+      }
+      this.groups.push({ el: group, entries: groupEntries });
+    }
+    this.empty = el(r, 'p', '目前没有已排期的任务。', 'flow-settings-none');
+    this.empty.hidden = tasks.length > 0;
+    this.noMatch = el(r, 'p', '没有匹配的任务。', 'flow-settings-none');
+    this.noMatch.hidden = true;
+    filter();
+  }
+}
+
 class SettingsModal extends Modal {
   constructor(p) { super(p.app); this.p = p; }
   onOpen() { this.titleEl.setText('OpenFlow · 设置中心'); new SettingsUI(this.contentEl, this.p).render(); }
@@ -720,6 +906,7 @@ class SettingsModal extends Modal {
 
 exports.FlowSettingTab = FlowSettingTab;
 exports.SettingsModal = SettingsModal;
+exports.TaskRemindersModal = TaskRemindersModal;
 
 class DiagnosticsModal extends Modal {
   constructor(p) { super(p.app); this.p = p; }
