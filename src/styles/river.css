@@ -292,6 +292,46 @@
 }
 .river-preset-add:hover { color: var(--flow-text, var(--text-normal)); }
 
+/* 常用时长胶囊：压过全局 button 重置，保留胶囊外观和选中态 */
+.river-view .river-timer-presets { gap: 4px; margin-inline: 0; }
+.river-view .river-timer-presets button.river-preset-chip,
+.river-view .river-timer-presets button.river-preset-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  min-height: 30px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: none;
+  cursor: pointer;
+}
+.river-view .river-timer-presets button.river-preset-chip {
+  padding: 0 6px;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary);
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.river-view .river-timer-presets button.river-preset-chip.is-on {
+  border-color: var(--text-accent);
+  background: var(--background-modifier-hover);
+  color: var(--text-accent);
+}
+.river-view .river-timer-presets button.river-preset-add {
+  width: 28px;
+  min-width: 28px;
+  padding: 0;
+  border: 1px dashed var(--background-modifier-border);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 15px;
+  font-weight: 500;
+}
+
 .river-input:disabled,
 .river-input.is-disabled { opacity: 0.55; cursor: default; }
 
@@ -997,6 +1037,37 @@ body.is-mobile .river-view {
 .river-input::placeholder {
   color: var(--text-muted);
   opacity: 0.75;
+}
+
+/* 输入框：压过宿主 input[type=text] 默认底色，浅色/深色都跟随当前主题 */
+.river-view .river-entry input.river-input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  box-sizing: border-box;
+  padding: 11px 13px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 12px;
+  background: var(--background-secondary);
+  color: var(--text-normal);
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 1.3;
+  box-shadow: none;
+}
+.river-view .river-entry input.river-input:focus {
+  border-color: var(--text-accent);
+  background: var(--background-primary);
+  outline: none;
+  box-shadow: none;
+}
+.river-view .river-entry input.river-input::placeholder {
+  color: var(--text-muted);
+  opacity: 0.75;
+}
+.river-view .river-cur.is-idle .river-cur-mode {
+  background: var(--background-modifier-hover);
+  color: var(--text-muted);
 }
 
 /* 日期下面那行小字：打开就看得见 */
