@@ -1109,7 +1109,7 @@ test('命令回调与 runAction 各分支可执行（complete/copy-path/copy-lin
   await plugin.runAction('fold');
   assert.deepEqual(app.__executedCommands, ['editor:fold-all']);
   await plugin.runAction('theme');
-  assert.equal(app.__executedCommands.at(-1), 'theme:toggle-light-dark');
+  assert.equal(plugin.settings.appearanceMode, 'dark');
   await plugin.runAction('clean-properties');
   await plugin.runAction('wide');
   assert.equal(plugin.settings.wideEditor, true);

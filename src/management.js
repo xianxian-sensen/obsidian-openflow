@@ -26,6 +26,7 @@ class ManagementModal extends Modal{
   return this;
  }
  onOpen(){
+  require('./theme').themeModal(this,this.p);
   usageLog.track('modal:management');
   if(this._initialRecord)this.editor(this._initialRecord);
   else if(this.quick)this.editor();else this.render();

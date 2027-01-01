@@ -1,10 +1,10 @@
 /* Settings work in both the native Obsidian settings tab and command modal.
    Never depend on the unrelated quick-capture modal ancestor. */
 .flow-settings {
- --flow-text: var(--text-normal); --flow-muted: var(--text-muted);
- --flow-border: var(--background-modifier-border); --flow-bg: var(--background-primary);
- --flow-soft: var(--background-secondary); --flow-accent: #86c5a8;
- box-sizing: border-box; width: 100%; min-width: 0; color: var(--text-normal);
+ --flow-bg: var(--flow-surface, var(--background-primary));
+ --flow-soft: var(--flow-fill, var(--background-secondary));
+ --flow-accent: #86c5a8;
+ box-sizing: border-box; width: 100%; min-width: 0; color: var(--flow-text, var(--text-normal));
 }
 .flow-settings *, .flow-settings *::before, .flow-settings *::after { box-sizing: border-box; }
 .flow-settings [hidden] { display: none !important; }

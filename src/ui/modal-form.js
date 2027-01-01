@@ -56,6 +56,7 @@ function normalizeOptions(options) {
  * Returns helpers bound to the modal content element.
  */
 function mount(modal, opts = {}) {
+  try { const { themeModal } = require('../theme'); themeModal(modal, modal.p || modal.plugin); } catch (_) { /* ignore */ }
   const root = modal.contentEl;
   root.textContent = '';
   root.classList.add('flow-form-modal');

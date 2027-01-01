@@ -97,6 +97,7 @@ function requireCurrent(p) { const c = current(p); if (!c) throw new Error('当�
 class FormModal extends Modal {
   constructor(p, title, build, save, label = '保存') { super(p.app); this.p = p; this.title = title; this.build = build; this.save = save; this.label = label; }
   onOpen() {
+    require('./theme').themeModal(this, this.p);
     this.contentEl.classList.add('flow-modal');
     heading(this.contentEl, this.title);
     const form = el(this.contentEl, 'form', 'flow-form');

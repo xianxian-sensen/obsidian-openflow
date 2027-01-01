@@ -1,4 +1,5 @@
 'use strict';
+const { resolveDark, themeModal } = require('../theme');
 const { ItemView, Modal, Platform } = require('obsidian');
 const { h, strokeIcon, surface, emptyState, fmtNum } = require('../ui/dom');
 const { themeVars } = require('../ui/color');
@@ -11,7 +12,7 @@ const icons = {
   ledger: ['M6 3h12v18l-3-2-3 2-3-2-3 2z', 'M9 8h6M9 12h6'],
 };
 function context(p) {
-  return { settings: p.settings, mobile: !!(Platform.isMobile || p.app.isMobile), tablet: !!Platform.isTablet, dark: document.body.classList.contains('theme-dark') };
+  return { settings: p.settings, mobile: !!(Platform.isMobile || p.app.isMobile), tablet: !!Platform.isTablet, dark: resolveDark(p) };
 }
 function icon(name) { return strokeIcon(icons[name].map(d => ({ d })), { aria: true }); }
 function section(title) {
@@ -27,6 +28,7 @@ function button(root, text, onClick, primary = false) {
 class ShopModal extends Modal {
   constructor(view, prize, redeem = false) { super(view.app || view.p.app); this.shop = view; this.prize = prize; this.redeem = redeem; }
   onOpen() {
+    themeModal(this, this.shop.p);
     const { contentEl: root, prize } = this;
     const { settings, dark } = context(this.shop.p);
     const { vars } = themeVars(settings.themeId || 'mint', { dark, customColor: settings.accent, document });
@@ -69,6 +71,7 @@ class ShopModal extends Modal {
   onClose() { this.contentEl.empty(); }
 }
 function poolModalRoot(modal) {
+  themeModal(modal, modal.shop.p);
   const root = modal.contentEl;
   const { settings, dark } = context(modal.shop.p);
   const { vars } = themeVars(settings.themeId || 'mint', { dark, customColor: settings.accent, document });

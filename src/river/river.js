@@ -2863,6 +2863,7 @@ function renderPomoPane(container, plugin) {
 /* ---------------- 面板视图 ---------------- */
 
 /** 手机端的河流面板：全屏 Modal，关闭后回到打开前的笔记，不占用主视图 */
+function themeRiverModal(modal, river) { try { require('../theme').themeModal(modal, river && river.p ? river.p : river); } catch (_) { /* ignore */ } }
 class RiverPanelModal extends Modal {
   constructor(app, plugin) {
     super(app);
@@ -2874,6 +2875,7 @@ class RiverPanelModal extends Modal {
   }
 
   onOpen() {
+    themeRiverModal(this, this.plugin);
     this.modalEl.addClass('river-panel-modal');
     this.titleEl.setText('Time River');
     const closeBtn = this.titleEl.createEl('button', { cls: 'river-panel-modal-close', text: '关闭' });
@@ -3048,6 +3050,7 @@ class EntryModal extends Modal {
   }
 
   onOpen() {
+    themeRiverModal(this, this.plugin);
     const { contentEl } = this;
     contentEl.addClass('river-entry-modal');
     const editing = !!this.entry;
@@ -3155,6 +3158,7 @@ class QuickStartModal extends Modal {
   }
 
   onOpen() {
+    themeRiverModal(this, this.plugin);
     const { contentEl } = this;
     contentEl.addClass('river-entry-modal');
     contentEl.createEl('h3', { text: '现在在干嘛' });
@@ -3195,6 +3199,7 @@ class StaleSessionModal extends Modal {
   }
 
   onOpen() {
+    themeRiverModal(this, this.plugin);
     const { contentEl } = this;
     contentEl.addClass('river-entry-modal');
     contentEl.createEl('h3', { text: '这段还在跑' });
@@ -3236,6 +3241,7 @@ class PomoPresetModal extends Modal {
   }
 
   onOpen() {
+    themeRiverModal(this, this.plugin);
     const { contentEl } = this;
     contentEl.addClass('river-entry-modal');
     const editing = typeof this.opts.index === 'number';

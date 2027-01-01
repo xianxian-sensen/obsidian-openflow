@@ -6,6 +6,7 @@ const { PluginSettingTab, Modal, setIcon } = require('obsidian');
 const { dayKey } = require('./model');
 const Diagnostics = require('./diagnostics');
 const usageLog = require('./usage-log');
+const { styleRoot, themeModal } = require('./theme');
 
 function el(parent, tag, text, cls) { const n = document.createElement(tag); if (tag === 'input') n.type = 'text'; if (text !== undefined) n.textContent = String(text); if (cls) n.className = cls; parent.appendChild(n); return n; }
 function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
@@ -63,7 +64,7 @@ class SettingsUI {
     this.cards = []; this.groups = new Map(); this.sections = new Map();
     this.navItems = new Map(); this.fieldSeq = 0;
   }
-  async save() { await this.p.saveSettings(); this.p.refreshViews(); }
+  async save() { await this.p.saveSettings(); styleRoot(this.root, this.p); this.p.refreshViews(); }
 
   createGroup(id, title, hint) {
     const section = el(this.body, 'section', undefined, 'flow-settings-group');
@@ -308,6 +309,7 @@ class SettingsUI {
     const p = this.p, r = this.root;
     clear(r);
     r.classList.add('flow-settings');
+    styleRoot(r, p);
     r.style.setProperty('--flow-accent', p.settings.accent || '#86c5a8');
     this.query = '';
 
@@ -372,6 +374,7 @@ class SettingsUI {
     el(quick, 'div', '常用设置', 'flow-quick-settings-title');
     this.field(quick, '启动时打开面板', 'startupPanel', 'checkbox');
     this.field(quick, '标题添加时间前缀', 'titlePrefix', 'checkbox');
+    this.field(quick, '颜色模式', 'appearanceMode', 'select', '默认跟随系统；只影响 OpenFlow 界面，不改 Obsidian 本体', [['system', '跟随系统'], ['obsidian', '跟随 Obsidian 外观'], ['light', '浅色'], ['dark', '深色']]);
     this.field(quick, '主题强调色', 'accent', 'color', '点击右侧色块更换，立即选中并预览');
 
     const intro = this.section('使用教程', '秩序 → 链接 → 行动 → 校准');
@@ -769,6 +772,7 @@ class TaskRemindersModal extends Modal {
 
   onOpen() {
     this.titleEl.setText('任务提醒');
+    themeModal(this, this.p);
     this.modalEl.classList.add('flow-reminders-modal-host');
     this.contentEl.classList.add('flow-settings', 'flow-reminders-modal');
     this.contentEl.style.setProperty('--flow-accent', this.p.settings.accent || '#86c5a8');
@@ -934,7 +938,7 @@ class TaskRemindersModal extends Modal {
 
 class SettingsModal extends Modal {
   constructor(p) { super(p.app); this.p = p; }
-  onOpen() { this.titleEl.setText('OpenFlow · 设置中心'); new SettingsUI(this.contentEl, this.p).render(); }
+  onOpen() { themeModal(this, this.p); this.titleEl.setText('OpenFlow · 设置中心'); new SettingsUI(this.contentEl, this.p).render(); }
   onClose() { clear(this.contentEl); }
 }
 
@@ -944,7 +948,7 @@ exports.TaskRemindersModal = TaskRemindersModal;
 
 class DiagnosticsModal extends Modal {
   constructor(p) { super(p.app); this.p = p; }
-  onOpen() { this.titleEl.setText('OpenFlow · 系统自检'); this.contentEl.classList.add('flow-settings'); renderDiagnostics(this.contentEl, this.p).check(); }
+  onOpen() { themeModal(this, this.p); this.titleEl.setText('OpenFlow · 系统自检'); styleRoot(this.contentEl, this.p); this.contentEl.classList.add('flow-settings'); renderDiagnostics(this.contentEl, this.p).check(); }
   onClose() { clear(this.contentEl); }
 }
 exports.DiagnosticsModal = DiagnosticsModal;

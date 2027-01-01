@@ -8,6 +8,15 @@
 
 本地优先的知识工作系统插件：任务写入本地 Markdown，插件数据也保存在本地，不联网、不注册。仓库地址 <https://github.com/xianxian-sensen/obsidian-openflow>。
 
+## 颜色模式（跟随系统）
+
+设置 → 常用 → 颜色模式，可选「跟随系统（默认）」「跟随 Obsidian 外观」「浅色」「深色」。只影响 OpenFlow 自己的面板、报表、行动、设置、弹窗、时间轴与灵动岛，不会修改 Obsidian 本体主题。
+
+- 安卓、iOS 与桌面端（Windows / macOS）共用同一套 `prefers-color-scheme` 判断；系统切换深浅色时，已打开的 OpenFlow 视图和弹窗会同步更新。
+- 旧版 WebView 只支持 `addListener` 时自动兼容；环境没有 `matchMedia` 时退回读取 Obsidian 当前主题。
+- 面板里的「明暗主题」快捷动作直接切到固定浅色或深色，不改宿主主题。
+- 若需要固定为浅色/深色，在颜色模式里直接选择对应选项即可。
+
 ## 任务系统 2.0（2026-12-12）
 
 按「对象驱动」重构任务管理：任务与项目是独立 Markdown，属性描述状态，Base 负责聚合，日记只记录生活。新安装默认 `vaultMode: adapted`。

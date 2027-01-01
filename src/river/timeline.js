@@ -1,4 +1,5 @@
 'use strict';
+const { resolveDark, styleRoot } = require('../theme');
 const {ItemView, Modal, moment}=require('obsidian');
 const TYPE='openflow-timeline';
 const taskPlanCache=new WeakMap();
@@ -66,7 +67,7 @@ class TimelineView extends ItemView{
   const sources=await Promise.all([shift(day,-1),day].map(async key=>({day:key,...await river.readDay(key)})));
   if(this.closed||seq!==this.seq)return;
   const tasks=taskPlans(river.p?.core,day);
-  const themeId=river.p?.settings?.themeId||'mint',dark=document.body.classList.contains('theme-dark');
+  const themeId=river.p?.settings?.themeId||'mint',dark=resolveDark(river.p);
   const run=river.settings.running;
    const themeDay=river.settings.themeDays?.[day] || null;
   const activeDay=day===dayKey();
@@ -80,8 +81,8 @@ class TimelineView extends ItemView{
   const events=compare?all:actual;
   const layout=(compare?[...layoutEvents(plans,this.scale),...layoutEvents(actual,this.scale)]:layoutEvents(actual,this.scale));
   const oldScroll=this.contentEl.querySelector('.flow-timeline-scroll')?.scrollTop||0;
-  this.contentEl.empty();this.contentEl.addClass('flow-timeline');
-  const vars=themeVars(river.p?.settings?.themeId||'mint',{dark:document.body.classList.contains('theme-dark'),document}).vars;
+  this.contentEl.empty();this.contentEl.addClass('flow-timeline');styleRoot(this.contentEl,river.p,{dark});
+  const vars=themeVars(river.p?.settings?.themeId||'mint',{dark,document}).vars;
   for(const [key,value]of Object.entries(vars))this.contentEl.style.setProperty(key,value);
   const header=this.contentEl.createDiv({cls:'flow-timeline-header'});
   const top=header.createDiv({cls:'flow-timeline-nav'});

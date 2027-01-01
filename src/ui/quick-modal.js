@@ -43,6 +43,7 @@ class QuickModal extends Modal {
 
   async onOpen() {
     track('modal:quick-capture');
+    require('../theme').themeModal(this, this.plugin);
     this.contentEl.classList.add('flow-quick-modal');
     const state = { tab: 'capture' };
     this.host = makeHost(this.contentEl, state);

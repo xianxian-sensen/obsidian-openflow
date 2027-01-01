@@ -62,14 +62,14 @@ button.flow-action-return-ball:focus-visible { outline: 2px solid var(--interact
 .obsidian-sim .is-action-page .flow-action-status-control[data-task-status="doing"] { --flow-task-mark: #1676d3; }
 .obsidian-sim .is-action-page .flow-action-status-control[data-task-status="abandon"] { --flow-task-mark: #e02032; }
 .obsidian-sim .is-action-page .flow-action-status-control[data-task-status="done"] { --flow-task-mark: #7549ba; }
-.theme-dark .obsidian-sim .is-action-page .flow-action-status-control[data-task-status="doing"] { --flow-task-mark: #53a8ff; }
-.theme-dark .obsidian-sim .is-action-page .flow-action-status-control[data-task-status="abandon"] { --flow-task-mark: #ff5964; }
-.theme-dark .obsidian-sim .is-action-page .flow-action-status-control[data-task-status="done"] { --flow-task-mark: #a77ae9; }
-.theme-dark .obsidian-sim .is-action-page .flow-action-status-control[data-task-status="todo"] { --flow-task-mark: #a4a9b3; }
+.obsidian-sim.theme-dark .is-action-page .flow-action-status-control[data-task-status="doing"] { --flow-task-mark: #53a8ff; }
+.obsidian-sim.theme-dark .is-action-page .flow-action-status-control[data-task-status="abandon"] { --flow-task-mark: #ff5964; }
+.obsidian-sim.theme-dark .is-action-page .flow-action-status-control[data-task-status="done"] { --flow-task-mark: #a77ae9; }
+.obsidian-sim.theme-dark .is-action-page .flow-action-status-control[data-task-status="todo"] { --flow-task-mark: #a4a9b3; }
 .obsidian-sim .is-action-page .flow-action-status-mark { display: inline-flex; color: var(--flow-task-mark); }
 .obsidian-sim .is-action-page .flow-action-status-mark svg { width: 19px; height: 19px; flex: none; }
 .obsidian-sim .is-action-page .flow-action-status-tick { stroke: #fff; stroke-width: 2.4; }
-.theme-dark .obsidian-sim .is-action-page .flow-action-status-tick { stroke: #15111d; }
+.obsidian-sim.theme-dark .is-action-page .flow-action-status-tick { stroke: #15111d; }
 
 /* ---------------------------------------------------------------- A-06
  * 未来规划：日期行 hover/focus 出现「＋」，点日期行空白处或「＋」在行内新建日程；

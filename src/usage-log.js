@@ -322,11 +322,13 @@ async function reportText(plugin) {
 }
 
 class UsageReportModal extends Modal {
-  constructor(app, text) {
+  constructor(app, text, plugin) {
     super(app);
     this.text = text;
+    this.plugin = plugin;
   }
   onOpen() {
+    try { require('./theme').themeModal(this, this.plugin); } catch (_) { /* ignore */ }
     const { contentEl } = this;
     try { this.titleEl.setText('OpenFlow：使用报告'); } catch (_) { /* ignore */ }
     contentEl.empty();
@@ -345,7 +347,7 @@ class UsageReportModal extends Modal {
 async function openReport(plugin) {
   const p = plugin || pluginRef;
   const text = await reportText(p);
-  new UsageReportModal(p.app, text).open();
+  new UsageReportModal(p.app, text, p).open();
   return text;
 }
 

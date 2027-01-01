@@ -1,4 +1,5 @@
 'use strict';
+const { resolveDark, themeModal } = require('../theme');
 const R = require('../rewards');
 /*
  * src/views/views.js — Obsidian ItemView wrappers for the three OpenFlow views.
@@ -72,7 +73,7 @@ async function buildCtx(plugin, view, tab) {
     settings: p.settings,
     mobile: !!Platform.isMobile,
     tablet: !!Platform.isTablet,
-    dark: document.body.classList.contains('theme-dark'),
+    dark: resolveDark(p),
     tab,
     actions: {
       saveActionFolds(map) { p.data.actionTierCollapsed = { ...map }; return p.guard(() => p.saveData()); },
@@ -687,6 +688,7 @@ class CustomRangeModal extends Modal {
     this.ctx = ctx || {};
   }
   onOpen() {
+    themeModal(this, this.p);
     const shared = require('./report/shared');
     const ctx = this.ctx;
     const pad2 = n => String(n).padStart(2, '0');
@@ -745,6 +747,7 @@ class HelpModal extends Modal {
     this.helpBody = body || '';
   }
   onOpen() {
+    themeModal(this, this.p);
     const { contentEl } = this;
     contentEl.addClass('openflow-help-modal');
     contentEl.createEl('h3', { text: this.helpTitle });
@@ -766,9 +769,10 @@ class ThemeColorModal extends Modal {
     this.p = plugin;
   }
   onOpen() {
+    themeModal(this, this.p);
     const { contentEl } = this;
     const { PRESETS, themeVars } = require('../ui/color');
-    const dark = document.body.classList.contains('theme-dark');
+    const dark = resolveDark(this.p);
     const current = this.p.settings.themeId || 'mint';
     contentEl.addClass('openflow-theme-modal');
     contentEl.createEl('h3', { text: '主题色' });
