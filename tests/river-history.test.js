@@ -29,3 +29,29 @@ test('月视图整月只读一次文件，不再按天重复读同一个文件',
  assert.equal(rows.find(x=>x.day==='2027-01-01').totalMin,60);
  assert.equal(rows.find(x=>x.day==='2027-01-02').totalMin,30);
 });
+test('手机河流弹窗点击页签会立即重绘，不是只改设置',async()=>{
+ const env=require('./register');
+ const obs=require('obsidian');
+ const Flow=require('../main.js');
+ const prev={isMobile:obs.Platform.isMobile,isMobileApp:obs.Platform.isMobileApp,isPhone:obs.Platform.isPhone};
+ obs.Platform.isMobile=true;obs.Platform.isMobileApp=true;obs.Platform.isPhone=true;
+ try{
+  env.reset();
+  const app=env.createApp();
+  await app.vault.createFolder('笔记');
+  const p=new Flow(app);
+  await p.onload();await env.flush();
+  p.river.openPanel();await new Promise(r=>setTimeout(r,30));await env.flush();
+  const m=p.river._panelModal;assert.ok(m);
+  const btns=[...m._hostEl.querySelectorAll('.river-seg button')];
+  btns.find(b=>b.textContent==='专注').click();
+  await new Promise(r=>setTimeout(r,30));await env.flush();
+  assert.equal(p.river.settings.uiTab,'pomo');
+  assert.equal(m._hostEl.querySelector('.river-seg button.is-on')?.textContent,'专注');
+  assert.ok(m._hostEl.querySelector('.river-pomo'));
+  m.close();p.onunload();
+ }finally{
+  obs.Platform.isMobile=prev.isMobile;obs.Platform.isMobileApp=prev.isMobileApp;obs.Platform.isPhone=prev.isPhone;
+  env.reset();
+ }
+});

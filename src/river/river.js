@@ -3008,6 +3008,7 @@ class RiverPanelModal extends Modal {
       contentEl: this._hostEl,
       plugin: this.plugin,
       tick: () => modal.tick(),
+      refresh: () => modal.refresh(),
       get _seq() { return modal._seq; },
       set _seq(v) { modal._seq = v; },
       get _lastKey() { return modal._lastKey; },
