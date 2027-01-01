@@ -30,6 +30,7 @@ const DEFAULT_SETTINGS = {
   gapMinutes: 20,
   templatePath: '模板/日记.md',
   uiTab: 'timer',
+  timerMode: 'timer', // 计时页顶部模式：'timer' 正计时 | 'pomo' 番茄
   historyDay: null,   // 回顾页停在哪一天（'YYYY-MM-DD'，空就是今天）
   reportMode: 'day',  // 报表页看「日」还是「月」
   historyMonth: null, // 月视图停在哪个月（'YYYY-MM'，空就是本月）
@@ -1550,7 +1551,7 @@ class RiverLogPlugin {
   }
 
   /** 开一个番茄：名字优先用你打的字，其次用正在跑的那段；minutes 不传就用选中的常用时间 */
-  async pomoStart(task, minutes) {
+  async pomoStart(task, minutes, category = '', bindingTask = null) {
     this.primeAudio(); // 趁这次点击把声音通道打开，到点才响得出来
     const typed = String(task || '').trim();
     const runName = this.settings.running ? this.settings.running.name : '';
@@ -1566,8 +1567,8 @@ class RiverLogPlugin {
     };
     this._startPomoTicker();
 
-    if (typed && typed !== runName) await this.startWith(typed, '', null, { keepPomo: true });
-    else if (!runName) await this.startWith(name, '', null, { keepPomo: true });
+    if (typed && typed !== runName) await this.startWith(typed, category, bindingTask, { keepPomo: true });
+    else if (!runName) await this.startWith(name, category, bindingTask, { keepPomo: true });
 
     await this.saveSettings();
     this.refreshPanels();
@@ -2524,6 +2525,7 @@ const RIVER_ICON_PATHS = {
   cloud: '<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>',
   coffee: '<path d="M10 2v2M14 2v2M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/>',
   history: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
 };
 function riverIconSvg(name) {
   return `<svg class="river-ic-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${RIVER_ICON_PATHS[name] || ''}</svg>`;
@@ -2533,6 +2535,8 @@ function riverIconSpan(parent, cls, name) {
   el.innerHTML = riverIconSvg(name);
   return el;
 }
+
+let riverModeSeq = 0;
 
 async function renderRiverUI(container, plugin, opts) {
   const o = opts || {};
@@ -2611,7 +2615,42 @@ async function renderRiverUI(container, plugin, opts) {
   const run = status.run;
   const paused = status.paused;
   const pm = plugin.settings.pomo || null;
+  const busy = !!(pm || run || paused);
+  let mode = pm ? 'pomo' : ((run || paused) ? 'timer' : (plugin.settings.timerMode === 'pomo' ? 'pomo' : 'timer'));
+
+  /* 模式切换：原生 radio + 持久滑块，计时中锁定；多实例用唯一 name/id */
+  let modebar = null;
+  if (!compact) {
+    modebar = container.createDiv({ cls: 'river-modebar' + (busy ? ' is-locked' : '') });
+    const uid = `river-timer-mode-${++riverModeSeq}`;
+    const mkRadio = (value) => {
+      const r = modebar.createEl('input', {
+        type: 'radio', cls: 'river-mode-radio',
+        attr: { name: uid, id: `${uid}-${value}`, value }
+      });
+      r.checked = mode === value;
+      r.disabled = busy;
+      return r;
+    };
+    const rTimer = mkRadio('timer');
+    const rPomo = mkRadio('pomo');
+    modebar._radios = [rTimer, rPomo];
+    const track = modebar.createDiv({ cls: 'river-mode-track' });
+    track.createEl('label', {
+      cls: 'river-mode-option', attr: { for: `${uid}-timer` }
+    }).createSpan({ text: '正计时' });
+    track.createEl('label', {
+      cls: 'river-mode-option', attr: { for: `${uid}-pomo` }
+    }).createSpan({ text: '番茄' });
+    track.createDiv({ cls: 'river-mode-slider', attr: { 'aria-hidden': 'true' } });
+    if (busy) {
+      const lock = modebar.createSpan({ cls: 'river-mode-lock' });
+      lock.innerHTML = `${riverIconSvg('lock')}<span>先结束当前计时再切换</span>`;
+    }
+  }
+
   const cur = container.createDiv({ cls: 'river-cur' + (run || paused || pm ? '' : ' is-idle') + (pm ? ' is-pomo' : '') });
+  let repaintIdle = null;
   if (pm) {
     const isBreak = pm.phase === 'break';
     const pTask = pm.task || '专注';
@@ -2671,32 +2710,78 @@ async function renderRiverUI(container, plugin, opts) {
     const btns = bot.createDiv({ cls: 'river-cur-btns' });
     const resume = btns.createEl('button', { cls: 'river-stop', text: '继续' });
     resume.onclick = async (e) => { e.stopPropagation(); await plugin.resumePaused(); };
-    const drop = btns.createEl('button', { cls: 'river-stop is-ghost', text: '算了' });
+    const drop = btns.createEl('button', { cls: 'river-stop', text: '算了' });
     drop.onclick = async (e) => { e.stopPropagation(); await plugin.stopCurrent(); };
   } else {
-    const lastSeg = segs.length ? segs[segs.length - 1] : null;
-    const top = cur.createDiv({ cls: 'river-cur-top' });
-    riverIconSpan(top, 'river-cur-ic', 'cloud');
-    top.createSpan({ cls: 'river-cur-name', text: '空闲中' });
-    cur.createDiv({ cls: 'river-timer', text: '打字开始' });
-    if (lastSeg) {
-      const bot = cur.createDiv({ cls: 'river-cur-bot' });
-      const gapMin = Math.max(0, (status.now - dayStartMs()) / 60000 - lastSeg.end);
-      bot.createSpan({ text: `上一段 ${hmFromMin(lastSeg.end)} 结束 · 已过 ${fmtDurMin(gapMin)}` });
-    }
+    repaintIdle = () => {
+      cur.empty();
+      cur.className = 'river-cur is-idle is-preview';
+      cur.style.background = mode === 'pomo'
+        ? `linear-gradient(135deg, #1685A9, ${darken('#1685A9', 0.34)})`
+        : `linear-gradient(135deg, #CA6924, ${darken('#CA6924', 0.34)})`;
+      const top = cur.createDiv({ cls: 'river-cur-top' });
+      riverIconSpan(top, 'river-cur-ic', 'timer');
+      top.createSpan({ cls: 'river-cur-mode', text: mode === 'pomo' ? '番茄专注' : '正计时' });
+      top.createSpan({ cls: 'river-cur-name', text: '准备开始' });
+      if (mode === 'pomo') {
+        const pick = plugin.pomoPickedMin ? plugin.pomoPickedMin() : (plugin.settings.pomoPick || 25);
+        const breakMin = Math.max(1, Number(plugin.settings.pomoBreak) || 5);
+        cur.createDiv({ cls: 'river-timer', text: pomoClock(pick * 60000) });
+        cur.createDiv({ cls: 'river-cur-bot', text: `${pick} 分钟专注 · ${breakMin} 分钟短休` });
+      } else {
+        cur.createDiv({ cls: 'river-timer', text: '打字开始' });
+        cur.createDiv({ cls: 'river-cur-bot', text: '自由计时，不计番茄' });
+      }
+    };
+    repaintIdle();
   }
+
+  /* 番茄模式空闲时：常用时长快捷胶囊 */
+  const presetRow = !compact ? container.createDiv({ cls: 'river-timer-presets' }) : null;
+  const paintPresets = () => {
+    if (!presetRow) return;
+    const show = mode === 'pomo' && !busy;
+    presetRow.style.display = show ? '' : 'none';
+    presetRow.empty();
+    if (!show) return;
+    const presets = normPomoPresets(plugin.settings.pomoPresets);
+    const pick = plugin.pomoPickedMin ? plugin.pomoPickedMin() : (plugin.settings.pomoPick || 25);
+    presetRow.createSpan({ cls: 'river-presets-label', text: '常用时长' });
+    presets.forEach((min) => {
+      const chip = presetRow.createEl('button', {
+        cls: 'river-preset-chip' + (min === pick ? ' is-on' : ''), text: `${min} 分钟`
+      });
+      chip.onclick = async (ev) => {
+        ev.stopPropagation();
+        if (plugin.setPomoPick) await plugin.setPomoPick(min);
+        else plugin.settings.pomoPick = min;
+        if (repaintIdle) repaintIdle();
+        paintPresets();
+      };
+    });
+  };
+  paintPresets();
 
   if (prevScroll) container.scrollTop = prevScroll;
 
-  /* 输入框：直接打字，回车就开始 / 切换；已经在计时时不再重复报任务名 */
+  /* 输入框：直接打字，回车就开始；正在计时时先结束当前计时 */
   const entryRow = container.createDiv({ cls: 'river-entry' });
-  const busy = !!(pm || run);
+  const idlePlaceholder = () => mode === 'pomo'
+    ? `这 ${plugin.pomoPickedMin ? plugin.pomoPickedMin() : (plugin.settings.pomoPick || 25)} 分钟做什么？`
+    : '在干嘛？打完回车就开始';
+  const busyPlaceholder = pm
+    ? (pm.phase === 'break' ? '番茄休息中，先结束休息再开始' : '正在番茄专注中，先结束当前计时')
+    : (run ? '正在正计时，先结束当前计时' : '先继续或结束当前暂停的计时');
   const input = entryRow.createEl('input', {
     type: 'text',
-    cls: 'river-input',
-    attr: { placeholder: busy ? '想换一件事？打字回车就切换' : '在干嘛？打完回车就开始' }
+    cls: 'river-input' + (busy ? ' is-disabled' : ''),
+    attr: { placeholder: busy ? busyPlaceholder : idlePlaceholder() }
   });
-  const go = entryRow.createEl('button', { cls: 'river-go', text: busy ? '切换' : '开始' });
+  input.disabled = busy;
+  const go = entryRow.createEl('button', {
+    cls: 'river-go', text: busy ? '切换' : (mode === 'pomo' ? '开始番茄' : '开始')
+  });
+  go.disabled = busy;
   const binding = riverBindingControls(container, plugin, {});
   const pointButton = entryRow.createEl('button', { cls: 'river-point-go', text: '记此刻', attr: { title: '只记录时间点，不中断计时' } });
   pointButton.onclick = () => {
@@ -2704,11 +2789,12 @@ async function renderRiverUI(container, plugin, opts) {
   };
   let backdateInput = null;
   const submit = async () => {
+    if (busy) return;
     const v = input.value.trim();
     if (!v) { input.focus(); return; }
     const category = binding.getCategory();
     const task = binding.getTask();
-    if (!run && !pm && plugin.backdateOn) {
+    if (mode === 'timer' && plugin.backdateOn) {
       // 直接从时间框读，不依赖 change 事件什么时候来
       const at = (backdateInput && timeStrToMs(backdateInput.value, todayKey())) || plugin.backdateAt;
       if (!at) { new Notice('先选一个开始时间'); return; }
@@ -2719,6 +2805,10 @@ async function renderRiverUI(container, plugin, opts) {
       return;
     }
     input.value = '';
+    if (mode === 'pomo') {
+      await plugin.pomoStart(v, plugin.pomoPickedMin ? plugin.pomoPickedMin() : (plugin.settings.pomoPick || 25), category, task);
+      return;
+    }
     await plugin.startWith(v, category, task);
   };
   go.onclick = submit;
@@ -2726,9 +2816,11 @@ async function renderRiverUI(container, plugin, opts) {
     if (ev.key === 'Enter' && !ev.isComposing && ev.keyCode !== 229 && !ev.repeat) { ev.preventDefault(); submit(); }
   });
 
-  /* 忘了点开始：一个状态按钮，切到「从更早开始」再选时间 */
-  if (!compact && !run && !pm) {
+  /* 忘了点开始：一个状态按钮，切到「从更早开始」再选时间（仅正计时空闲） */
+  let backdateEl = null;
+  if (!compact && !busy) {
     const back = container.createDiv({ cls: 'river-backdate' });
+    backdateEl = back;
     const on = !!plugin.backdateOn;
     const toggle = back.createEl('button', {
       cls: 'river-backdate-toggle' + (on ? ' is-on' : '')
@@ -2752,16 +2844,24 @@ async function renderRiverUI(container, plugin, opts) {
       if (plugin.backdateOn) timeWrap.removeClass('is-off');
       else timeWrap.addClass('is-off');
     };
+    back.style.display = mode === 'timer' ? '' : 'none';
   }
 
-  if (compact) {
-    const foot = container.createDiv({ cls: 'river-mini-foot' });
-    foot.createSpan({
-      text: segs.length ? `今天 ${segs.length} 条 · ${fmtDurMin(totalMin)}` : '今天还没记'
-    });
-    const more = foot.createEl('button', { text: '展开' });
-    more.onclick = () => plugin.openPanel();
-    return;
+  if (modebar && !busy) {
+    const [rTimer, rPomo] = modebar._radios;
+    const applyMode = (next) => {
+      if (next === mode) return;
+      mode = next;
+      plugin.settings.timerMode = next;
+      if (repaintIdle) repaintIdle();
+      input.setAttribute('placeholder', idlePlaceholder());
+      go.textContent = mode === 'pomo' ? '开始番茄' : '开始';
+      paintPresets();
+      if (backdateEl) backdateEl.style.display = mode === 'timer' ? '' : 'none';
+      if (plugin.saveSettings) plugin.saveSettings();
+    };
+    rTimer.addEventListener('change', () => { if (rTimer.checked) applyMode('timer'); });
+    rPomo.addEventListener('change', () => { if (rPomo.checked) applyMode('pomo'); });
   }
 
   /* 空档 */
@@ -3187,17 +3287,12 @@ function renderPomoPane(container, plugin) {
     card.createDiv({ cls: 'river-pomo-btns is-placeholder' });
   }
 
-  /* 空闲时：常用时间 + 打字开始 */
+  /* 空闲时：这里只管理常用时间和记录；开始番茄统一在计时页的模式条里 */
   if (!p) {
-    container.createDiv({ cls: 'river-sec-title', text: '从常用番茄时间开始' });
+    container.createDiv({ cls: 'river-sec-title', text: '常用番茄时间' });
 
     const grid = container.createDiv({ cls: 'river-pomo-presets' });
-    const note = container.createDiv({ cls: 'river-pomo-note', text: '长按各常用时间可更改' });
-    const entryRow = container.createDiv({ cls: 'river-entry' });
-    const input = entryRow.createEl('input', {
-      type: 'text', cls: 'river-input',
-      attr: { placeholder: `这 ${pickMin} 分钟做什么？` }
-    });
+    container.createDiv({ cls: 'river-pomo-note', text: '长按可修改常用时间，点一下选中' });
 
     const paintPick = (min) => {
       pickMin = min;
@@ -3212,7 +3307,6 @@ function renderPomoPane(container, plugin) {
       if (capEl) capEl.setText(`专注 ${min} 分钟`);
       const hintEl = container.querySelector('.river-pomo-hint');
       if (hintEl) hintEl.setText(pomoRuleText(min, breakMin, longMin, every));
-      input.setAttribute('placeholder', `这 ${min} 分钟做什么？`);
     };
 
     presets.forEach((min, i) => {
@@ -3231,18 +3325,7 @@ function renderPomoPane(container, plugin) {
     const plus = grid.createEl('button', { cls: 'river-pomo-chip is-add', text: '＋' });
     plus.onclick = () => new PomoPresetModal(plugin.app, plugin, { minutes: 30 }).open();
 
-    const startBtn = container.createEl('button', { cls: 'river-pomo-start', text: '开始' });
-    const submit = async () => {
-      if (startBtn.disabled) return;
-      startBtn.disabled = true;
-      try { await plugin.pomoStart(input.value.trim(), pickMin); }
-      finally { startBtn.disabled = false; }
-    };
-    startBtn.onclick = submit;
-    input.addEventListener('keydown', (ev) => {
-      if (ev.key === 'Enter' && !ev.isComposing && ev.keyCode !== 229 && !ev.repeat) { ev.preventDefault(); submit(); }
-    });
-    void note;
+    container.createDiv({ cls: 'river-pomo-redirect', text: '开始番茄请切到「计时」页顶部选择「番茄」模式；这里只保留记录和常用时长设置。' });
   }
 
   renderPomoLog(container, plugin);
