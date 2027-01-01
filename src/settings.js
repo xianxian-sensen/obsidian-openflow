@@ -10,7 +10,7 @@ const usageLog = require('./usage-log');
 function el(parent, tag, text, cls) { const n = document.createElement(tag); if (tag === 'input') n.type = 'text'; if (text !== undefined) n.textContent = String(text); if (cls) n.className = cls; parent.appendChild(n); return n; }
 function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
 function safe(p, fn) { return async (...args) => { try { await fn(...args); } catch (e) { p.notify(e.message || String(e)); } }; }
-function btn(parent, text, p, fn) { const b = el(parent, 'button', text, 'flow-setting-button'); b.type = 'button'; b.onclick = safe(p, fn); return b; }
+function btn(parent, text, p, fn, variant) { const b = el(parent, 'button', text, 'flow-setting-button' + (variant ? ' ' + variant : '')); b.type = 'button'; b.onclick = safe(p, fn); return b; }
 function icon(parent, name, cls) { const n = el(parent, 'span', undefined, cls || 'flow-icon'); setIcon(n, name); return n; }
 function id() { return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8); }
 
@@ -26,15 +26,61 @@ const SECTION_ICONS = {
   '倒数纪念': 'hourglass',
   '人生配置': 'calendar-heart',
   '诊断报告': 'stethoscope',
+  '关于': 'info',
 };
+const REPO_URL = 'https://github.com/xianxian-sensen/obsidian-openflow';
+const GROUP_DEFS = [
+  { id: 'common', title: '常用', hint: '高频设置', sections: [
+    ['使用教程', '秩序 → 链接 → 行动 → 校准'],
+    ['默认设置', '启动入口、新建对象与日笔记'],
+    ['任务系统 2.0', '对象驱动：Task/Project 独立文件，Bases 聚合，不自动迁移旧数据'],
+    ['日记', '原知识库格式：日记/年/月/日期.md，标题＝周+农历+节气，正文 📖 日记 / ✅ 待办 / 🌊 河流'],
+  ] },
+  { id: 'modules', title: '功能模块', hint: '日常使用的视图与记录', sections: [
+    ['侧边组件', '速记、收藏与打卡'],
+    ['河流与番茄', 'Time River 并入后的河流打点与番茄钟（取代原「专注」页签）'],
+    ['习惯管理', '新增、关联领域、归档与恢复'],
+    ['提醒设置', '应用运行时检查计划日期，无后台承诺'],
+    ['倒数纪念', '重要日子与每年重复'],
+    ['报表设置', '真实统计、索引刷新与字数排除'],
+    ['人生配置', '生日、预设寿命和退休年龄（仅日历计算）'],
+  ] },
+  { id: 'advanced', title: '进阶与维护', hint: '目录、路由与诊断', sections: [
+    ['自动路由', '按对象类型、状态和笔记类型自动归位'],
+    ['模板管理', '查看默认模板、自定义模板与新建对象'],
+    ['高级自定义', '目录、显示方式、专注参数与快捷动作'],
+    ['诊断报告', '只读检查与按需补建'],
+  ] },
+  { id: 'about', title: '关于', hint: '项目信息与链接', sections: [
+    ['关于', '项目信息、版本与 GitHub 仓库'],
+  ] },
+];
 
 class SettingsUI {
-  constructor(root, p) { this.root = root; this.p = p; this.query = ''; }
+  constructor(root, p) {
+    this.root = root; this.p = p; this.query = '';
+    this.openSections = new Set(['使用教程']);
+    this.cards = []; this.groups = new Map(); this.sections = new Map();
+  }
   async save() { await this.p.saveSettings(); this.p.refreshViews(); }
 
-  section(title, subtitle) {
-    const card = el(this.body, 'details', undefined, 'flow-settings-card');
+  createGroup(id, title, hint) {
+    const section = el(this.body, 'section', undefined, 'flow-settings-group');
+    section.dataset.group = id;
+    const head = el(section, 'div', undefined, 'flow-settings-group-head');
+    el(head, 'span', title, 'flow-settings-group-title');
+    if (hint) el(head, 'span', hint, 'flow-settings-group-hint');
+    const body = el(section, 'div', undefined, 'flow-settings-group-body');
+    const group = { id, title, el: section, body, cards: [] };
+    this.groups.set(id, group);
+    return group;
+  }
+
+  createSectionCard(group, title, subtitle) {
+    const card = el(group.body, 'details', undefined, 'flow-settings-card');
+    card.dataset.section = title;
     card.dataset.search = (title + ' ' + subtitle).toLowerCase();
+    card.open = this.openSections.has(title);
     const summary = el(card, 'summary', undefined, 'flow-settings-card-head');
     const glyph = icon(summary, SECTION_ICONS[title] || 'settings-2', 'flow-settings-card-icon flow-icon');
     glyph.setAttribute('aria-hidden', 'true');
@@ -43,7 +89,57 @@ class SettingsUI {
     el(titles, 'small', subtitle, 'flow-settings-card-sub');
     const chevron = icon(summary, 'chevron-right', 'flow-settings-card-chevron flow-icon');
     chevron.setAttribute('aria-hidden', 'true');
-    return el(card, 'div', undefined, 'flow-settings-card-body');
+    const body = el(card, 'div', undefined, 'flow-settings-card-body');
+    const entry = { card, body, title };
+    group.cards.push(card);
+    this.cards.push(card);
+    this.sections.set(title, entry);
+    card.addEventListener('toggle', () => {
+      if (this.query) return;
+      if (card.open) this.openSections.add(title); else this.openSections.delete(title);
+      this.updateExpandLabel();
+    });
+    return entry;
+  }
+
+  buildCatalog() {
+    this.cards = []; this.groups = new Map(); this.sections = new Map();
+    for (const def of GROUP_DEFS) {
+      const group = this.createGroup(def.id, def.title, def.hint);
+      for (const [title, subtitle] of def.sections) this.createSectionCard(group, title, subtitle);
+    }
+  }
+
+  section(title, subtitle) {
+    const existing = this.sections.get(title);
+    if (existing) return existing.body;
+    let group = this.groups.get('extra');
+    if (!group) group = this.createGroup('extra', '其他', '');
+    return this.createSectionCard(group, title, subtitle || '').body;
+  }
+
+  updateExpandLabel() {
+    if (!this.expandBtn) return;
+    const visible = this.cards.filter(card => !card.hidden);
+    const allOpen = visible.length > 0 && visible.every(card => card.open);
+    this.expandBtn.textContent = allOpen ? '全部收起' : '全部展开';
+  }
+
+  applyFilter(value) {
+    const q = String(value || '').trim().toLowerCase();
+    this.query = q;
+    let hits = 0;
+    for (const card of this.cards) {
+      const hit = !q || (card.dataset.search || '').includes(q) || card.textContent.toLowerCase().includes(q);
+      card.hidden = !hit;
+      if (q && hit) card.open = true;
+      else if (!q) card.open = this.openSections.has(card.dataset.section || '');
+      if (hit) hits++;
+    }
+    for (const group of this.groups.values()) group.el.hidden = !group.cards.some(card => !card.hidden);
+    this.none.hidden = hits > 0;
+    if (this.clearBtn) this.clearBtn.hidden = !q;
+    this.updateExpandLabel();
   }
 
   row(parent, label, description) {
@@ -105,47 +201,77 @@ class SettingsUI {
     const p = this.p, r = this.root;
     clear(r);
     r.classList.add('flow-settings');
+    this.query = '';
 
     const head = el(r, 'header', undefined, 'flow-settings-head');
     const headText = el(head, 'div', undefined, 'flow-settings-head-text');
     el(headText, 'h2', 'OpenFlow · 设置', 'flow-settings-title');
     el(headText, 'p', 'FLO.W 独立复刻 · 完全本地运行。无账号、授权、网络请求或远程更新；所有记录保留在当前库。', 'flow-settings-intro');
-    const badge = el(head, 'div', undefined, 'flow-settings-badge');
+    const meta = el(head, 'div', undefined, 'flow-settings-meta');
+    const badge = el(meta, 'div', undefined, 'flow-settings-badge');
     el(badge, 'i', undefined, 'flow-settings-dot');
     el(badge, 'span', '本地运行');
+    el(meta, 'span', 'v' + (p.manifest?.version || 'local'), 'flow-settings-version');
 
-    const search = el(r, 'input', undefined, 'flow-settings-search');
+    const tools = el(r, 'div', undefined, 'flow-settings-tools');
+    const toolbar = el(tools, 'div', undefined, 'flow-settings-toolbar');
+    const searchWrap = el(toolbar, 'div', undefined, 'flow-settings-search-wrap');
+    const searchGlyph = icon(searchWrap, 'search', 'flow-settings-search-icon flow-icon');
+    searchGlyph.setAttribute('aria-hidden', 'true');
+    const search = el(searchWrap, 'input', undefined, 'flow-settings-search');
     search.type = 'search';
     search.placeholder = '搜索分区或设置关键词…';
     search.setAttribute('aria-label', '搜索设置');
-    this.query = '';
-    search.oninput = () => {
-      const q = search.value.toLowerCase();
-      this.query = q;
-      let hits = 0;
-      for (const card of this.body.children) {
-        const hit = card.textContent.toLowerCase().includes(q);
-        card.hidden = !hit;
-        if (q && hit) card.open = true;
-        if (hit) hits++;
-      }
-      this.none.hidden = hits > 0;
-    };
+    const clearBtn = el(searchWrap, 'button', '清除', 'flow-settings-search-clear');
+    clearBtn.type = 'button';
+    clearBtn.setAttribute('aria-label', '清空搜索');
+    clearBtn.hidden = true;
+    const expandBtn = el(toolbar, 'button', '全部展开', 'flow-settings-expand');
+    expandBtn.type = 'button';
+    expandBtn.setAttribute('aria-label', '展开或收起全部分区');
+    this.expandBtn = expandBtn;
+    this.clearBtn = clearBtn;
 
-    const status = el(r, 'div', undefined, 'flow-settings-status');
-    const statusIcon = icon(status, 'circle-check', 'flow-settings-status-icon flow-icon');
-    statusIcon.setAttribute('aria-hidden', 'true');
-    const statusText = el(status, 'div', undefined, 'flow-settings-status-text');
-    el(statusText, 'strong', '已激活');
-    el(statusText, 'span', '版本 ' + (p.manifest?.version || 'local') + ' · 本地数据 · 无运维服务', 'flow-muted');
+    const nav = el(tools, 'nav', undefined, 'flow-settings-nav');
+    nav.setAttribute('aria-label', '设置分组导航');
+    for (const def of GROUP_DEFS) {
+      const item = el(nav, 'button', def.title, 'flow-settings-nav-item');
+      item.type = 'button';
+      item.onclick = () => {
+        const group = this.groups.get(def.id);
+        if (!group) return;
+        if (group.el.hidden) { search.value = ''; this.applyFilter(''); }
+        if (typeof group.el.scrollIntoView === 'function') group.el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+    }
 
     this.body = el(r, 'div', undefined, 'flow-settings-list');
     this.none = el(r, 'p', '没有匹配的分区或关键词。', 'flow-settings-none');
     this.none.hidden = true;
+    this.buildCatalog();
+    const apply = () => this.applyFilter(search.value);
+    search.oninput = apply;
+    search.onkeydown = event => {
+      if (event.key === 'Escape' && search.value) { search.value = ''; apply(); }
+    };
+    clearBtn.onclick = () => { search.value = ''; apply(); search.focus(); };
+    expandBtn.onclick = () => {
+      const visible = this.cards.filter(card => !card.hidden);
+      const openAll = !visible.every(card => card.open);
+      for (const card of visible) {
+        card.open = openAll;
+        if (!this.query) {
+          if (openAll) this.openSections.add(card.dataset.section || '');
+          else this.openSections.delete(card.dataset.section || '');
+        }
+      }
+      this.updateExpandLabel();
+    };
+    this.updateExpandLabel();
 
     const intro = this.section('使用教程', '秩序 → 链接 → 行动 → 校准');
     el(intro, 'p', p.settings.vaultMode==='adapted'?'通过“任务 · 项目 · 领域”管理独立文件：新建、关联、排期及完成。面板和报表入口共用同一份 Markdown 数据；不扫描日记勾选框为任务、不自动迁移或移动旧笔记。速记、河流等其他功能保留，只有主动操作时才写入。':'① 初始化库结构。② 新建并关联对象。③ 在行动页完成和排期。④ 报表只统计真实记录。', 'flow-setting-help');
-    btn(intro, '打开动作面板', p, () => p.openPanel('动作'));
+    btn(intro, '打开动作面板', p, () => p.openPanel('动作'), 'is-primary');
     btn(intro, '打开行动', p, () => p.openAction());
     btn(intro, '打开报表', p, () => p.openReport());
     btn(intro, p.settings.vaultMode==='adapted'?'刷新对象索引':'初始化库结构', p, async () => { await p.core.initializeVault(); p.notify(p.settings.vaultMode==='adapted'?'索引已刷新，未写入笔记':'库结构已初始化；已有文件不会被覆盖'); });
@@ -153,7 +279,7 @@ class SettingsUI {
     const adapted=p.settings.vaultMode==='adapted';
     const integration=this.section('任务系统 2.0','对象驱动：Task/Project 独立文件，Bases 聚合，不自动迁移旧数据');
     el(integration,'p',adapted?'当前为适配模式：启动只读索引，不铺系统目录、不搬文件。任务与项目按下方的目录创建；仪表盘与模板在点“建立任务仪表盘与模板”时生成，不自动创建。':'当前为原版兼容模式；切换适配模式不会移动或改写已有文件。');
-    btn(integration,'打开任务与项目',p,()=>p.openManagement());
+    btn(integration,'打开任务与项目',p,()=>p.openManagement(),'is-primary');
     btn(integration,'建立任务仪表盘与模板',p,async()=>{const made=await p.core.ensureTaskSystem();p.notify('已建立：'+made.join('、'));});
     btn(integration,'打开任务总览',p,async()=>{await p.core.openDashboard('Task');});
     btn(integration,'打开项目总览',p,async()=>{await p.core.openDashboard('Project');});
@@ -184,7 +310,7 @@ class SettingsUI {
       if (p.river) { p.river.settings.dailyFormat = value; await p.river.saveSettings(); }
       await this.save();
     });
-    btn(diary, '打开今天日记', p, async () => { const file = await p.core.periodic('day'); if (file) await p.app.workspace.openLinkText(file.path, '', false); });
+    btn(diary, '打开今天日记', p, async () => { const file = await p.core.periodic('day'); if (file) await p.app.workspace.openLinkText(file.path, '', false); }, 'is-primary');
     btn(diary, '迁移旧日笔记到日记', p, async () => { const r = await p.core.migrateDiaries(); p.notify(`迁移完成：旧日笔记 ${r.dailyNotes} 篇、速记 ${r.entries} 条、补 笔记类型: Diary ${r.property} 篇`); this.render(); });
     btn(diary, '只给旧日记补 笔记类型: Diary', p, async () => { const n = await p.core.migrateDiaryFlag(); p.notify('已补 ' + n + ' 篇日记的 笔记类型: Diary'); this.render(); });
 
@@ -201,7 +327,7 @@ class SettingsUI {
     this.field(advancedSettings, '专注时长（分钟）', 'focusMinutes', 'number', '范围 5–180 分钟');
     this.field(advancedSettings, '启用行内任务导入', 'inlineTasksEnabled', 'checkbox', '允许从当前笔记或全库扫描 Markdown 复选框');
     this.field(advancedSettings, '功能入口使用记录（仅本地）', 'usageLogEnabled', 'checkbox', '只记录入口名和时间，不读取笔记内容；关闭后不再记录与写入');
-    btn(advancedSettings, '清空入口使用记录', p, async () => { await usageLog.clear(p); p.notify('已清空入口使用记录'); });
+    btn(advancedSettings, '清空入口使用记录', p, async () => { await usageLog.clear(p); p.notify('已清空入口使用记录'); }, 'is-danger');
     const themeOptions = [['mint', '薄荷绿'], ['obsidian', '跟随 Obsidian']];
     try { for (const preset of require('./ui/presets.json')) themeOptions.push([preset.id, preset.label]); } catch (_) { /* keep built-in options */ }
     this.field(advancedSettings, '界面主题', 'themeId', '', '选择 OpenFlow 的配色预设', themeOptions);
@@ -407,6 +533,16 @@ class SettingsUI {
 
     const diag = this.section('诊断报告', '只读检查与按需补建');
     this.diagnostics = renderDiagnostics(diag, p);
+
+    const about = this.section('关于', '项目信息、版本与 GitHub 仓库');
+    el(about, 'p', 'OpenFlow 是一个本地优先的 Obsidian 插件：任务、项目、日记与统计都保存在当前库，不依赖账号、云端服务或远程更新。', 'flow-setting-help');
+    const versionRow = this.row(about, '当前版本', '来自插件 manifest 的版本号');
+    el(versionRow, 'span', 'v' + (p.manifest?.version || 'local'), 'flow-setting-value');
+    const repoRow = this.row(about, 'GitHub 仓库', '项目源码、更新日志与问题反馈');
+    const repoLink = el(repoRow, 'a', 'github.com/xianxian-sensen/obsidian-openflow', 'flow-setting-link');
+    repoLink.href = REPO_URL;
+    repoLink.target = '_blank';
+    repoLink.rel = 'noopener noreferrer';
   }
 
   async snooze(record, basis, ms) {
@@ -447,7 +583,7 @@ function renderDiagnostics(root, p) {
     finally { p.diagnosticsBusy = busy = false; update(); }
   };
   const check = () => run('正在检查…', () => {});
-  controls.push(btn(actions, '运行只读诊断', p, check));
+  controls.push(btn(actions, '运行只读诊断', p, check, 'is-primary'));
   controls.push(btn(actions, '重建索引', p, () => run('正在重建索引…', async () => {
     try { await p.core.rebuildIndex(); } catch (_) { return '索引重建失败，任务结果未更新。'; }
     p.refreshViews(); return '索引已重建，未写入笔记。';
