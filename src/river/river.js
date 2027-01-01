@@ -248,8 +248,9 @@ function riverBindingControls(container, plugin, opts = {}) {
   let category = cleanCategory(opts.category);
   let task = normalizeTask(opts.task);
   const row = container.createDiv({ cls: 'river-bind-row' });
-  const catBtn = row.createEl('button', { type: 'button', cls: 'river-bind-btn river-bind-category' });
-  const taskBtn = row.createEl('button', { type: 'button', cls: 'river-bind-btn river-bind-task' });
+  // 用 span 而不是 button：Obsidian 宿主对 button 有一堆全局样式，手机端会把胶囊压成小圆点并让文字溢出
+  const catBtn = row.createEl('span', { cls: 'river-bind-btn river-bind-category', attr: { role: 'button', tabindex: '0' } });
+  const taskBtn = row.createEl('span', { cls: 'river-bind-btn river-bind-task', attr: { role: 'button', tabindex: '0' } });
   const render = () => {
     catBtn.setText(category || '分类');
     catBtn.classList.toggle('has-value', !!category);
@@ -260,20 +261,26 @@ function riverBindingControls(container, plugin, opts = {}) {
     taskBtn.setAttribute('aria-label', task ? `任务：${task.name}` : '选择任务');
     taskBtn.setAttribute('title', task ? `任务：${task.path}（点击更换或取消绑定）` : '选择任务');
   };
-  catBtn.onclick = (ev) => {
-    ev.preventDefault();
+  const openCategory = () => {
     new RiverCategoryPickerModal(plugin.app || plugin.p?.app, plugin, {
       value: category,
       onPick: (v) => { category = cleanCategory(v); render(); }
     }).open();
   };
-  taskBtn.onclick = (ev) => {
-    ev.preventDefault();
+  const openTask = () => {
     new RiverTaskPickerModal(plugin.app || plugin.p?.app, plugin, {
       value: task,
       onPick: (v) => { task = normalizeTask(v); render(); }
     }).open();
   };
+  const wire = (el, action) => {
+    el.onclick = (ev) => { ev.preventDefault(); action(); };
+    el.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); action(); }
+    });
+  };
+  wire(catBtn, openCategory);
+  wire(taskBtn, openTask);
   render();
   return {
     el: row,

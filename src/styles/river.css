@@ -441,21 +441,20 @@
   flex-wrap: wrap;
   margin: 8px 0 12px;
 }
-/* 选择器要压过宿主自带的 button:not(.clickable-icon) 样式，否则会被穿成宿主默认方块按钮 */
-.river-bind-row button.river-bind-btn {
+.river-bind-row .river-bind-btn {
   display: inline-block;
   flex: 0 0 auto;
-  width: auto;
+  width: max-content;
+  max-width: min(100%, 220px);
+  box-sizing: border-box;
   height: 28px;
   min-height: 0;
-  min-width: 0;
-  max-width: min(100%, 220px);
   margin: 0;
   padding: 0 14px;
   border-radius: 999px;
-  border: 1px solid var(--background-modifier-border);
-  background: var(--background-secondary);
-  color: var(--text-muted);
+  border: 1px solid var(--flow-border, var(--background-modifier-border));
+  background: var(--flow-fill, var(--background-secondary));
+  color: var(--flow-muted, var(--text-muted));
   font-family: inherit;
   font-size: 12px;
   font-weight: 500;
@@ -468,19 +467,22 @@
   overflow: hidden;
   text-overflow: ellipsis;
   box-shadow: none !important;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
   cursor: pointer;
   transition: border-color .15s ease, background .15s ease, color .15s ease;
 }
-.river-bind-row button.river-bind-btn:hover,
-.river-bind-row button.river-bind-btn:focus-visible {
-  border-color: var(--text-accent);
-  color: var(--text-normal);
-  background: var(--background-secondary);
+.river-bind-row .river-bind-btn:hover,
+.river-bind-row .river-bind-btn:focus-visible {
+  border-color: var(--flow-accent, var(--text-accent));
+  color: var(--flow-text, var(--text-normal));
+  background: var(--flow-fill-hover, var(--background-secondary));
+  outline: none;
 }
-.river-bind-row button.river-bind-btn.has-value {
-  color: var(--text-normal);
-  border-color: color-mix(in srgb, var(--interactive-accent) 48%, var(--background-modifier-border));
-  background: color-mix(in srgb, var(--interactive-accent) 12%, var(--background-secondary));
+.river-bind-row .river-bind-btn.has-value {
+  color: var(--flow-accent, var(--text-normal));
+  border-color: var(--flow-accent, var(--interactive-accent));
+  background: var(--flow-accent-tint, color-mix(in srgb, var(--interactive-accent) 12%, var(--background-secondary)));
 }
 .river-bind-modal .river-pick-list {
   display: flex;
