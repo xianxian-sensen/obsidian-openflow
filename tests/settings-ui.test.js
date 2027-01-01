@@ -85,8 +85,8 @@ test('设置页：常用设置直接显示，功能卡片一次只展开一个�
   assert.equal(quick.querySelector('input[aria-label="主题强调色"]') !== null, true);
   const appearance = quick.querySelector('select[aria-label="颜色模式"]');
   assert.ok(appearance, '常用设置应有颜色模式');
-  assert.deepEqual([...appearance.options].map(o => [o.value, o.textContent]), [['system', '跟随系统'], ['obsidian', '跟随 Obsidian 外观'], ['light', '浅色'], ['dark', '深色']]);
-  assert.equal(appearance.value, 'system');
+  assert.deepEqual([...appearance.options].map(o => [o.value, o.textContent]), [['obsidian', '跟随 Obsidian 外观'], ['light', '浅色'], ['dark', '深色']]);
+  assert.equal(appearance.value, 'obsidian');
   assert.equal(root.querySelector('.flow-settings-expand'), null);
 
   const cards = [...root.querySelectorAll('.flow-settings-card')].filter(card => card.dataset.group === 'common');

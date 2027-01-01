@@ -1,19 +1,20 @@
 'use strict';
 /*
  * OpenFlow 自己的外观模式。
- * appearanceMode: system（跟随系统，默认）/ obsidian（跟随 Obsidian）/ light / dark
+ * appearanceMode: obsidian（跟随 Obsidian，默认）/ light / dark
  * 只决定 OpenFlow 自己渲染的界面，不改 Obsidian 宿主主题。
+ * 旧版 `system` 值会按默认迁移到 obsidian，不再单独监听系统深浅色。
  */
-const MODES = ['system', 'obsidian', 'light', 'dark'];
-const DEFAULT_MODE = 'system';
+const MODES = ['obsidian', 'light', 'dark'];
+const DEFAULT_MODE = 'obsidian';
 const MODE_LABELS = {
-  system: '跟随系统',
   obsidian: '跟随 Obsidian 外观',
   light: '浅色',
   dark: '深色',
 };
 
 function normalizeMode(mode) {
+  if (mode === 'system') return DEFAULT_MODE;
   return MODES.includes(mode) ? mode : DEFAULT_MODE;
 }
 
@@ -29,24 +30,11 @@ function hostDark() {
   }
 }
 
-/** 系统深浅色；环境不支持 matchMedia 时返回 null，由调用方退回宿主外观。 */
-function systemDark() {
-  try {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return null;
-    const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    return !!mq.matches;
-  } catch (_) {
-    return null;
-  }
-}
-
 function resolveDark(p) {
   const mode = normalizeMode(settingsOf(p).appearanceMode);
   if (mode === 'dark') return true;
   if (mode === 'light') return false;
-  if (mode === 'obsidian') return hostDark();
-  const sys = systemDark();
-  return sys === null ? hostDark() : sys;
+  return hostDark();
 }
 
 function applyRootTheme(root, dark) {
@@ -55,26 +43,6 @@ function applyRootTheme(root, dark) {
   root.classList.toggle('theme-light', !dark);
   return root;
 }
-
-/** 监听系统深浅色变化，返回取消监听函数。 */
-function watchSystemTheme(callback) {
-  try {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return () => {};
-    const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    const handler = () => {
-      try { callback(!!mq.matches); } catch (e) { console.error('[OpenFlow] theme change failed', e); }
-    };
-    if (typeof mq.addEventListener === 'function') mq.addEventListener('change', handler);
-    else if (typeof mq.addListener === 'function') mq.addListener(handler);
-    return () => {
-      if (typeof mq.removeEventListener === 'function') mq.removeEventListener('change', handler);
-      else if (typeof mq.removeListener === 'function') mq.removeListener(handler);
-    };
-  } catch (_) {
-    return () => {};
-  }
-}
-
 
 /** 给 OpenFlow 自己的界面根节点套上统一外观：主题类 + 主题变量。 */
 function styleRoot(root, p, opts) {
@@ -101,6 +69,6 @@ function themeModal(modal, p) {
 
 module.exports = {
   MODES, DEFAULT_MODE, MODE_LABELS,
-  normalizeMode, resolveDark, applyRootTheme, watchSystemTheme,
-  hostDark, systemDark, styleRoot, themeModal,
+  normalizeMode, resolveDark, applyRootTheme,
+  hostDark, styleRoot, themeModal,
 };

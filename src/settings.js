@@ -374,7 +374,7 @@ class SettingsUI {
     el(quick, 'div', '常用设置', 'flow-quick-settings-title');
     this.field(quick, '启动时打开面板', 'startupPanel', 'checkbox');
     this.field(quick, '标题添加时间前缀', 'titlePrefix', 'checkbox');
-    this.field(quick, '颜色模式', 'appearanceMode', 'select', '默认跟随系统；只影响 OpenFlow 界面，不改 Obsidian 本体', [['system', '跟随系统'], ['obsidian', '跟随 Obsidian 外观'], ['light', '浅色'], ['dark', '深色']]);
+    this.field(quick, '颜色模式', 'appearanceMode', 'select', '默认跟随 Obsidian 外观；只影响 OpenFlow 界面，不改 Obsidian 本体', [['obsidian', '跟随 Obsidian 外观'], ['light', '浅色'], ['dark', '深色']]);
     this.field(quick, '主题强调色', 'accent', 'color', '点击右侧色块更换，立即选中并预览');
 
     const intro = this.section('使用教程', '秩序 → 链接 → 行动 → 校准');
