@@ -302,6 +302,9 @@
   display: block;
 }
 
+.river-timeline-gap { cursor: pointer; transition: fill .12s ease; }
+.river-timeline-gap:hover { fill: rgba(148,163,184,.22); }
+
 .river-axis {
   display: flex;
   justify-content: space-between;
@@ -321,7 +324,7 @@
 .river-donut { flex: 0 0 auto; }
 
 .river-donut-num {
-  font-size: 15px;
+  font-size: 12px;
   font-weight: 700;
   fill: var(--text-normal);
 }

@@ -893,7 +893,11 @@ function creationPanel(ctx) {
   const mode = state.creationMode || 'draft';
   const collapse = state.creationCollapse || 2;
   const currentPath = ctx.current ? ctx.current.path : '';
-  const drafts = (ctx.app.drafts || []).filter(d => !currentPath || d.path === currentPath);
+  const allDrafts = ctx.app.drafts || [];
+  const scope = state.creationDraftScope || (currentPath ? 'current' : 'all');
+  const effectiveScope = scope === 'current' && !currentPath ? 'all' : scope;
+  const drafts = effectiveScope === 'current' ? allDrafts.filter(d => d.path === currentPath) : allDrafts;
+  const currentDraftCount = currentPath ? allDrafts.filter(d => d.path === currentPath).length : 0;
   const subtabs = h('div', { class: 'flow-creation-subtabs' },
     h('div', { class: 'flow-creation-subtab-list flow-panel-tabs' },
       [['draft', '草稿'], ['words', '字数']].map(([id, label]) => h('button', {
@@ -905,9 +909,28 @@ function creationPanel(ctx) {
     content.appendChild(wordsSlot(ctx, state));
     return h('div', { class: 'flow-unified-panel-surface flow-creation-panel flow-panel-surface' }, subtabs, h('div', { class: 'flow-creation-hairline' }), content);
   }
+  const scopeSwitch = h('div', { class: 'flow-creation-draft-scope', role: 'tablist', 'aria-label': '草稿范围' },
+    h('button', {
+      class: ['flow-creation-draft-scope-btn', effectiveScope === 'current' ? 'is-active' : ''],
+      type: 'button', role: 'tab', 'aria-selected': effectiveScope === 'current' ? 'true' : 'false',
+      disabled: !currentPath, title: currentPath ? `只看「${ctx.current.name}」的草稿` : '未打开文档',
+      text: `当前笔记 ${currentDraftCount}`,
+      onClick: () => { state.creationDraftScope = 'current'; if (ctx.rerender) ctx.rerender(); },
+    }),
+    h('button', {
+      class: ['flow-creation-draft-scope-btn', effectiveScope === 'all' ? 'is-active' : ''],
+      type: 'button', role: 'tab', 'aria-selected': effectiveScope === 'all' ? 'true' : 'false',
+      text: `全部草稿 ${allDrafts.length}`,
+      onClick: () => { state.creationDraftScope = 'all'; if (ctx.rerender) ctx.rerender(); },
+    }));
   const attribution = h('div', { class: 'flow-scratch-buffer-attribution',
-    text: (ctx.current ? ctx.current.name : '未打开文档') + ` · ${drafts.length} 条` });
-  const input = h('textarea', { class: 'flow-scratch-buffer-input', rows: '3', 'aria-label': '手动输入草稿', placeholder: '草稿只绑定当前 Markdown' });
+    text: effectiveScope === 'current'
+      ? `${ctx.current.name} · ${drafts.length} 条`
+      : (currentPath ? '全部草稿' : '未打开文档 · 全部草稿') + ` · ${drafts.length} 条` });
+  const input = h('textarea', {
+    class: 'flow-scratch-buffer-input', rows: '3', 'aria-label': '手动输入草稿',
+    placeholder: currentPath ? '草稿保存到当前笔记' : '草稿不绑定笔记，保存到全部草稿',
+  });
   const send = () => {
     const text = (input.value || '').trim();
     if (!text) return;
@@ -941,8 +964,17 @@ function creationPanel(ctx) {
   for (const d of drafts.slice().reverse()) {
     const date = new Date(d.created || Date.now());
     const lines = String(d.text || '').split(/\n/);
+    const sourcePath = d.path || '';
+    const sourceEl = sourcePath
+      ? h('button', {
+        class: 'flow-scratch-buffer-card-source', type: 'button', title: `打开来源笔记：${sourcePath}`,
+        text: `来自：${sourcePath.split('/').pop() || sourcePath}`,
+        onClick: e => { if (e && e.stopPropagation) e.stopPropagation(); if (ctx.actions && ctx.actions.openPath) ctx.actions.openPath(sourcePath); },
+      })
+      : h('span', { class: 'flow-scratch-buffer-card-source is-unbound', text: '来自：未绑定笔记' });
     list.appendChild(h('div', { class: 'flow-scratch-buffer-card' + (collapse ? '' : ' is-open'), style: { '--flow-scratch-preview-lines': String(Math.max(1, collapse || lines.length)) } },
       h('div', { class: 'flow-scratch-buffer-card-content is-rendered' }, h('p', { dir: 'auto', style: 'white-space:pre-wrap;margin:0', text: String(d.text || '') })),
+      h('div', { class: 'flow-scratch-buffer-card-source-row' }, sourceEl),
       h('div', { class: 'flow-scratch-buffer-card-meta' },
         h('div', { class: 'flow-scratch-buffer-card-time', text: `${pad2(date.getMonth() + 1)}-${pad2(date.getDate())} ${pad2(date.getHours())}:${pad2(date.getMinutes())} · ${M.countWords(d.text || '')} 字` }),
         h('div', { class: 'flow-scratch-buffer-card-trail' },
@@ -950,9 +982,16 @@ function creationPanel(ctx) {
             h('button', { class: 'flow-scratch-buffer-card-action flow-core-text-button', type: 'button', 'aria-label': '复制草稿', text: '复制', onClick: () => { try { navigator.clipboard.writeText(d.text); } catch (_) {} } }),
             h('button', { class: 'flow-scratch-buffer-card-action is-delete flow-core-text-button flow-core-text-button-danger', type: 'button', 'aria-label': '删除草稿', text: '删除', onClick: () => ctx.actions && ctx.actions.deleteDraft && ctx.actions.deleteDraft(d.id) }))))));
   }
-  if (!drafts.length) list.appendChild(h('div', { class: 'flow-quick-capture-empty', text: '还没有草稿。上面写两句，保存后会绑定到当前文档。' }));
+  if (!drafts.length) {
+    list.appendChild(h('div', {
+      class: 'flow-quick-capture-empty',
+      text: effectiveScope === 'current'
+        ? '当前笔记还没有草稿。上面写两句，保存后会绑定到当前笔记。'
+        : '还没有草稿。上面写两句，保存后会自动记录来源笔记。',
+    }));
+  }
   content.appendChild(h('div', { class: 'flow-creation-sub-slot' },
-    h('div', { class: 'flow-scratch-buffer-view', style: { '--flow-scratch-preview-lines': String(Math.max(1, collapse || 2)) } }, attribution, composer, toolbar, list)));
+    h('div', { class: 'flow-scratch-buffer-view', style: { '--flow-scratch-preview-lines': String(Math.max(1, collapse || 2)) } }, scopeSwitch, attribution, composer, toolbar, list)));
   return h('div', { class: 'flow-unified-panel-surface flow-creation-panel flow-panel-surface' },
     subtabs, h('div', { class: 'flow-creation-hairline' }), content);
 }

@@ -1655,10 +1655,13 @@ test('报表时间页的「河流」子视图读到日记河流段', async () =>
   const view = new ReportView(env.createLeaf(app), plugin);
   await view.onOpen();
   view.tab = 'time';
-  view._uiState = { reportTab: 'time', timeView: '河流' };
+  view._uiState = { reportTab: 'time', timeView: '专注记录分布' };
   await view.render();
   await env.flush();
   await env.waitFor(() => view.contentEl.textContent.includes('河流时长'), '河流报表填充');
+  const labels = [...view.contentEl.querySelectorAll('.flow-report-time-view-switch .flow-panel-tab')].map(b => b.textContent);
+  assert.ok(labels.includes('专注记录分布'), '时间页第三处河流入口应改名为专注记录分布');
+  assert.ok(!labels.includes('河流'), '不再保留旧「河流」子视图名');
   const text = view.contentEl.textContent;
   assert.ok(text.includes('时间去向') && text.includes('活动分布'), '应渲染河流统计区块');
   assert.ok(text.includes('写报表'), '应聚合到活动名');
@@ -1711,7 +1714,7 @@ test('河流报表「全部」按库里最早的记录算，能看到独立河�
   const view = new ReportView(env.createLeaf(app), plugin);
   await view.onOpen();
   view.tab = 'time';
-  view._uiState = { reportTab: 'time', timeView: '河流', reportRange: 0 };
+  view._uiState = { reportTab: 'time', timeView: '专注记录分布', reportRange: 0 };
   await view.render();
   await env.flush();
   await env.waitFor(() => view.contentEl.textContent.includes('河流时长'), '河流报表填充');

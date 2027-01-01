@@ -8,7 +8,7 @@ const task={path:'任务/写测试',name:'写测试'};
 test('河流记录行绑定任务：双链写在正文和行尾时长之间，时间点同样支持',()=>{
  const start=new Date('2027-01-01T09:00:00').getTime();
  const line=I.entryLine(start,start+3600000,'写代码',45,'学习',false,task);
- assert.equal(line,'- @9:00-10:00  写代码 [[任务/写测试|写测试]] 45m');
+ assert.equal(line,'- @9:00-10:00  写代码 [[任务/写测试|写测试]] 45m <!-- river-category:%E5%AD%A6%E4%B9%A0 -->');
  const at=new Date('2027-01-01T14:20:00').getTime();
  assert.equal(I.pointLine(at,'记了个时间点','',task),'- @14:20  记了个时间点 [[任务/写测试|写测试]]');
 });
@@ -55,7 +55,7 @@ test('计时开始把任务带进 running，停止时写进记录并可撤销',a
   await r.stopCurrent();
   assert.equal(r.settings.running,null);
   assert.equal(lines.length,1);
-  assert.equal(lines[0],'- @9:00-9:05  写作业 [[任务/写测试|写测试]] 5m');
+  assert.equal(lines[0],'- @9:00-9:05  写作业 [[任务/写测试|写测试]] 5m <!-- river-category:%E5%AD%A6%E4%B9%A0 -->');
   assert.deepEqual(I.parseSection(section(lines),'河流')[0].task,task);
   await r.undoStack[0].fn();
   assert.equal(removed,lines[0]);
@@ -76,7 +76,7 @@ test('切换计时时上一段带各自任务落行，新一段保留新任务',
   now+=10*60000;
   await r.startWith('看一章书','',task2);
   assert.equal(lines.length,1);
-  assert.equal(lines[0],'- @9:00-9:10  写作业 [[任务/写测试|写测试]] 10m');
+  assert.equal(lines[0],'- @9:00-9:10  写作业 [[任务/写测试|写测试]] 10m <!-- river-category:%E5%AD%A6%E4%B9%A0 -->');
   assert.deepEqual(r.settings.running.task,task2);
  } finally {Date.now=realNow;}
 });
@@ -87,9 +87,9 @@ test('修改记录可改绑任务，不传任务时保留原绑定',async()=>{
  const start=new Date('2027-01-01T09:00:00').getTime();
  const old=I.entryLine(start,start+3600000,'写代码',45,'学习',false,task);
  assert.equal(await r.updateEntry(old,start,start+3600000,'改文字','学习',{path:'任务/新任务',name:'新任务'}),true);
- assert.equal(written,'- @9:00-10:00  改文字 [[任务/新任务|新任务]] 45m');
+ assert.equal(written,'- @9:00-10:00  改文字 [[任务/新任务|新任务]] 45m <!-- river-category:%E5%AD%A6%E4%B9%A0 -->');
  assert.equal(await r.updateEntry(old,start,start+3600000,'只改文字','学习'),true);
- assert.equal(written,'- @9:00-10:00  只改文字 [[任务/写测试|写测试]] 45m');
+ assert.equal(written,'- @9:00-10:00  只改文字 [[任务/写测试|写测试]] 45m <!-- river-category:%E5%AD%A6%E4%B9%A0 -->');
 });
 
 

@@ -68,8 +68,8 @@ const POINT_RE = /^(\s*)-\s*@\s*(\d{1,2}):(\d{2})\s+(\S.*)$/;
 const cleanCategory = value => String(value || '').replace(/[\r\n]/g, ' ').trim().slice(0, 40);
 function categorySuffix(category) {
   const value = cleanCategory(category);
-  // 分类只用于当前界面筛选，不写进河流正文，避免 Obsidian 显示内部注释。
-  return '';
+  // 分类随河流行落盘（隐藏注释），报表/图例和再次编辑时才能还原分类。
+  return value ? ` <!-- river-category:${encodeURIComponent(value)} -->` : '';
 }
 function splitCategory(text) {
   const m = String(text).match(/\s*<!-- river-category:([^\s]*?) -->\s*$/);
@@ -77,6 +77,9 @@ function splitCategory(text) {
   try { return { text: String(text).slice(0, m.index).trim(), category: cleanCategory(decodeURIComponent(m[1])) }; }
   catch (_) { return { text, category: '' }; }
 }
+const UNCATEGORIZED = '未分类';
+const categoryGroupName = value => cleanCategory(value) || UNCATEGORIZED;
+const entryGroupName = entry => categoryGroupName(entry && entry.category);
 /* 绑定任务：统一存成 { path, name }，写回日记时用 Obsidian 别名双链 [[任务路径|任务名]] */
 function taskBasename(path) { return String(path || '').split('/').pop() || String(path || ''); }
 function cleanTaskPath(value) {
@@ -545,7 +548,7 @@ function dayTotals(entries, maxParts) {
   const map = new Map();
   for (const e of entries || []) {
     if (!e || e.kind !== 'time') continue;
-    const name = e.category || String(e.text || '').trim() || '未命名';
+    const name = entryGroupName(e);
     const cur = map.get(name) || { name, color: colorForEntry(name), min: 0 };
     cur.min += entryMin(e);
     map.set(name, cur);
@@ -893,7 +896,7 @@ class RiverLogPlugin {
     this.settings.running = {
       name,
       category,
-      color: colorForEntry(category || name),
+      color: colorForEntry(categoryGroupName(category)),
       start,
       date: moment(start).format('YYYY-MM-DD')
     };
@@ -1188,7 +1191,7 @@ class RiverLogPlugin {
       name: text,
       category,
       task,
-      color: colorForEntry(category || text),
+      color: colorForEntry(categoryGroupName(category)),
       start: startMs,
       date: moment(startMs).format('YYYY-MM-DD')
     });
@@ -1253,7 +1256,7 @@ class RiverLogPlugin {
       name: text,
       category: cat,
       task: boundTask,
-      color: colorForEntry(cat || text),
+      color: colorForEntry(categoryGroupName(cat)),
       start,
       date: moment(start).format('YYYY-MM-DD')
     };
@@ -2348,9 +2351,14 @@ function luminance(hex) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
+/** 色块上的文字前景色：WCAG 相对亮度 < 0.18 用白字，否则用深字。 */
+function fgForBg(hex) {
+  return luminance(hex) < 0.18 ? '#ffffff' : '#141414';
+}
+
 /** 深色块用白字，浅色块用深字 */
 function inkOn(hex) {
-  return luminance(hex) > 0.45 ? 'rgba(20,22,26,.86)' : '#ffffff';
+  return fgForBg(hex);
 }
 
 function darken(hex, amount) {
@@ -2359,14 +2367,14 @@ function darken(hex, amount) {
 }
 
 /* ---------------- 上色 ----------------
- * 不认词、不绑定任何项目。颜色只由文字本身算出来：
- * 同一句话永远是同一个颜色，不同的话大概率不同色。
- * 这样不用维护词表，也不会把某个人的生活写死在代码里。
+ * 中国传统色 28 色板（顺序与《OpenFlow-河流-App协作规范》§3.8 逐位一致，追加只能放末尾）。
+ * 颜色由文字本身哈希取模得到：同一句话/分类永远同色，不用时间或随机数做种子。
  */
-
-const PALETTE = [
-  '#3b82f6', '#6366f1', '#8b5cf6', '#14b8a6', '#f59e0b', '#ef4444',
-  '#0ea5e9', '#64748b', '#f97316', '#22d3ee', '#7c3aed', '#94a3b8'
+const ZH_COLORS = [
+  '#9D2933', '#BF242A', '#ED5736', '#C93756', '#FF7500', '#CA6924', '#9C5333', '#A88462',
+  '#AE7000', '#D9B611', '#FFB61E', '#16A951', '#057748', '#789262', '#549688', '#1BD1A5',
+  '#1685A9', '#177CB0', '#4C8DAE', '#4B5CC4', '#2E4E7E', '#801DAE', '#8D4BBB', '#815476',
+  '#574266', '#4A4266', '#50616D', '#75878A'
 ];
 
 function colorForEntry(text) {
@@ -2374,7 +2382,8 @@ function colorForEntry(text) {
   if (!t) return '#94a3b8';
   let h = 0;
   for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0;
-  return PALETTE[h % PALETTE.length];
+  h = (h ^ (h >>> 16)) >>> 0;
+  return ZH_COLORS[h % ZH_COLORS.length];
 }
 
 function escapeXml(s) {
@@ -2395,6 +2404,10 @@ function fmtDurMin(min) {
   const r = m % 60;
   if (h === 0) return `${r} 分`;
   return r ? `${h} 小时 ${r} 分` : `${h} 小时`;
+}
+
+function fmtDurCompact(min) {
+  return fmtDurMin(min).replace(/\s+/g, '');
 }
 
 /* ---------------- 番茄钟小工具 ---------------- */
@@ -2448,7 +2461,7 @@ function collectSegments(status) {
       min: entryMin(e),
       text: e.text,
       category: e.category || '',
-      color: colorForEntry(e.category || e.text),
+      color: colorForEntry(entryGroupName(e)),
       entry: e
     });
   }
@@ -2463,7 +2476,7 @@ function collectSegments(status) {
         min: activeRunMs(status.run, status.now) / 60000,
         text: status.run.name,
         category: status.run.category || '',
-        color: status.run.color || colorForEntry(status.run.name),
+        color: colorForEntry(categoryGroupName(status.run.category)),
         running: true
       });
     }
@@ -2471,12 +2484,12 @@ function collectSegments(status) {
   return segs.filter((s) => s.end > s.start).sort((a, b) => a.start - b.start);
 }
 
-/** 按颜色聚合，给环形图用 */
+/** 按分类聚合，给环形图用；未选分类的归入「未分类」。 */
 function statsOf(segs) {
   const map = new Map();
   for (const s of segs) {
-    const key = s.category || s.text.trim();
-    const cur = map.get(key) || { color: s.color, name: key, min: 0 };
+    const key = categoryGroupName(s.category);
+    const cur = map.get(key) || { color: colorForEntry(key), name: key, min: 0 };
     cur.min += (s.min != null ? s.min : s.end - s.start);
     map.set(key, cur);
   }
@@ -2727,7 +2740,7 @@ async function renderRiverUI(container, plugin, opts) {
       }
       const row = list.createDiv({ cls: 'river-log' });
       const bar = row.createDiv({ cls: 'river-log-bar' });
-      bar.style.background = colorForEntry(e.category || e.text);
+      bar.style.background = colorForEntry(entryGroupName(e));
       const main = row.createDiv({ cls: 'river-log-main' });
       main.createDiv({ cls: 'river-log-name', text: e.text });
       main.createDiv({ cls: 'river-log-time', text: `${e.approximate ? '约 ' : ''}${hmFromMin(e.startMin)}${e.kind === 'point' ? ' · 时间点' : `–${hmFromMin(e.endMin % 1440)}`}${e.category ? ` · ${e.category}` : ''}` });
@@ -2753,7 +2766,7 @@ async function renderRiverUI(container, plugin, opts) {
 
 /* ---------------- 图表零件（报表 / 回顾共用） ---------------- */
 
-function renderTimeline(container, segs) {
+function renderTimeline(container, segs, onGapClick) {
   const W = 340, H = 34, TOP = 4, HH = H - 8;
   let rects = '';
   let cursor = 0;
@@ -2768,20 +2781,24 @@ function renderTimeline(container, segs) {
     cursor = Math.max(cursor, s.end);
   }
   if (cursor < 1440) gaps.push([cursor, 1440]);
-  let hatch = '';
+  let gapRects = '';
   for (const [a, b] of gaps) {
     const x = (a / 1440) * W;
     const w = Math.max(1, ((b - a) / 1440) * W);
-    hatch += `<rect x="${x.toFixed(2)}" y="${TOP}" width="${w.toFixed(2)}" height="${HH}" rx="3" fill="url(#river-hatch)"/>`;
+    gapRects += `<rect class="river-timeline-gap" x="${x.toFixed(2)}" y="${TOP}" width="${w.toFixed(2)}" height="${HH}" rx="3" fill="rgba(148,163,184,.10)" stroke="rgba(148,148,155,.55)" stroke-width="1" stroke-dasharray="3 3"><title>未记录时间 · 点击补记</title></rect>`;
   }
   const svg = `<svg class="river-timeline" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">`
-    + `<defs><pattern id="river-hatch" width="6" height="6" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">`
-    + `<rect width="6" height="6" fill="rgba(239,68,68,.06)"/><line x1="0" y1="0" x2="0" y2="6" stroke="rgba(239,68,68,.35)" stroke-width="1.6"/></pattern></defs>`
-    + `<rect x="0" y="${TOP}" width="${W}" height="${HH}" rx="5" fill="rgba(148,163,184,.12)"/>`
-    + hatch + rects + '</svg>';
+    + `<rect x="0" y="${TOP}" width="${W}" height="${HH}" rx="5" fill="rgba(148,163,184,.10)"/>`
+    + gapRects + rects + '</svg>';
 
   const wrap = container.createDiv({ cls: 'river-timeline-wrap' });
   wrap.innerHTML = svg;
+  if (onGapClick) {
+    wrap.querySelectorAll('.river-timeline-gap').forEach((el, i) => {
+      const [a, b] = gaps[i];
+      el.addEventListener('click', () => onGapClick(a, b));
+    });
+  }
   const axis = container.createDiv({ cls: 'river-axis' });
   ['0', '6', '12', '18', '24'].forEach((t) => axis.createSpan({ text: t }));
   wrap.appendChild(axis);
@@ -2808,7 +2825,7 @@ function renderDonut(container, segs, totalMin) {
   donut.setAttribute('viewBox', '0 0 112 112');
   donut.innerHTML = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(148,163,184,.16)" stroke-width="${sw}"/>`
     + parts
-    + `<text x="${cx}" y="${cy - 1}" text-anchor="middle" class="river-donut-num">${(totalMin / 60).toFixed(1)}h</text>`
+    + `<text x="${cx}" y="${cy - 1}" text-anchor="middle" class="river-donut-num">${escapeXml(fmtDurCompact(totalMin))}</text>`
     + `<text x="${cx}" y="${cy + 13}" text-anchor="middle" class="river-donut-cap">已记录</text>`;
   donutWrap.appendChild(donut);
 
@@ -2860,7 +2877,7 @@ async function renderReportPane(container, plugin) {
   else next.onclick = () => plugin.historyStep(1);
 
   const sub = container.createDiv({ cls: 'river-hist-sub' });
-  sub.createSpan({ text: entries.length || status.run ? `共 ${fmtDurMin(totalMin)} · ${segs.length} 段 · ${entries.filter(e => e.kind === 'point').length} 个时间点` : '这天的河流是空的' });
+  sub.createSpan({ text: entries.length || status.run ? `共 ${fmtDurCompact(totalMin)} · ${segs.length} 段 · ${entries.filter(e => e.kind === 'point').length} 个时间点` : '这天的河流是空的' });
   if (isToday) sub.querySelector('span').addClass('river-total-live');
   if (!isToday) {
     const back = sub.createEl('button', { cls: 'river-hist-today', text: '回到今天' });
@@ -2879,7 +2896,14 @@ async function renderReportPane(container, plugin) {
   }
 
   container.createDiv({ cls: 'river-sec-title', text: '一条河' });
-  renderTimeline(container, segs);
+  const dayBase = d.clone().startOf('day').valueOf();
+  const maxMin = isToday ? Math.min(1440, (status.now - dayBase) / 60000) : 1440;
+  renderTimeline(container, segs, (a, b) => {
+    if (a >= maxMin) return;
+    const end = Math.min(b, maxMin);
+    if (end <= a) return;
+    new EntryModal(plugin.app, plugin, { startMs: dayBase + a * 60000, endMs: dayBase + end * 60000 }).open();
+  });
 
   container.createDiv({ cls: 'river-sec-title', text: '都花在哪' });
   renderDonut(container, segs, totalMin);
@@ -2898,7 +2922,7 @@ async function renderReportPane(container, plugin) {
     }
     const row = list.createDiv({ cls: 'river-log' });
     const cbar = row.createDiv({ cls: 'river-log-bar' });
-    cbar.style.background = colorForEntry(e.category || e.text);
+    cbar.style.background = colorForEntry(entryGroupName(e));
     const main = row.createDiv({ cls: 'river-log-main' });
     main.createDiv({ cls: 'river-log-name', text: e.text });
     main.createDiv({ cls: 'river-log-time', text: `${e.approximate ? '约 ' : ''}${hmFromMin(e.startMin)}${e.kind === 'point' ? ' · 时间点' : `–${hmFromMin(e.endMin % 1440)}`}${e.category ? ` · ${e.category}` : ''}` });
@@ -3773,12 +3797,19 @@ RiverLogPlugin.__internals = {
   parseSection,
   insertIntoSection,
   finishSegment,
+  ZH_COLORS,
   colorForEntry,
+  fgForBg,
+  categoryGroupName,
+  entryGroupName,
   collectSegments,
   statsOf,
   fmtDuration,
   fmtClock,
   fmtDurMin,
+  fmtDurCompact,
+  renderTimeline,
+  renderDonut,
   pomoClock,
   pomoRemainMs,
   pomoIsLongBreak,

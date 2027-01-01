@@ -15,7 +15,7 @@ test('点状记录与分类无损解析，时间点不伪造时长或空档结�
  const at=new Date('2026-12-12T09:15:00').getTime();
  const line=I.pointLine(at,'出门 20m','出行 / 公交');
  const e=I.parseSection(section([line]),'河流')[0];
- assert.equal(e.kind,'point');assert.equal(e.startMin,555);assert.equal(e.text,'出门 20m');assert.equal(e.category,'');assert.equal(I.entryMin(e),0);
+ assert.equal(e.kind,'point');assert.equal(e.startMin,555);assert.equal(e.text,'出门 20m');assert.equal(e.category,'出行 / 公交');assert.equal(I.entryMin(e),0);
  assert.equal(I.parseDayContent('2026-12-12',section([line]),'河流').lastEnd,null);
  assert.deepEqual(I.collectSegments({entries:[e],now:at}),[]);
  assert.deepEqual(I.dayTotals([e]),[]);
@@ -24,9 +24,9 @@ test('分类字段在时长后，兼容旧格式和实际时长覆盖',()=>{
  const start=new Date('2026-12-12T09:00:00').getTime();
  const line=I.entryLine(start,start+3600000,'学习',25,'考试 <!-- -->');
  const e=I.parseSection(section([line,'- @10:00-10:30  旧记录 30m','- 其他手写']), '河流');
- assert.equal(e[0].text,'学习');assert.equal(e[0].category,undefined);assert.equal(I.entryMin(e[0]),25);
+ assert.equal(e[0].text,'学习');assert.equal(e[0].category,'考试 <!-- -->');assert.equal(I.entryMin(e[0]),25);
  assert.equal(e[1].text,'旧记录');assert.equal(e[1].category,undefined);assert.equal(e[2].kind,'plain');
- const segs=I.collectSegments({entries:e,now:start});assert.ok(I.statsOf(segs).some(x=>x.name==='学习'));
+ const segs=I.collectSegments({entries:e,now:start});assert.ok(I.statsOf(segs).some(x=>x.name==='考试 <!-- -->'));
 });
 test('非法时刻不解析成事件，全角时间点可解析',()=>{
  const e=I.parseSection(section(['- @25:00 出门','- @12:90-13:00 错误','- ＠０９：１５  出门']), '河流');
@@ -91,6 +91,50 @@ test('时间点弹窗只填一个时刻，可选分类并阻止重复提交',asy
 test('时间点成功后可撤销；写入失败不产生虚假撤销或修改计时',async()=>{
  const r=Object.create(River.prototype);const running={name:'学习',start:Date.now()};r.settings={running,categories:[]};r.undoStack=[];r._dayCache=new Map();r._monthCache=new Map();let body='#### 🌊 河流\n';
  r.ensureDailyFile=async()=>({file:{},fresh:false});r.appendToSection=async(f,line)=>{body+=line+'\n';};r.app={vault:{read:async()=>body}};r.saveSettings=async()=>{};r.refreshPanels=()=>{};r.removeLine=async line=>{body=body.replace(line+'\n','');};
- assert.equal(await r.savePoint(Date.now(),'出门','出行'),true);assert.equal(r.settings.running,running);assert.equal(r.undoStack.length,1);assert.equal(body.includes('river-category:'), false);
+ assert.equal(await r.savePoint(Date.now(),'出门','出行'),true);assert.equal(r.settings.running,running);assert.equal(r.undoStack.length,1);assert.equal(body.includes('river-category:'), true);assert.equal(I.parseSection(body,'河流')[0].category,'出行');
  r.appendToSection=async()=>{throw Error('写入失败');};assert.equal(await r.savePoint(Date.now(),'到达','出行'),false);assert.equal(r.undoStack.length,1);assert.equal(r.settings.running,running);
+});
+
+test('河流取色按协作规范 28 色板与自测向量逐位一致',()=>{
+ const vectors={ '写周报':['6','#9C5333'], '刷视频':['15','#1BD1A5'], '学习':['5','#CA6924'], '休息':['3','#C93756'], '专注':['12','#057748'], '写代码':['3','#C93756'], '写报告':['16','#1685A9'], '打游戏':['12','#057748'], '运动':['21','#801DAE'], '通勤':['27','#75878A'], '吃饭':['20','#2E4E7E'], '阅读':['0','#9D2933'], '':['—','#94a3b8'] };
+ assert.equal(I.ZH_COLORS.length,28);
+ for(const [text,[idx,hex]]of Object.entries(vectors)){
+  assert.equal(I.colorForEntry(text),hex,text||'空字符串');
+  if(idx!=='—'){const h=I.ZH_COLORS.indexOf(hex);assert.equal(String(h),idx,text+' 下标');}
+ }
+ assert.equal(I.fgForBg('#CA6924'),'#141414');
+ assert.equal(I.fgForBg('#9D2933'),'#ffffff');
+});
+
+test('分类落盘往返：时长、任务链接和特殊字符都不丢',()=>{
+ const start=new Date('2026-12-12T09:00:00').getTime();
+ const line=I.entryLine(start,start+3600000,'写代码',45,'学习 & 复盘 <!-- -->');
+ assert.match(line,/<!-- river-category:/);
+ const e=I.parseSection(section([line]),'河流')[0];
+ assert.equal(e.text,'写代码');assert.equal(e.category,'学习 & 复盘 <!-- -->');assert.equal(I.entryMin(e),45);
+ const point=I.pointLine(start,'出门','出行 / 公交');
+ const pe=I.parseSection(section([point]),'河流')[0];
+ assert.equal(pe.text,'出门');assert.equal(pe.category,'出行 / 公交');
+});
+
+test('报表按分类聚合，空分类归未分类；色环中心用中文时长，空档不用告警红斜纹',()=>{
+ const segs=[
+  {start:540,end:600,min:60,text:'阅读《卡片笔记写作法》',category:'阅读',color:'#9D2933'},
+  {start:600,end:660,min:60,text:'整理产品需求',category:'阅读',color:'#9D2933'},
+  {start:660,end:720,min:60,text:'临时处理',category:'',color:'#75878A'},
+ ];
+ const stats=I.statsOf(segs);
+ assert.deepEqual(stats.map(x=>x.name),['阅读','未分类']);
+ assert.equal(stats[0].min,120);
+ assert.equal(stats[0].color,I.colorForEntry('阅读'));
+ const box=document.createElement('div');
+ I.renderDonut(box,segs,328);
+ assert.equal(box.querySelector('.river-donut-num').textContent,'5小时28分');
+ const names=[...box.querySelectorAll('.river-leg-nm')].map(el=>el.textContent);
+ assert.deepEqual(names,['阅读','未分类']);
+ const timeline=document.createElement('div');
+ I.renderTimeline(timeline,[{start:540,end:720,min:180,text:'阅读',category:'阅读',color:'#9D2933'}]);
+ assert.match(timeline.innerHTML,/river-timeline-gap/);
+ assert.equal(timeline.innerHTML.includes('239,68,68'),false,'未记录空档不再用红色斜纹');
+ assert.equal(timeline.innerHTML.includes('未记录时间 · 点击补记'),true);
 });

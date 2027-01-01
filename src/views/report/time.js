@@ -17,7 +17,7 @@ const activity = require('./time/activity');
 
 const VIEWS = {
   '打卡统计': checkin,
-  '河流': riverView,
+  '专注记录分布': riverView,
   '倒数纪念': countdown,
   '人生余额': life,
   '人生曲线': curve,
@@ -25,11 +25,12 @@ const VIEWS = {
   '活跃时段': activity,
 };
 
-const RANGE_VIEWS = new Set(['打卡统计', '河流']);
+const RANGE_VIEWS = new Set(['打卡统计', '专注记录分布']);
 
 function render(root, ctx) {
   track('view:report:time');
   const state = ctx.state || (ctx.state = {});
+  if (state.timeView === '河流') state.timeView = '专注记录分布';
   const view = VIEWS[state.timeView] ? state.timeView : '人生余额';
   state.timeView = view;
   root.textContent = '';

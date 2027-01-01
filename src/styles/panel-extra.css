@@ -3,3 +3,14 @@
 /* 常用按钮自定义（0.3.3）：空态与拖拽反馈 */
 .obsidian-sim .flow-core-action-dock-empty{border:1px dashed var(--flow-report-border,var(--background-modifier-border));border-radius:var(--flow-radius-cell,6px);color:var(--flow-report-muted,var(--text-muted));font-size:var(--flow-font-small,12px);line-height:1.7;padding:12px 14px;margin-top:2px}
 .obsidian-sim .flow-core-action-dock-tab.is-drop-target{background:var(--flow-report-accent-soft,var(--background-modifier-active));outline:2px solid var(--flow-accent,var(--interactive-accent));outline-offset:-2px;border-radius:var(--flow-radius-sm,5px)}
+
+/* 创作草稿：当前笔记 / 全部草稿切换与来源标注 */
+.flow-creation-draft-scope{align-items:center;display:flex;flex:0 0 auto;gap:6px;min-width:0}
+.flow-creation-draft-scope-btn{appearance:none;background:var(--flow-fill,transparent);border:1px solid transparent;border-radius:999px;color:var(--flow-muted,var(--text-muted));cursor:pointer;font:inherit;font-size:var(--flow-font-small,12px);line-height:1;min-height:28px;padding:0 10px;white-space:nowrap}
+.flow-creation-draft-scope-btn:hover:not(:disabled){color:var(--flow-text,var(--text-normal))}
+.flow-creation-draft-scope-btn.is-active{background:var(--flow-accent-tint,var(--flow-report-accent-soft));border-color:color-mix(in srgb,var(--flow-accent,var(--interactive-accent)) 35%,transparent);color:var(--flow-accent,var(--interactive-accent));font-weight:600}
+.flow-creation-draft-scope-btn:disabled{opacity:.45;cursor:not-allowed}
+.flow-scratch-buffer-card-source-row{align-items:center;display:flex;min-width:0;margin-top:6px}
+.flow-scratch-buffer-card-source{background:none;border:0;color:var(--flow-accent,var(--interactive-accent));cursor:pointer;font:inherit;font-size:var(--flow-font-micro,11px);max-width:100%;overflow:hidden;padding:0;text-align:left;text-decoration:none;text-overflow:ellipsis;white-space:nowrap}
+.flow-scratch-buffer-card-source:hover{text-decoration:underline}
+.flow-scratch-buffer-card-source.is-unbound{color:var(--flow-muted,var(--text-muted));cursor:default;text-decoration:none}

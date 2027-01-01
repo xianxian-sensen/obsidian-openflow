@@ -743,7 +743,7 @@ body.is-mobile .openflow-river-capsule { bottom: calc(var(--keyboard-height, 0px
 
 .flow-unified-panel-slot.flow-river-view .river-donut-num {
   fill: var(--flow-text);
-  font-size: var(--flow-font-title);
+  font-size: 12px;
   font-weight: 600;
 }
 
