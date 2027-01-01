@@ -83,18 +83,21 @@
 .flow-settings .flow-settings-search:focus{ border-color: var(--flow-accent, #86c5a8); outline: none; }
 .flow-settings .flow-settings-search-clear{
   position: absolute;
-  right: 5px;
+  right: 2px;
   top: 50%;
   transform: translateY(-50%);
-  min-height: 26px;
-  height: 26px;
-  padding: 0 8px;
+  min-height: 32px;
+  height: 32px;
+  padding: 0 10px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 8px;
   background: transparent;
   color: var(--flow-muted);
-  font-size: 11px;
+  font-size: 12px;
   font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
   box-shadow: none;
 }
@@ -117,22 +120,28 @@
   transition: border-color .15s, color .15s, background .15s;
 }
 .flow-settings .flow-settings-expand:hover{ border-color: color-mix(in srgb, var(--flow-accent) 60%, var(--flow-border)); color: var(--flow-text); background: var(--flow-bg); }
-.flow-settings .flow-settings-nav{ display: flex; gap: 2px; flex-wrap: nowrap; overflow-x: auto; margin-top: 4px; scrollbar-width: none; }
+.flow-settings .flow-settings-nav{ display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; margin-top: 4px; padding: 2px 2px; scrollbar-width: none; }
 .flow-settings .flow-settings-nav::-webkit-scrollbar{ display: none; }
 .flow-settings .flow-settings-nav-item{
+  position: relative;
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   height: auto;
-  padding: 4px 8px;
+  min-height: 32px;
+  padding: 0 10px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   background: transparent;
   color: var(--flow-muted);
-  font-size: 11px;
+  font-size: 12px;
   font-family: inherit;
-  line-height: 1.4;
+  line-height: 1;
   cursor: pointer;
   box-shadow: none;
 }
+.flow-settings .flow-settings-nav-item::before{ content: ""; position: absolute; inset: -2px; }
 .flow-settings .flow-settings-nav-item:hover{ color: var(--flow-text); background: var(--background-modifier-hover); }
 .flow-settings .flow-settings-nav-item.is-active{ color: var(--flow-accent-text, #185a42); background: var(--flow-accent-surface, color-mix(in srgb, var(--flow-accent, #86c5a8) 12%, transparent)); font-weight: 600; }
 .flow-settings .flow-settings-nav-item:focus-visible{ outline: 2px solid var(--flow-accent, #86c5a8); outline-offset: 1px; }
@@ -596,7 +605,7 @@
  .flow-settings .flow-settings-search{ font-size: 12px; }
  .flow-settings .flow-settings-expand{ padding: 0 8px; font-size: 11px; }
  .flow-settings .flow-settings-nav{ margin-top: 3px; padding-bottom: 1px; }
- .flow-settings .flow-settings-nav-item{ padding: 3px 7px; font-size: 10.5px; }
+ .flow-settings .flow-settings-nav-item{ padding: 0 9px; font-size: 12px; min-height: 32px; }
  .flow-settings .flow-settings-list{ gap: 10px; }
  .flow-settings .flow-settings-group{ gap: 8px; scroll-margin-top: 16px; }
  .flow-settings:not(.is-searching) .flow-settings-group-head{ display: none; }

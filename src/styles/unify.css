@@ -351,3 +351,164 @@
   color: var(--flow-accent-text) !important;
   font-weight: 600 !important;
 }
+
+/* ===== P2-2 touch target sweep: text buttons and small folded controls ===== */
+.obsidian-sim .flow-core-text-button:not(#\#),
+.obsidian-sim .flow-core-text-button-compact:not(#\#) {
+  position: relative;
+  min-height: 32px !important;
+  padding: 0 8px !important;
+  border-radius: 8px !important;
+}
+.obsidian-sim .flow-core-text-button:not(#\#)::before,
+.obsidian-sim .flow-core-text-button-compact:not(#\#)::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+}
+
+/* 草稿：折叠显示 1–5 行改成 32px chip，间距与触控区 ≥ 36px */
+.obsidian-sim .flow-scratch-buffer-preview-lines:not(#\#) {
+  gap: 4px !important;
+  flex-wrap: wrap;
+}
+.obsidian-sim .flow-scratch-buffer-line-count:not(#\#) {
+  position: relative;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 32px !important;
+  min-width: 32px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 !important;
+  border: 1px solid transparent !important;
+  border-radius: 8px !important;
+  background: var(--flow-fill) !important;
+  color: var(--flow-muted) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+.obsidian-sim .flow-scratch-buffer-line-count:not(#\#)::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+}
+.obsidian-sim .flow-scratch-buffer-line-count:not(#\#):hover {
+  background: var(--flow-fill-hover) !important;
+  color: var(--flow-text) !important;
+}
+.obsidian-sim .flow-scratch-buffer-line-count.is-active:not(#\#) {
+  background: var(--flow-accent-surface) !important;
+  border-color: color-mix(in srgb, var(--flow-accent-text) 36%, transparent) !important;
+  border-bottom-color: color-mix(in srgb, var(--flow-accent-text) 36%, transparent) !important;
+  color: var(--flow-accent-text) !important;
+  font-weight: 600 !important;
+}
+.obsidian-sim .flow-scratch-buffer-bulk-actions:not(#\#) {
+  gap: 6px !important;
+  align-items: center;
+}
+.obsidian-sim .flow-scratch-buffer-bulk-actions .flow-scratch-buffer-toolbar-button:not(#\#) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 10px !important;
+  border-radius: 8px !important;
+  background: var(--flow-fill) !important;
+  color: var(--flow-text) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+}
+.obsidian-sim .flow-scratch-buffer-bulk-actions .flow-scratch-buffer-toolbar-button:not(#\#):hover {
+  background: var(--flow-fill-hover) !important;
+}
+.obsidian-sim button.flow-scratch-buffer-card-source:not(#\#) {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 4px;
+  border-radius: 6px;
+}
+.obsidian-sim button.flow-scratch-buffer-card-source:not(#\#)::before {
+  content: "";
+  position: absolute;
+  inset: -2px -4px;
+}
+
+/* 行动分组折叠按钮：由裸文本改为 32px chip，计数收进紧邻的圆角徽标 */
+.obsidian-sim .flow-action-tier-tag:not(#\#) {
+  position: relative;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 10px !important;
+  border: 1px solid transparent !important;
+  border-radius: 8px !important;
+  background: var(--flow-fill) !important;
+  color: var(--flow-text) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  box-shadow: none !important;
+}
+.obsidian-sim .flow-action-tier-tag:not(#\#)::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+}
+.obsidian-sim .flow-action-tier-tag:not(#\#)::before {
+  margin-inline-end: 6px;
+}
+.obsidian-sim .flow-action-tier-tag:not(#\#):hover {
+  background: var(--flow-fill-hover) !important;
+  border-color: color-mix(in srgb, var(--flow-accent-text) 24%, transparent) !important;
+}
+.obsidian-sim .flow-action-tier-tag[aria-expanded="false"]:not(#\#) {
+  background: var(--flow-fill) !important;
+  border-color: var(--flow-border) !important;
+  color: var(--flow-muted) !important;
+}
+.obsidian-sim .flow-action-tier-count:not(#\#) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--flow-fill);
+  color: var(--flow-muted);
+  font-size: 11px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 收藏分组折叠箭头：扩大可点区域，避免 16×20 裸箭头 */
+.obsidian-sim .flow-favorite-group-head:not(#\#) {
+  grid-template-columns: 28px 16px minmax(0, 1fr) auto !important;
+}
+.obsidian-sim .flow-favorite-group-toggle:not(#\#) {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  border-radius: 8px;
+}
+.obsidian-sim .flow-favorite-group-toggle:not(#\#)::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+}

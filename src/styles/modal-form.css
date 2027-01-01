@@ -245,7 +245,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 0 6px 0 10px;
+  padding: 0 4px 0 10px;
   border: 1px solid transparent;
   border-radius: 10px;
   background: var(--flow-form-soft);
@@ -339,12 +339,13 @@
   cursor: pointer;
 }
 .flow-form-pill-clear {
-  flex: 0 0 22px;
-  width: 22px;
-  height: 26px;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   background: transparent;
   color: var(--flow-form-muted);
   font-size: 17px;
