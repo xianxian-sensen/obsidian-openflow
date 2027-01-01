@@ -569,8 +569,8 @@
 }
 .river-view .river-entry button.river-go {
   border: 0;
-  background: var(--text-normal);
-  color: var(--background-primary);
+  background: var(--flow-accent, var(--interactive-accent));
+  color: var(--flow-on-accent, var(--text-on-accent, #fff));
   font-weight: 700;
 }
 .river-view .river-entry button.river-point-go {
