@@ -881,27 +881,23 @@ class RiverLogPlugin {
         }
         const expected = op.expectedStart == null ? null : Number(op.expectedStart);
         const expectedPaused = op.expectedPausedAt == null ? 0 : Number(op.expectedPausedAt);
-        if (expected != null && (!run || Number(run.start) !== expected)) { ok = false; break; }
-        if (!run) { ok = false; break; }
-        if (expectedPaused > 0 && Number(run.pausedAt || 0) !== expectedPaused) {
-          // 迟到的重复「继续」：对应的暂停已经结束并记入 pauses，跳过而不是留着以后误触发
-          if (this.wasPauseClosed(run, expectedPaused)) continue;
-          ok = false; break;
+        // 批次已按操作时间排序，且状态变更都是同步完成的：快照对不上说明这段计时已经结束或被别处改过，
+        // 这条操作不会再有机会生效。直接跳过并让批次被消费，避免留在 spool 里（例如旧 stop 永远占着文件，
+        // 或在日后被误当成对当前计时的操作）。
+        if (!run) continue;
+        if (expected != null && Number(run.start) !== expected) continue;
+        // 继续类操作带的暂停时刻必须和当前暂停一致；对应的暂停早已结束（重复或过期请求）同样跳过
+        if (expectedPaused > 0 && Number(run.pausedAt || 0) !== expectedPaused) continue;
+        if (op.op === 'pause' && expectedPaused === 0) {
+          // 已经暂停，或暂停时刻落在已结束的暂停区间里：都是迟到的重复暂停
+          if (Number(run.pausedAt || 0) !== 0) continue;
+          if (this.isInsideClosedPause(run, item.at)) continue;
         }
-        if (op.op === 'pause') {
-          if (expectedPaused === 0 && Number(run.pausedAt || 0) !== 0) {
-            // 已经暂停：同一时刻的重复暂停视为已生效；其它情况仍按快照不符拒绝
-            if (Number(run.pausedAt) === Number(item.at)) continue;
-            ok = false; break;
-          }
-          // 暂停时刻落在已结束的暂停区间里：迟到的重复请求，跳过
-          if (expectedPaused === 0 && this.isInsideClosedPause(run, item.at)) continue;
-        }
-        if (op.op === 'resume' && !(expectedPaused > 0 && Number(run.pausedAt || 0) === expectedPaused)) { ok = false; break; }
+        if (op.op === 'resume' && !(expectedPaused > 0 && Number(run.pausedAt || 0) === expectedPaused)) continue;
         if (op.op === 'stop') await this.stopCurrent(item.at, { fromSpool: true });
         else if (op.op === 'pause') await this.pauseCurrent({ fromSpool: true, at: item.at });
         else if (op.op === 'resume') await this.resumePaused({ fromSpool: true, at: item.at });
-        else { ok = false; break; }
+        else continue; // 未知操作：丢弃而不是留着阻塞
       }
       if (ok) {
         // 批次确认删除前先确保状态已落盘，避免“App 认为写入了、插件还没写”的窗口
