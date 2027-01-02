@@ -21,7 +21,13 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
 import com.sensen.openflow.timeriver.core.OpLog;
+import com.sensen.openflow.timeriver.core.PendingState;
 import com.sensen.openflow.timeriver.core.RiverState;
 import com.sensen.openflow.timeriver.core.RiverStore;
 import com.sensen.openflow.timeriver.svc.BallService;
@@ -42,13 +48,8 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
     private static final int VAULT = 70, SPOOL = 71, NOTICE = 72;
     private static final int NOTIFICATION_TEST_ID = 99;
     private static final String CHANNEL_ALERT = "alert";
-    private static final String UI_PREFS = "flow_ui";
-    private static final String KEY_BALL_ENABLED = "ball_enabled";
-    private static final String KEY_PENDING_START = "pending_start";
-    private static final String KEY_PENDING_NAME = "pending_name";
-    private static final String KEY_PENDING_CAT = "pending_category";
-    private static final String KEY_PENDING_PAUSED = "pending_paused_at";
-    private static final long PENDING_TTL = 15L * 60 * 1000;
+    private static final String UI_PREFS = PendingState.PREFS;
+    private static final String KEY_BALL_ENABLED = PendingState.KEY_BALL_ENABLED;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
 
@@ -233,7 +234,6 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
         if (refreshing) return;
         refreshing = true;
         loading = !loadedOnce;
-        final boolean checkReceipts = tab == 1;
         new Thread(new Runnable() {
             @Override public void run() {
                 final boolean v = store.hasVault();
@@ -244,22 +244,55 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
                 } catch (Exception ignored) {
                     // 读取失败保留上一次已确认的快照，界面显示旧状态而不是闪回空闲。
                 }
-                boolean syncedAny = false;
-                if (checkReceipts && s) {
-                    // 插件消费批次后会删除 spool 文件：文件消失即视为已同步到插件。
-                    long now = System.currentTimeMillis();
-                    for (OpLog.Receipt receipt : OpLog.unsynced(MainActivity.this)) {
-                        try {
-                            if (!store.pending(receipt.file)) {
-                                if (OpLog.markSynced(MainActivity.this, receipt.file, now)) syncedAny = true;
+                boolean changed = false;
+                String alert = null;
+                if (s) {
+                    // 始终核对回执（不再限定在「记录」页）：批次文件从 spool 移除后，
+                    // 按 data.river.spoolAcks 的处理结果区分已生效 / 跳过 / 拒绝。
+                    List<OpLog.Receipt> waiting = OpLog.unsynced(MainActivity.this);
+                    if (!waiting.isEmpty()) {
+                        long now = System.currentTimeMillis();
+                        List<OpLog.Receipt> gone = new ArrayList<>();
+                        for (OpLog.Receipt receipt : waiting) {
+                            try {
+                                if (!store.pending(receipt.file)) gone.add(receipt);
+                            } catch (Exception ignored) {
+                                // spool 暂时不可读时保留待同步状态，下次轮询再核对。
                             }
-                        } catch (Exception ignored) {
-                            // spool 暂时不可读时保留待同步状态，下次轮询再核对。
+                        }
+                        if (!gone.isEmpty()) {
+                            Map<String, RiverStore.Ack> acks = new HashMap<>();
+                            try {
+                                for (RiverStore.Ack ack : store.readAcks()) acks.put(ack.file, ack);
+                                boolean missing = false;
+                                for (OpLog.Receipt receipt : gone) {
+                                    if (!acks.containsKey(receipt.file)) { missing = true; break; }
+                                }
+                                if (missing) {
+                                    // data.json 的落盘偶尔比文件消失晚一拍，稍等再读一次
+                                    Thread.sleep(60);
+                                    for (RiverStore.Ack ack : store.readAcks()) acks.put(ack.file, ack);
+                                }
+                            } catch (Exception ignored) {
+                                // 读不到回执时下面按 unknown 处理，不会把未确认说成已生效。
+                            }
+                            for (OpLog.Receipt receipt : gone) {
+                                RiverStore.Ack ack = acks.get(receipt.file);
+                                String outcome = ack == null ? OpLog.OUTCOME_UNKNOWN : ack.status;
+                                String reason = ack == null ? "" : ack.reason;
+                                if (OpLog.markOutcome(MainActivity.this, receipt.file, outcome, reason, now)) {
+                                    changed = true;
+                                    if (!OpLog.OUTCOME_APPLIED.equals(outcome) && alert == null) {
+                                        alert = outcomeMessage(receipt.op, outcome, reason);
+                                    }
+                                }
+                            }
                         }
                     }
                 }
                 final RiverState got = snapshot;
-                final boolean changed = syncedAny;
+                final boolean changedOnDisk = changed;
+                final String message = alert;
                 runOnUiThread(new Runnable() {
                     @Override public void run() {
                         if (isFinishing() || isDestroyed()) return;
@@ -270,14 +303,23 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
                         spoolOk = s;
                         if (got != null) {
                             state = got;
-                            if (got.start > 0) clearPending();
+                            if (got.start > 0) PendingState.reconcile(MainActivity.this, got);
                         } else if (!v) state = RiverState.IDLE;
-                        if (changed) historyDirty = true;
+                        if (changedOnDisk) historyDirty = true;
+                        if (message != null) toast(message);
                         applyState();
                     }
                 });
             }
         }, "timeriver-read").start();
+    }
+
+    private String outcomeMessage(String op, String outcome, String reason) {
+        String opLabel = HistoryScreen.opLabel(this, op);
+        if (OpLog.OUTCOME_UNKNOWN.equals(outcome)) {
+            return getString(R.string.toast_op_unconfirmed, opLabel);
+        }
+        return getString(R.string.toast_op_not_applied, opLabel, HistoryScreen.reasonText(this, reason));
     }
 
     private void applyState() {
@@ -293,15 +335,19 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
     private void syncBall() {
         boolean shouldShow = state().start > 0 && ballEnabled() && canDrawOverlays();
         if (shouldShow) {
-            if (!ballRequested) {
+            // 以服务真实存活状态为准：BallService 自行退出后 ballRequested 可能还是 true，
+            // 只看这个标志会导致胶囊再也起不来。
+            if (!BallService.isRunning()) {
                 try {
                     startService(new Intent(this, BallService.class));
                     ballRequested = true;
                 } catch (Exception e) {
                     ballRequested = false;
                 }
+            } else {
+                ballRequested = true;
             }
-        } else if (ballRequested) {
+        } else if (ballRequested || BallService.isRunning()) {
             ballRequested = false;
             try {
                 stopService(new Intent(this, BallService.class));
@@ -311,30 +357,15 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
 
     // ---------- ScreenHost ----------
     @Override public RiverState state() {
-        if (state.start > 0) return state;
-        SharedPreferences prefs = getSharedPreferences(UI_PREFS, MODE_PRIVATE);
-        long pending = prefs.getLong(KEY_PENDING_START, 0);
-        if (pending <= 0) return state;
-        if (System.currentTimeMillis() - pending > PENDING_TTL) {
-            clearPending();
-            return state;
-        }
-        long pendingPaused = prefs.getLong(KEY_PENDING_PAUSED, 0);
-        return RiverState.pendingStart(prefs.getString(KEY_PENDING_NAME, ""), pending,
-                pendingPaused > 0 ? pendingPaused : 0, getColor(R.color.flow_accent),
-                state.withVaultId(store.vaultId()));
+        return PendingState.merge(this, state).withVaultId(store.vaultId());
     }
 
     @Override public boolean pendingStart() {
-        long pending = getSharedPreferences(UI_PREFS, MODE_PRIVATE).getLong(KEY_PENDING_START, 0);
-        return state.start == 0 && pending > 0 && System.currentTimeMillis() - pending <= PENDING_TTL;
+        return state.start == 0 && PendingState.active(this);
     }
 
     private void clearPending() {
-        SharedPreferences prefs = getSharedPreferences(UI_PREFS, MODE_PRIVATE);
-        if (!prefs.contains(KEY_PENDING_START)) return;
-        prefs.edit().remove(KEY_PENDING_START).remove(KEY_PENDING_NAME)
-                .remove(KEY_PENDING_CAT).remove(KEY_PENDING_PAUSED).apply();
+        PendingState.clear(this);
     }
 
     @Override public void startRiver(final String name, final String category) {
@@ -358,12 +389,7 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
                     final String file = store.enqueueStart(text, category, now);
                     RiverState optimistic = RiverState.pendingStart(text, now, getColor(R.color.flow_accent), base);
                     OpLog.add(MainActivity.this, file, "start", optimistic, now);
-                    getSharedPreferences(UI_PREFS, MODE_PRIVATE).edit()
-                            .putLong(KEY_PENDING_START, now)
-                            .putString(KEY_PENDING_NAME, text)
-                            .putString(KEY_PENDING_CAT, category == null ? "" : category)
-                            .remove(KEY_PENDING_PAUSED)
-                            .apply();
+                    PendingState.begin(MainActivity.this, text, category, now);
                     runOnUiThread(new Runnable() {
                         @Override public void run() {
                             startPendingOp = false;
@@ -404,7 +430,7 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
     }
 
     @Override public boolean capsuleShowing() {
-        return ballRequested && ballEnabled() && canDrawOverlays() && state().start > 0;
+        return (ballRequested || BallService.isRunning()) && ballEnabled() && canDrawOverlays() && state().start > 0;
     }
 
     @Override public boolean ballEnabled() {
@@ -449,11 +475,8 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
                     final String file = store.enqueue(action, now, snapshot);
                     OpLog.add(MainActivity.this, file, action, snapshot, now);
                     if (fromPending) {
-                        // 待同步期间的暂停 / 继续也记进本地状态，界面随之切换，避免再点一次发出重复批次
-                        SharedPreferences.Editor edit = getSharedPreferences(UI_PREFS, MODE_PRIVATE).edit();
-                        if ("pause".equals(action)) edit.putLong(KEY_PENDING_PAUSED, now);
-                        else if ("resume".equals(action)) edit.remove(KEY_PENDING_PAUSED);
-                        edit.apply();
+                        // 待同步期间的暂停 / 继续 / 停止也记进本地状态，界面与后续快照随之切换
+                        PendingState.recordOp(MainActivity.this, action, now);
                     }
                     runOnUiThread(new Runnable() {
                         @Override public void run() {

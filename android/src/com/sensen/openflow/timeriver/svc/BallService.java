@@ -24,6 +24,7 @@ import android.view.WindowManager;
 import com.sensen.openflow.timeriver.MainActivity;
 import com.sensen.openflow.timeriver.R;
 import com.sensen.openflow.timeriver.core.OpLog;
+import com.sensen.openflow.timeriver.core.PendingState;
 import com.sensen.openflow.timeriver.core.RiverState;
 import com.sensen.openflow.timeriver.core.RiverStore;
 import com.sensen.openflow.timeriver.ui.CapsuleView;
@@ -51,6 +52,13 @@ public final class BallService extends Service {
             if (capsule != null) capsule.setExpanded(false, false);
         }
     };
+
+    /** 服务是否真的在运行：MainActivity 据此判断要不要重新拉起胶囊。 */
+    private static volatile boolean running = false;
+
+    public static boolean isRunning() {
+        return running;
+    }
 
     private RiverStore store;
     private WindowManager wm;
@@ -90,6 +98,7 @@ public final class BallService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        running = true;
         store = new RiverStore(this);
         wm = getSystemService(WindowManager.class);
     }
@@ -325,7 +334,9 @@ public final class BallService extends Service {
                         reading = false;
                         if (destroyed) return;
                         if (got != null) {
-                            state = got;
+                            if (got.start > 0) PendingState.reconcile(BallService.this, got);
+                            // 与首页共用同一份有效状态：待同步开始尚未落盘时胶囊也不能自行消失
+                            state = PendingState.merge(BallService.this, got);
                             applyState();
                         }
                     }
@@ -359,6 +370,10 @@ public final class BallService extends Service {
                     long now = System.currentTimeMillis();
                     String file = store.enqueue(op, now, snapshot);
                     OpLog.add(BallService.this, file, op, snapshot, now);
+                    // 待同步期间的操作与首页一样写入本地乐观状态，避免后续快照对不上
+                    if (PendingState.active(BallService.this) && PendingState.start(BallService.this) == snapshot.start) {
+                        PendingState.recordOp(BallService.this, op, now);
+                    }
                 } catch (Exception ignored) {
                     // 过期快照被拒绝时等下一次轮询刷新。
                 } finally {
@@ -391,6 +406,7 @@ public final class BallService extends Service {
 
     @Override
     public void onDestroy() {
+        running = false;
         destroyed = true;
         handler.removeCallbacks(tick);
         handler.removeCallbacks(refreshLoop);

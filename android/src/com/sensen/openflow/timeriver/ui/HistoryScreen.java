@@ -20,7 +20,10 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-/** 「记录」页：本机 spool 写入回执，区分等待插件同步与已被插件接收。 */
+/**
+ * 「记录」页：本机 spool 写入回执。
+ * 区分 待同步（批次仍在 spool）/ 已生效（插件回执 applied）/ 未生效（被跳过或被拒绝）。
+ */
 public final class HistoryScreen {
 
     private final Context c;
@@ -30,9 +33,11 @@ public final class HistoryScreen {
     private final LinearLayout list;
     private final TextView clear;
     private final LinearLayout pendingPill;
-    private final LinearLayout syncedPill;
+    private final LinearLayout appliedPill;
+    private final LinearLayout failedPill;
     private final TextView pendingText;
-    private final TextView syncedText;
+    private final TextView appliedText;
+    private final TextView failedText;
 
     public HistoryScreen(Context context, ScreenHost host) {
         this.c = context;
@@ -53,31 +58,21 @@ public final class HistoryScreen {
         LinearLayout summary = FlowUi.row(c);
         summary.setGravity(Gravity.CENTER_VERTICAL);
 
-        pendingPill = new LinearLayout(c);
-        pendingPill.setOrientation(LinearLayout.HORIZONTAL);
-        pendingPill.setGravity(Gravity.CENTER_VERTICAL);
-        pendingPill.setBackground(FlowUi.pillDrawable(c.getColor(R.color.flow_warning_tint), 0, 0));
-        pendingPill.setPadding(FlowUi.dp(c, 8), FlowUi.dp(c, 4), FlowUi.dp(c, 8), FlowUi.dp(c, 4));
-        pendingPill.addView(dot(c, R.color.flow_warning));
-        pendingText = FlowUi.baseTextCompat(c, "", R.dimen.flow_font_micro, R.color.flow_warning, true);
-        LinearLayout.LayoutParams ptLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        ptLp.setMarginStart(FlowUi.dp(c, 5));
-        pendingPill.addView(pendingText, ptLp);
+        pendingPill = summaryPill(R.color.flow_warning_tint, R.color.flow_warning);
+        pendingText = (TextView) pendingPill.getChildAt(1);
         summary.addView(pendingPill);
 
-        syncedPill = new LinearLayout(c);
-        syncedPill.setOrientation(LinearLayout.HORIZONTAL);
-        syncedPill.setGravity(Gravity.CENTER_VERTICAL);
-        syncedPill.setBackground(FlowUi.pillDrawable(c.getColor(R.color.flow_ok_tint), 0, 0));
-        syncedPill.setPadding(FlowUi.dp(c, 8), FlowUi.dp(c, 4), FlowUi.dp(c, 8), FlowUi.dp(c, 4));
-        LinearLayout.LayoutParams spLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        spLp.setMarginStart(FlowUi.dp(c, 6));
-        summary.addView(syncedPill, spLp);
-        syncedPill.addView(dot(c, R.color.flow_ok));
-        syncedText = FlowUi.baseTextCompat(c, "", R.dimen.flow_font_micro, R.color.flow_ok, true);
-        LinearLayout.LayoutParams stLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        stLp.setMarginStart(FlowUi.dp(c, 5));
-        syncedPill.addView(syncedText, stLp);
+        appliedPill = summaryPill(R.color.flow_ok_tint, R.color.flow_ok);
+        appliedText = (TextView) appliedPill.getChildAt(1);
+        LinearLayout.LayoutParams apLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        apLp.setMarginStart(FlowUi.dp(c, 5));
+        summary.addView(appliedPill, apLp);
+
+        failedPill = summaryPill(R.color.flow_danger_tint, R.color.flow_danger);
+        failedText = (TextView) failedPill.getChildAt(1);
+        LinearLayout.LayoutParams fpLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        fpLp.setMarginStart(FlowUi.dp(c, 5));
+        summary.addView(failedPill, fpLp);
 
         topRow.addView(summary, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         clear = FlowUi.smallButton(c, c.getString(R.string.history_clear), false);
@@ -106,22 +101,38 @@ public final class HistoryScreen {
         update();
     }
 
+    private LinearLayout summaryPill(int tintRes, int fgRes) {
+        LinearLayout pill = new LinearLayout(c);
+        pill.setOrientation(LinearLayout.HORIZONTAL);
+        pill.setGravity(Gravity.CENTER_VERTICAL);
+        pill.setBackground(FlowUi.pillDrawable(c.getColor(tintRes), 0, 0));
+        pill.setPadding(FlowUi.dp(c, 7), FlowUi.dp(c, 4), FlowUi.dp(c, 7), FlowUi.dp(c, 4));
+        pill.addView(dot(c, fgRes));
+        TextView tv = FlowUi.baseTextCompat(c, "", R.dimen.flow_font_micro, fgRes, true);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMarginStart(FlowUi.dp(c, 5));
+        pill.addView(tv, lp);
+        return pill;
+    }
+
     public View view() {
         return view;
     }
 
     public void update() {
         List<OpLog.Receipt> receipts = OpLog.recent(c);
-        int pending = 0;
-        int synced = 0;
+        int pending = 0, applied = 0, failed = 0;
         for (OpLog.Receipt receipt : receipts) {
-            if (receipt.synced) synced++;
-            else pending++;
+            if (OpLog.OUTCOME_PENDING.equals(receipt.outcome)) pending++;
+            else if (OpLog.OUTCOME_APPLIED.equals(receipt.outcome)) applied++;
+            else failed++;
         }
         pendingText.setText(c.getString(R.string.history_pending_count, pending));
-        syncedText.setText(c.getString(R.string.history_synced_count, synced));
+        appliedText.setText(c.getString(R.string.history_applied_count, applied));
+        failedText.setText(c.getString(R.string.history_failed_count, failed));
         pendingPill.setAlpha(pending == 0 ? 0.5f : 1f);
-        syncedPill.setAlpha(synced == 0 ? 0.5f : 1f);
+        appliedPill.setAlpha(applied == 0 ? 0.5f : 1f);
+        failedPill.setVisibility(failed == 0 ? View.GONE : View.VISIBLE);
         topRow.setVisibility(receipts.isEmpty() ? View.GONE : View.VISIBLE);
         clear.setVisibility(receipts.isEmpty() ? View.GONE : View.VISIBLE);
         list.removeAllViews();
@@ -170,13 +181,18 @@ public final class HistoryScreen {
     }
 
     private View item(OpLog.Receipt r) {
+        String outcome = r.outcome == null ? OpLog.OUTCOME_PENDING : r.outcome;
+        boolean pending = OpLog.OUTCOME_PENDING.equals(outcome);
+        boolean applied = OpLog.OUTCOME_APPLIED.equals(outcome);
+        boolean rejected = OpLog.OUTCOME_REJECTED.equals(outcome);
+
         boolean stop = "stop".equals(r.op);
         int accent = c.getColor(stop ? R.color.flow_danger : R.color.flow_accent);
         int tint = c.getColor(stop ? R.color.flow_danger_tint : R.color.flow_accent_tint);
 
         LinearLayout card = FlowUi.column(c);
         card.setPadding(FlowUi.dp(c, 12), FlowUi.dp(c, 12), FlowUi.dp(c, 12), FlowUi.dp(c, 10));
-        paintCard(card, r.synced);
+        paintCard(card, outcome);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = FlowUi.dp(c, 8);
         card.setLayoutParams(lp);
@@ -201,7 +217,7 @@ public final class HistoryScreen {
         textLp.setMarginStart(FlowUi.dp(c, 8));
         top.addView(texts, textLp);
 
-        String opLabel = opLabel(r.op);
+        String opLabel = opLabel(c, r.op);
         String name = TextUtils.isEmpty(r.name) ? c.getString(R.string.history_unnamed) : r.name;
         TextView title = FlowUi.baseTextCompat(c, opLabel + " · " + name, R.dimen.flow_font_body, R.color.flow_text, true);
         title.setSingleLine(true);
@@ -217,21 +233,33 @@ public final class HistoryScreen {
 
         String detail;
         int detailColor;
-        if (r.synced) {
-            detail = r.syncedAt > 0
-                    ? c.getString(R.string.history_synced_at, FlowUi.clockOfDay(r.syncedAt))
-                    : c.getString(R.string.history_synced_detail);
-            detailColor = R.color.flow_muted;
-        } else {
+        if (pending) {
             detail = c.getString(R.string.history_pending_detail);
             detailColor = R.color.flow_warning;
+        } else if (applied) {
+            if ("too_short".equals(r.reason)) {
+                detail = c.getString(R.string.history_applied_too_short);
+            } else if (r.syncedAt > 0) {
+                detail = c.getString(R.string.history_applied_at, FlowUi.clockOfDay(r.syncedAt));
+            } else {
+                detail = c.getString(R.string.history_applied_detail);
+            }
+            detailColor = R.color.flow_muted;
+        } else if (OpLog.OUTCOME_UNKNOWN.equals(outcome)) {
+            detail = c.getString(R.string.history_unknown_detail);
+            detailColor = R.color.flow_muted;
+        } else {
+            detail = c.getString(R.string.history_not_applied, reasonText(c, r.reason));
+            detailColor = rejected ? R.color.flow_danger
+                    : OpLog.OUTCOME_PARTIAL.equals(outcome) ? R.color.flow_warning : R.color.flow_muted;
         }
         TextView status = FlowUi.baseTextCompat(c, detail, R.dimen.flow_font_micro, detailColor, false);
+        status.setLineSpacing(0f, 1.25f);
         LinearLayout.LayoutParams statusLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         statusLp.topMargin = FlowUi.dp(c, 4);
         texts.addView(status, statusLp);
 
-        LinearLayout pill = statusPill(r.synced);
+        LinearLayout pill = statusPill(outcome);
         LinearLayout.LayoutParams pillLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         pillLp.setMarginStart(FlowUi.dp(c, 6));
         top.addView(pill, pillLp);
@@ -253,34 +281,68 @@ public final class HistoryScreen {
         return card;
     }
 
-    private void paintCard(LinearLayout card, boolean synced) {
+    private void paintCard(LinearLayout card, String outcome) {
         int surface = c.getColor(R.color.flow_surface);
         GradientDrawable bg = new GradientDrawable();
         bg.setShape(GradientDrawable.RECTANGLE);
         bg.setCornerRadius(FlowUi.dim(c, R.dimen.flow_radius_md));
-        if (synced) {
-            bg.setColor(surface);
-            bg.setStroke(Math.max(1, FlowUi.dp(c, 1)), c.getColor(R.color.flow_border));
-        } else {
-            // 待同步：暖色底 + 边框，和已同步卡片一眼可分
+        if (OpLog.OUTCOME_PENDING.equals(outcome)) {
+            // 待同步：暖色底 + 边框，和已出结果的卡片一眼可分
             bg.setColor(FlowUi.blend(surface, c.getColor(R.color.flow_warning_tint), 0.72f));
             bg.setStroke(Math.max(1, FlowUi.dp(c, 1)),
                     FlowUi.blend(surface, c.getColor(R.color.flow_warning), 0.45f));
+        } else if (OpLog.OUTCOME_REJECTED.equals(outcome)) {
+            // 被拒绝：淡红底 + 红边
+            bg.setColor(FlowUi.blend(surface, c.getColor(R.color.flow_danger_tint), 0.72f));
+            bg.setStroke(Math.max(1, FlowUi.dp(c, 1)),
+                    FlowUi.blend(surface, c.getColor(R.color.flow_danger), 0.45f));
+        } else if (OpLog.OUTCOME_PARTIAL.equals(outcome)) {
+            bg.setColor(FlowUi.blend(surface, c.getColor(R.color.flow_warning_tint), 0.45f));
+            bg.setStroke(Math.max(1, FlowUi.dp(c, 1)),
+                    FlowUi.blend(surface, c.getColor(R.color.flow_warning), 0.35f));
+        } else {
+            bg.setColor(surface);
+            bg.setStroke(Math.max(1, FlowUi.dp(c, 1)), c.getColor(R.color.flow_border));
         }
         card.setBackground(bg);
     }
 
-    private LinearLayout statusPill(boolean synced) {
-        int fgRes = synced ? R.color.flow_ok : R.color.flow_warning;
-        int tintRes = synced ? R.color.flow_ok_tint : R.color.flow_warning_tint;
+    private LinearLayout statusPill(String outcome) {
+        int labelRes;
+        int fgRes;
+        int tintRes;
+        if (OpLog.OUTCOME_PENDING.equals(outcome)) {
+            labelRes = R.string.history_pending;
+            fgRes = R.color.flow_warning;
+            tintRes = R.color.flow_warning_tint;
+        } else if (OpLog.OUTCOME_APPLIED.equals(outcome)) {
+            labelRes = R.string.history_applied;
+            fgRes = R.color.flow_ok;
+            tintRes = R.color.flow_ok_tint;
+        } else if (OpLog.OUTCOME_REJECTED.equals(outcome)) {
+            labelRes = R.string.history_rejected;
+            fgRes = R.color.flow_danger;
+            tintRes = R.color.flow_danger_tint;
+        } else if (OpLog.OUTCOME_PARTIAL.equals(outcome)) {
+            labelRes = R.string.history_partial;
+            fgRes = R.color.flow_warning;
+            tintRes = R.color.flow_warning_tint;
+        } else if (OpLog.OUTCOME_SKIPPED.equals(outcome)) {
+            labelRes = R.string.history_skipped;
+            fgRes = R.color.flow_muted;
+            tintRes = R.color.flow_fill;
+        } else {
+            labelRes = R.string.history_removed;
+            fgRes = R.color.flow_muted;
+            tintRes = R.color.flow_fill;
+        }
         LinearLayout pill = new LinearLayout(c);
         pill.setOrientation(LinearLayout.HORIZONTAL);
         pill.setGravity(Gravity.CENTER_VERTICAL);
         pill.setBackground(FlowUi.pillDrawable(c.getColor(tintRes), 0, 0));
         pill.setPadding(FlowUi.dp(c, 7), FlowUi.dp(c, 3), FlowUi.dp(c, 7), FlowUi.dp(c, 3));
         pill.addView(dot(c, fgRes));
-        TextView tv = FlowUi.baseTextCompat(c,
-                c.getString(synced ? R.string.history_synced : R.string.history_pending),
+        TextView tv = FlowUi.baseTextCompat(c, c.getString(labelRes),
                 R.dimen.flow_font_micro, fgRes, true);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMarginStart(FlowUi.dp(c, 4));
@@ -305,10 +367,27 @@ public final class HistoryScreen {
         return R.drawable.ic_pause;
     }
 
-    private String opLabel(String op) {
+    /** 操作名称（供记录页与失败提示共用）。 */
+    public static String opLabel(Context c, String op) {
         if ("start".equals(op)) return c.getString(R.string.op_start);
         if ("resume".equals(op)) return c.getString(R.string.op_resume);
         if ("stop".equals(op)) return c.getString(R.string.op_stop);
         return c.getString(R.string.op_pause);
+    }
+
+    /** 插件回执里的原因代码 → 面向用户的说明。 */
+    public static String reasonText(Context c, String reason) {
+        if ("busy".equals(reason)) return c.getString(R.string.reason_busy);
+        if ("expired".equals(reason)) return c.getString(R.string.reason_expired);
+        if ("clock_ahead".equals(reason)) return c.getString(R.string.reason_clock_ahead);
+        if ("invalid_name".equals(reason)) return c.getString(R.string.reason_invalid_name);
+        if ("invalid_start".equals(reason)) return c.getString(R.string.reason_invalid_start);
+        if ("no_running".equals(reason)) return c.getString(R.string.reason_no_running);
+        if ("stale_snapshot".equals(reason)) return c.getString(R.string.reason_stale_snapshot);
+        if ("duplicate".equals(reason)) return c.getString(R.string.reason_duplicate);
+        if ("too_short".equals(reason)) return c.getString(R.string.reason_too_short);
+        if ("unknown_op".equals(reason)) return c.getString(R.string.reason_unknown_op);
+        if ("invalid_time".equals(reason)) return c.getString(R.string.reason_invalid_time);
+        return c.getString(R.string.reason_unknown);
     }
 }

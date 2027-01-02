@@ -108,6 +108,9 @@ test('快照不匹配的批次不误改当前计时，并被消费清理而不�
   await plugin.river.importSpool();
   assert.equal(plugin.river.settings.running.pausedAt, undefined);
   assert.equal(app.vault.getAbstractFileByPath(`${SPOOL}/${stale}`), null, '过期批次应被消费掉');
+  const staleAck = plugin.river.settings.spoolAcks.find((item) => item.file === stale);
+  assert.equal(staleAck.status, 'skipped', '快照不符应回执 skipped 而不是已生效');
+  assert.equal(staleAck.reason, 'stale_snapshot');
 
   // 状态不符：当前还在跑，却要求「继续」
   const wrong = batchName(now - 80 * minute);
@@ -256,25 +259,101 @@ test('安卓批次：空闲时 start 由 App 独立开始一段河流，并立�
   assert.ok(plugin.river.settings.categories.includes('生活'), '新分类应记入分类列表');
 });
 
-test('安卓批次：已有计时时 start 被拒绝并保留批次，不覆盖当前计时', async () => {
+test('安卓批次：已有计时时 start 被拒绝并立即消费，回执写明 busy，不覆盖当前计时', async () => {
   const now = Date.now();
   const start = now - 30 * 60000;
   const { app, plugin } = await setup({
     running: { name: '写方案', color: '#177CB0', category: '学习', start, date: M.dayKey(new Date(start)) },
   });
   await putBatch(app, 'start.json', startBatch(now, '徒步 · 西湖', '生活'));
-  assert.equal(await plugin.river.importSpool(), 0);
+  await env.flush(12);
+  await plugin.river.importSpool();
   assert.equal(plugin.river.settings.running.name, '写方案');
-  assert.ok(app.vault.getAbstractFileByPath(`${SPOOL}/start.json`), '被拒绝的 start 批次应保留');
+  assert.equal(app.vault.getAbstractFileByPath(`${SPOOL}/start.json`), null, '被拒绝的 start 批次应立即消费，不再滞留 spool');
+  const ack = plugin.river.settings.spoolAcks.find((item) => item.file === 'start.json');
+  assert.ok(ack, '应写入回执');
+  assert.equal(ack.status, 'rejected');
+  assert.equal(ack.reason, 'busy');
+  assert.equal(app.__savedData.data.river.spoolAcks.find((item) => item.file === 'start.json').status, 'rejected');
 });
 
-test('安卓批次：start 缺少名称时被拒绝并保留', async () => {
+test('安卓批次：start 缺少名称时被拒绝并立即消费，回执写明 invalid_name', async () => {
   const now = Date.now();
   const { app, plugin } = await setup();
   await putBatch(app, 'start.json', startBatch(now, '   ', '生活'));
-  assert.equal(await plugin.river.importSpool(), 0);
+  await env.flush(12);
+  await plugin.river.importSpool();
   assert.equal(plugin.river.settings.running, null);
-  assert.ok(app.vault.getAbstractFileByPath(`${SPOOL}/start.json`));
+  assert.equal(app.vault.getAbstractFileByPath(`${SPOOL}/start.json`), null);
+  const ack = plugin.river.settings.spoolAcks.find((item) => item.file === 'start.json');
+  assert.equal(ack.status, 'rejected');
+  assert.equal(ack.reason, 'invalid_name');
+});
+
+test('安卓批次：手机时钟快 20 分钟的 start 被拒绝并回执，不会创建未来计时', async () => {
+  const now = Date.now();
+  const future = now + 20 * 60000;
+  const { app, plugin } = await setup();
+  await putBatch(app, 'start-future.json', startBatch(future, '未来的一段', '学习'));
+  await env.flush(12);
+  await plugin.river.importSpool();
+  assert.equal(plugin.river.settings.running, null);
+  assert.equal(app.vault.getAbstractFileByPath(`${SPOOL}/start-future.json`), null);
+  const ack = plugin.river.settings.spoolAcks.find((item) => item.file === 'start-future.json');
+  assert.equal(ack.status, 'rejected');
+  assert.equal(ack.reason, 'clock_ahead');
+});
+
+test('生效的暂停批次写入 applied 回执并随 data.json 落盘', async () => {
+  const now = Date.now();
+  const start = now - 10 * 60000;
+  const pauseAt = now - 2 * 60000;
+  const { app, plugin } = await setup({
+    running: { name: '写方案', color: '#177CB0', start, date: M.dayKey(new Date(start)) },
+  });
+  const name = batchName(pauseAt);
+  await putBatch(app, name, batch('pause', pauseAt, start, null));
+  await env.flush(12);
+  await plugin.river.importSpool();
+  const ack = plugin.river.settings.spoolAcks.find((item) => item.file === name);
+  assert.equal(ack.status, 'applied');
+  assert.equal(ack.reason, '');
+  assert.equal(app.__savedData.data.river.spoolAcks.find((item) => item.file === name).status, 'applied');
+});
+
+test('手机时钟略快时 stop 不被截断到 start 之前，仍能写入记录', async () => {
+  const now = Date.now();
+  const start = now - 30 * 1000;
+  const stopAt = now + 60 * 1000; // 比插件时钟快 1 分钟，仍在 2 分钟容差内
+  const { app, plugin } = await setup({
+    running: { name: '午后散步', color: '#177CB0', start, date: M.dayKey(new Date(start)) },
+  });
+  const name = batchName(now);
+  await putBatch(app, name, batch('stop', stopAt, start, null));
+  await env.flush(12);
+  await plugin.river.importSpool();
+  assert.equal(plugin.river.settings.running, null);
+  const day = M.dayKey(new Date(start));
+  const file = app.vault.getAbstractFileByPath(`记录/河流/${day.slice(0, 4)}/${day.slice(0, 7)}.md`);
+  assert.ok(file, '停止后应写入当天河流记录（旧逻辑会把 stop 截到 now 导致 tooShort）');
+  const text = await app.vault.read(file);
+  assert.match(text, /午后散步/);
+  const ack = plugin.river.settings.spoolAcks.find((item) => item.file === name);
+  assert.equal(ack.status, 'applied');
+});
+
+test('spool 中 .part 被 rename 成 .json 也会立即触发导入，不用等轮询', async () => {
+  const now = Date.now();
+  const { app, plugin } = await setup();
+  const part = await putBatch(app, 'start.part', startBatch(now, '重命名开始', '学习'));
+  await env.flush(12);
+  assert.equal(plugin.river.settings.running, null, '.part 文件不应被当作批次读取');
+  const name = batchName(now);
+  await app.vault.rename(part, `${SPOOL}/${name}`);
+  await env.flush(12);
+  await plugin.river.importSpool();
+  assert.equal(plugin.river.settings.running?.name, '重命名开始');
+  assert.equal(app.vault.getAbstractFileByPath(`${SPOOL}/${name}`), null);
 });
 
 test('安卓批次：超过 15 分钟的过期 start 请求被丢弃，不会在之后意外开始', async () => {
