@@ -196,6 +196,7 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
         if (index < 0 || index > 2) return;
         tab = index;
         showTab(tab);
+        if (index == 1) refresh();
     }
 
     private void showTab(int index) {
@@ -232,6 +233,7 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
         if (refreshing) return;
         refreshing = true;
         loading = !loadedOnce;
+        final boolean checkReceipts = tab == 1;
         new Thread(new Runnable() {
             @Override public void run() {
                 final boolean v = store.hasVault();
@@ -242,7 +244,22 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
                 } catch (Exception ignored) {
                     // 读取失败保留上一次已确认的快照，界面显示旧状态而不是闪回空闲。
                 }
+                boolean syncedAny = false;
+                if (checkReceipts && s) {
+                    // 插件消费批次后会删除 spool 文件：文件消失即视为已同步到插件。
+                    long now = System.currentTimeMillis();
+                    for (OpLog.Receipt receipt : OpLog.unsynced(MainActivity.this)) {
+                        try {
+                            if (!store.pending(receipt.file)) {
+                                if (OpLog.markSynced(MainActivity.this, receipt.file, now)) syncedAny = true;
+                            }
+                        } catch (Exception ignored) {
+                            // spool 暂时不可读时保留待同步状态，下次轮询再核对。
+                        }
+                    }
+                }
                 final RiverState got = snapshot;
+                final boolean changed = syncedAny;
                 runOnUiThread(new Runnable() {
                     @Override public void run() {
                         if (isFinishing() || isDestroyed()) return;
@@ -255,6 +272,7 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
                             state = got;
                             if (got.start > 0) clearPending();
                         } else if (!v) state = RiverState.IDLE;
+                        if (changed) historyDirty = true;
                         applyState();
                     }
                 });
