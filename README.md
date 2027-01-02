@@ -16,6 +16,18 @@
 - 用 Android SDK 34 构建 `TimeRiver-debug.apk`；配置了发布签名 Secrets 时同时构建 `TimeRiver-release.apk`。
 - 推送 `v*` 标签时，自动创建 GitHub Release 并上传上述插件产物、APK 与 `SHA256SUMS.txt`。
 
+只改安卓端或只想安装 App：可直接下载 Release 里的 APK；只想拉安卓源码时，在仓库根目录用稀疏检出：
+
+```bash
+git clone --filter=blob:none --sparse https://github.com/xianxian-sensen/obsidian-openflow.git
+cd obsidian-openflow
+git sparse-checkout set android
+cd android
+bash build.sh
+```
+
+安卓端构建依赖见 [android/README.md](android/README.md)。
+
 **发布签名 Secrets（可选，未配置时只跳过正式包）**
 
 在仓库 Settings → Secrets and variables → Actions 添加：

@@ -34,6 +34,21 @@
 - 对应插件版本：1.7.6（`src/main.js` 的 `handleProtocol` 负责按 `action` 路由）。
 - 唤起失败（未安装 Obsidian 或没有应用处理该协议）时给出提示，不影响 App 内功能。
 
+## 单独获取安卓端
+
+只想安装 App：直接到 GitHub Releases 下载 `TimeRiver-debug.apk` 或 `TimeRiver-release.apk`。
+
+只想拉取并修改安卓端源码：用 Git 稀疏检出，只展开 `android/`，不必下载插件侧源码：
+
+```bash
+git clone --filter=blob:none --sparse https://github.com/xianxian-sensen/obsidian-openflow.git
+cd obsidian-openflow
+git sparse-checkout set android
+cd android
+```
+
+然后按下文「构建」一节运行 `bash build.sh`。
+
 ## 构建
 
 需要 Android SDK `android.jar`、`aapt2`、`d8`、`zipalign`、`apksigner` 与 `javac`（无 Gradle / 无 AndroidX）。
