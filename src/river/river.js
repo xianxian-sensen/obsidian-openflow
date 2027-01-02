@@ -574,14 +574,26 @@ class RiverLogPlugin {
     try { if (!(await adapter.exists(dir)) && adapter.mkdir) await adapter.mkdir(dir); } catch (_) { return 0; }
     let listed;
     try { listed = await adapter.list(dir); } catch (_) { return 0; }
-    const files = (listed?.files || []).filter((p) => /\.json$/i.test(p)).sort();
-    let consumed = 0;
-    for (const path of files) {
+    const paths = (listed?.files || []).filter((p) => /\.json$/i.test(p));
+    const batches = [];
+    for (const path of paths) {
       let batch;
       try { batch = JSON.parse(await adapter.read(path)); } catch (e) { console.error('[time-river] invalid spool batch', path, e); continue; }
       if (!batch || batch.v !== 1 || !Array.isArray(batch.ops) || !Array.isArray(batch.records)) continue;
       // 记录合并尚未实现：带 records 的批次原样保留，不能被当作已消费删掉
       if (batch.records.length) continue;
+      // 文件名只精确到秒：同一秒写入的多个批次要靠批次里的操作时间定先后
+      let firstAt = null;
+      for (const op of batch.ops) {
+        const at = Number(op?.at);
+        if (Number.isFinite(at) && at > 0 && (firstAt == null || at < firstAt)) firstAt = at;
+      }
+      if (firstAt == null) continue;
+      batches.push({ path, batch, firstAt });
+    }
+    batches.sort((a, b) => a.firstAt - b.firstAt || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+    let consumed = 0;
+    for (const { path, batch } of batches) {
       const queue = batch.ops.map((op) => ({ kind: 'op', at: Number(op.at), value: op }))
         .concat(batch.records.map((record) => ({ kind: 'record', at: Number(record.start), value: record })))
         .filter((item) => Number.isFinite(item.at) && item.at > 0).sort((a, b) => a.at - b.at);
@@ -600,8 +612,22 @@ class RiverLogPlugin {
         const expected = op.expectedStart == null ? null : Number(op.expectedStart);
         const expectedPaused = op.expectedPausedAt == null ? 0 : Number(op.expectedPausedAt);
         if (expected != null && (!run || Number(run.start) !== expected)) { ok = false; break; }
-        if (!run || (expectedPaused > 0 && Number(run.pausedAt || 0) !== expectedPaused)
-          || (expectedPaused === 0 && op.op === 'pause' && Number(run.pausedAt || 0) !== 0)) { ok = false; break; }
+        if (!run) { ok = false; break; }
+        if (expectedPaused > 0 && Number(run.pausedAt || 0) !== expectedPaused) {
+          // 迟到的重复「继续」：对应的暂停已经结束并记入 pauses，跳过而不是留着以后误触发
+          if (this.wasPauseClosed(run, expectedPaused)) continue;
+          ok = false; break;
+        }
+        if (op.op === 'pause') {
+          if (expectedPaused === 0 && Number(run.pausedAt || 0) !== 0) {
+            // 已经暂停：同一时刻的重复暂停视为已生效；其它情况仍按快照不符拒绝
+            if (Number(run.pausedAt) === Number(item.at)) continue;
+            ok = false; break;
+          }
+          // 暂停时刻落在已结束的暂停区间里：迟到的重复请求，跳过
+          if (expectedPaused === 0 && this.isInsideClosedPause(run, item.at)) continue;
+        }
+        if (op.op === 'resume' && !(expectedPaused > 0 && Number(run.pausedAt || 0) === expectedPaused)) { ok = false; break; }
         if (op.op === 'stop') await this.stopCurrent(item.at, { fromSpool: true });
         else if (op.op === 'pause') await this.pauseCurrent({ fromSpool: true, at: item.at });
         else if (op.op === 'resume') await this.resumePaused({ fromSpool: true, at: item.at });
@@ -614,6 +640,18 @@ class RiverLogPlugin {
       }
     }
     return consumed;
+  }
+
+  /** 该暂停是否已经结束并记进 pauses（说明对应的继续已经生效过）。 */
+  wasPauseClosed(run, pausedAt) {
+    const t = Number(pausedAt);
+    return !!(run?.pauses || []).some(([from, to]) => Number(from) === t && Number(to) >= t);
+  }
+
+  /** 操作时刻是否落在已经结束的暂停区间里（迟到的重复请求）。 */
+  isInsideClosedPause(run, at) {
+    const t = Number(at);
+    return !!(run?.pauses || []).some(([from, to]) => t >= Number(from) && t < Number(to));
   }
 
   /** spool start：App 在空闲时独立开始一段河流；已有计时或暂停快照时拒绝。 */
@@ -1046,7 +1084,8 @@ class RiverLogPlugin {
     if (!run || run.pausedAt) return;
     const fromPomo = !!(opts && opts.fromPomo);
     const at = Number(opts && opts.at);
-    const now = Number.isFinite(at) && at > 0 ? Math.min(at, Date.now()) : Date.now();
+    // 采用外部给的时刻而不是本机截断：App 会把同一个值当 expectedPausedAt 发回来，截断会让「继续」永远对不上快照
+    const now = Number.isFinite(at) && at > 0 ? Math.floor(at) : Date.now();
     this.settings.running = { ...run, pausedAt: now };
     if (!fromPomo) this.pauseLinkedPomo(run.name);
     await this.saveSettings();
@@ -1059,7 +1098,7 @@ class RiverLogPlugin {
     const legacy = !run && this.settings.paused;
     if (!run?.pausedAt && !legacy) return;
     const at = Number(opts && opts.at);
-    const now = Number.isFinite(at) && at > 0 ? Math.min(at, Date.now()) : Date.now();
+    const now = Number.isFinite(at) && at > 0 ? Math.floor(at) : Date.now();
     if (legacy) {
       // 旧版已写过暂停前的一段，不改写历史也不重复记账。
       this.settings.running = { name: legacy.name, category: legacy.category, color: legacy.color,

@@ -15,6 +15,13 @@ const FlowReborn = require('../main.js');
 
 const SPOOL = '.obsidian/plugins/openflow/spool';
 
+// 插件按本地时区记日记日期；测试不能用 UTC 的 toISOString 取日，否则零点到早上会跨日。
+function localDay(ms) {
+  const d = new Date(ms);
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
 function batch(op, at, expectedStart, expectedPausedAt) {
   const rid = '11111111-2222-4333-8444-555555555555';
   return JSON.stringify({
@@ -63,7 +70,7 @@ test('安卓批次：暂停 → 继续 → 停止，插件端逐条解析并写�
     running: { name: '深度阅读 · 设计系统', color: '#177CB0', category: '学习', start },
   });
   // date 是插件自己按 start 算的；模拟桌面端开始时的落盘形态
-  plugin.river.settings.running = { name: '深度阅读 · 设计系统', color: '#177CB0', category: '学习', start, date: new Date(start).toISOString().slice(0, 10) };
+  plugin.river.settings.running = { name: '深度阅读 · 设计系统', color: '#177CB0', category: '学习', start, date: localDay(start) };
 
   // 1) 暂停：expectedPausedAt 为 null
   await putBatch(app, batchName(p1), batch('pause', p1, start, null));
@@ -84,7 +91,7 @@ test('安卓批次：暂停 → 继续 → 停止，插件端逐条解析并写�
   await plugin.river.importSpool(); // 串行队列：等自动导入把日记行写完（新文件有 900ms 延迟）
   assert.equal(plugin.river.settings.running, null);
 
-  const day = new Date(start).toISOString().slice(0, 10);
+  const day = localDay(start);
   const file = app.vault.getAbstractFileByPath(`记录/河流/${day.slice(0, 4)}/${day.slice(0, 7)}.md`);
   assert.ok(file, '停止后应写入当天的河流记录');
   const text = await app.vault.read(file);
@@ -95,7 +102,7 @@ test('快照不匹配的批次被拒绝且保留文件，不误改当前计时',
   const now = Date.now();
   const minute = 60000;
   const start = now - 100 * minute;
-  const { app, plugin } = await setup({ running: { name: '写方案', color: '#177CB0', start, date: new Date(start).toISOString().slice(0, 10) } });
+  const { app, plugin } = await setup({ running: { name: '写方案', color: '#177CB0', start, date: localDay(start) } });
 
   // expectedStart 不一致（桌面端已换了一段）
   const stale = batchName(now - 90 * minute);
@@ -124,7 +131,7 @@ test('无效批次不阻塞有效批次；.part 临时文件被忽略', async ()
   const minute = 60000;
   const now = Date.now();
   const start = now - 100 * minute;
-  const { app, plugin } = await setup({ running: { name: '写方案', color: '#177CB0', start, date: new Date(start).toISOString().slice(0, 10) } });
+  const { app, plugin } = await setup({ running: { name: '写方案', color: '#177CB0', start, date: localDay(start) } });
 
   await putBatch(app, batchName(now - 95 * minute), '{ 这不是 JSON');
   await putBatch(app, batchName(now - 94 * minute), JSON.stringify({ v: 2, ops: [], records: [] }));
@@ -144,7 +151,7 @@ test('批次落到 spool 后立即导入，不用等 5 分钟轮询', async () =
   const now = Date.now();
   const minute = 60000;
   const start = now - 100 * minute;
-  const { app, plugin } = await setup({ running: { name: '写方案', color: '#177CB0', start, date: new Date(start).toISOString().slice(0, 10) } });
+  const { app, plugin } = await setup({ running: { name: '写方案', color: '#177CB0', start, date: localDay(start) } });
   const at = now - 90 * minute;
   await putBatch(app, batchName(at), batch('pause', at, start, null));
   await env.flush(12);
@@ -158,7 +165,7 @@ test('并发触发导入时同一批次只应用一次', async () => {
   const minute = 60000;
   const start = now - 100 * minute;
   const at = now - 90 * minute;
-  const { app, plugin } = await setup({ running: { name: '写方案', color: '#177CB0', start, date: new Date(start).toISOString().slice(0, 10) } });
+  const { app, plugin } = await setup({ running: { name: '写方案', color: '#177CB0', start, date: localDay(start) } });
   // 直接写文件内容，避开 create 监听，确保两次 importSpool 同时抢同一批
   await app.vault.createFolder('.obsidian/plugins/openflow/tmp'); // 占位无影响
   const f = await app.vault.create(`${SPOOL}/${batchName(at)}`, batch('pause', at, start, null));
@@ -173,7 +180,7 @@ test('带 records 的批次不会被静默消费', async () => {
   const now = Date.now();
   const minute = 60000;
   const start = now - 100 * minute;
-  const { app, plugin } = await setup({ running: { name: '写方案', color: '#177CB0', start, date: new Date(start).toISOString().slice(0, 10) } });
+  const { app, plugin } = await setup({ running: { name: '写方案', color: '#177CB0', start, date: localDay(start) } });
   const name = batchName(now - 90 * minute);
   await app.vault.create(`${SPOOL}/${name}`, JSON.stringify({
     v: 1, created: new Date().toISOString(), ops: [], records: [{ start: start, end: start + 600000, text: '旧记录' }],
@@ -187,7 +194,7 @@ test('同一天第二次写入不再重复追加 #### 小节标题', async () =>
   const now = Date.now();
   const minute = 60000;
   const { app, plugin } = await setup({});
-  const day = new Date(now).toISOString().slice(0, 10);
+  const day = localDay(now);
   for (const [label, start] of [['上午阅读', now - 200 * minute], ['下午写作', now - 90 * minute]]) {
     plugin.river.settings.running = { name: label, color: '#177CB0', start, date: day };
     await putBatch(app, batchName(start + 60 * minute), batch('stop', start + 60 * minute, start, null));
@@ -231,7 +238,7 @@ test('安卓批次：已有计时时 start 被拒绝并保留批次，不覆盖�
   const now = Date.now();
   const start = now - 30 * 60000;
   const { app, plugin } = await setup({
-    running: { name: '写方案', color: '#177CB0', category: '学习', start, date: new Date(start).toISOString().slice(0, 10) },
+    running: { name: '写方案', color: '#177CB0', category: '学习', start, date: localDay(start) },
   });
   await putBatch(app, 'start.json', startBatch(now, '徒步 · 西湖', '生活'));
   assert.equal(await plugin.river.importSpool(), 0);
@@ -257,4 +264,79 @@ test('安卓批次：超过 15 分钟的过期 start 请求被丢弃，不会在
   await plugin.river.importSpool();
   assert.equal(plugin.river.settings.running, null, '过期 start 不应创建计时');
   assert.equal(app.vault.getAbstractFileByPath(`${SPOOL}/start-old.json`), null, '过期批次应被消费清理');
+});
+
+test('同一秒写入的多个批次按操作时间生效，而不是按文件名', async () => {
+  const now = Date.now();
+  const startAt = now - 60000;
+  const pauseAt = now - 30000;
+  const { app, plugin } = await setup();
+  const stamp = '20261231T235959';
+  // start 的随机后缀按字典序排在 pause 之后；若按文件名排序，pause 会先被处理而失败
+  const namePause = `${stamp}-00000000000000000000000000000000.json`;
+  const nameStart = `${stamp}-ffffffffffffffffffffffffffffffff.json`;
+  const bStart = JSON.stringify({
+    v: 1, created: new Date().toISOString(),
+    ops: [{ op: 'start', at: startAt, rid: 'r-start', name: '徒步 · 西湖', category: '学习' }],
+    records: [],
+  });
+  const bPause = JSON.stringify({
+    v: 1, created: new Date().toISOString(),
+    ops: [{ op: 'pause', at: pauseAt, rid: 'r-pause', expectedStart: startAt, expectedPausedAt: null }],
+    records: [],
+  });
+  const p1 = putBatch(app, namePause, bPause);
+  const p2 = putBatch(app, nameStart, bStart);
+  await Promise.all([p1, p2]);
+  await env.flush(12);
+  await plugin.river.importSpool();
+  assert.equal(plugin.river.settings.running?.start, startAt);
+  assert.equal(plugin.river.settings.running.pausedAt, pauseAt);
+  assert.equal(app.vault.getAbstractFileByPath(`${SPOOL}/${namePause}`), null);
+  assert.equal(app.vault.getAbstractFileByPath(`${SPOOL}/${nameStart}`), null);
+});
+
+test('恢复后迟到的重复暂停批次被跳过，不会把计时再次暂停', async () => {
+  const now = Date.now();
+  const minute = 60000;
+  const start = now - 100 * minute;
+  const p1 = now - 60 * minute;
+  const r1 = now - 50 * minute;
+  const { app, plugin } = await setup({
+    running: { name: '写方案', color: '#177CB0', start, date: localDay(start) },
+  });
+  // 暂停 → 继续
+  await putBatch(app, batchName(p1), batch('pause', p1, start, null));
+  await plugin.river.importSpool();
+  assert.equal(plugin.river.settings.running.pausedAt, p1);
+  await putBatch(app, batchName(r1), batch('resume', r1, start, p1));
+  await plugin.river.importSpool();
+  assert.equal(plugin.river.settings.running.pausedAt, undefined);
+  assert.deepEqual(plugin.river.settings.running.pauses, [[p1, r1]]);
+  await plugin.river.importSpool();
+  // 同一时刻的重复暂停（例如通知被点了两次）此时才重试：应被消费掉而不是再次暂停
+  const dupName = batchName(now - 40 * minute);
+  await putBatch(app, dupName, batch('pause', p1, start, null));
+  await env.flush(12);
+  await plugin.river.importSpool();
+  assert.equal(plugin.river.settings.running.pausedAt, undefined, '过期重复暂停不应生效');
+  assert.equal(app.vault.getAbstractFileByPath(`${SPOOL}/${dupName}`), null, '重复批次应被消费');
+});
+
+test('手机时钟比插件快时暂停/继续的快照仍能对上（不截断外部时刻）', async () => {
+  const now = Date.now();
+  const minute = 60000;
+  const start = now - 30 * minute;
+  const { app, plugin } = await setup({
+    running: { name: '写方案', color: '#177CB0', start, date: localDay(start) },
+  });
+  const pauseAt = now + 5000;
+  const resumeAt = now + 8000;
+  await putBatch(app, batchName(now - 2 * minute), batch('pause', pauseAt, start, null));
+  await plugin.river.importSpool();
+  assert.equal(plugin.river.settings.running.pausedAt, pauseAt, '暂停时刻应原样保留');
+  await putBatch(app, batchName(now - 1 * minute), batch('resume', resumeAt, start, pauseAt));
+  await plugin.river.importSpool();
+  assert.equal(plugin.river.settings.running.pausedAt, undefined);
+  assert.deepEqual(plugin.river.settings.running.pauses, [[pauseAt, resumeAt]]);
 });
