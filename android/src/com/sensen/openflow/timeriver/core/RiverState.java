@@ -49,7 +49,12 @@ public final class RiverState {
 
     /** 本地乐观状态：App 已把 start 写入 spool，等待插件同步到 data.json。 */
     public static RiverState pendingStart(String name, long start, int color, RiverState previous) {
-        return new RiverState(name == null ? "" : name, start, 0, color, NO_PAUSES,
+        return pendingStart(name, start, 0, color, previous);
+    }
+
+    /** 同上，但带上待同步期间的本地暂停时刻，让界面与后续 spool 快照一致。 */
+    public static RiverState pendingStart(String name, long start, long pausedAt, int color, RiverState previous) {
+        return new RiverState(name == null ? "" : name, start, pausedAt, color, NO_PAUSES,
                 previous == null ? null : previous.vaultId,
                 previous == null ? new ArrayList<String>() : previous.categories,
                 previous == null ? "" : previous.selectedCategory);
