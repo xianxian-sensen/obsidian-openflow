@@ -69,12 +69,18 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
-
-      - name: 安装 Android SDK 组件
+      - name: 检查 Android SDK 组件
         run: |
-          yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager --install "platforms;android-34" "build-tools;34.0.0" >/dev/null
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          export ANDROID_HOME="$SDK" ANDROID_SDK_ROOT="$SDK"
+          SDKM="$(command -v sdkmanager || true)"
+          if [ -z "$SDKM" ]; then SDKM="$(ls -d "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | tail -1)"; fi
+          if [ -z "$SDKM" ] || [ ! -x "$SDKM" ]; then echo "sdkmanager not found under $SDK" >&2; exit 1; fi
+          if [ ! -d "$SDK/platforms/android-34" ] || [ ! -d "$SDK/build-tools/34.0.0" ]; then
+            yes | "$SDKM" --licenses >/dev/null || true
+            "$SDKM" --install "platforms;android-34" "build-tools;34.0.0" >/dev/null
+          fi
+          ls -d "$SDK/platforms/android-34" "$SDK/build-tools/34.0.0"
 
       - name: 构建调试包
         run: |
