@@ -8,6 +8,34 @@
 
 本地优先的知识工作系统插件：任务写入本地 Markdown，插件数据也保存在本地，不联网、不注册。仓库地址 <https://github.com/xianxian-sensen/obsidian-openflow>。
 
+## 自动构建（GitHub Actions）
+
+推送到 `master`、提 PR 或手动触发时，`.github/workflows/build.yml` 会：
+
+- 安装依赖 → `npm test` → `npm run build:prod`，上传插件产物 `main.js` / `styles.css` / `manifest.json`。
+- 用 Android SDK 34 构建 `TimeRiver-debug.apk`；配置了发布签名 Secrets 时同时构建 `TimeRiver-release.apk`。
+- 推送 `v*` 标签时，自动创建 GitHub Release 并上传上述插件产物、APK 与 `SHA256SUMS.txt`。
+
+**发布签名 Secrets（可选，未配置时只跳过正式包）**
+
+在仓库 Settings → Secrets and variables → Actions 添加：
+
+| Secret | 内容 |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | `base64 -w0 openflow-release.keystore` 的输出（PowerShell：`[Convert]::ToBase64String([IO.File]::ReadAllBytes("openflow-release.keystore"))`） |
+| `ANDROID_KEYSTORE_PASSWORD` | keystore 的 storepass |
+| `ANDROID_KEY_ALIAS` | 密钥别名（如 `openflow`） |
+| `ANDROID_KEY_PASSWORD` | keypass（可留空，默认复用 storepass） |
+
+或使用 `gh` 命令行：
+
+```bash
+base64 -w0 openflow-release.keystore | gh secret set ANDROID_KEYSTORE_BASE64
+gh secret set ANDROID_KEYSTORE_PASSWORD
+gh secret set ANDROID_KEY_ALIAS --body openflow
+gh secret set ANDROID_KEY_PASSWORD
+```
+
 ## 颜色模式
 
 设置 → 常用 → 颜色模式，可选「跟随 Obsidian 外观（默认）」「浅色」「深色」。只影响 OpenFlow 自己的面板、报表、行动、设置、弹窗、时间轴与灵动岛，不会修改 Obsidian 本体主题。
