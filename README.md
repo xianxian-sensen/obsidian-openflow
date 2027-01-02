@@ -59,6 +59,13 @@ gh secret set ANDROID_KEY_PASSWORD
 - **边界**：领域暂不启用、自动路由不启用、旧日记待办不迁移；启动只读索引，不铺系统目录、不搬笔记、不补属性。
 - 编辑标题与正文在 Obsidian 原生编辑器进行；Base 查询语法中的日期函数需在你的 Obsidian/Bases 版本上实际核对，生成文件按当天日期写入具体日期。
 
+## 1.8.4（spool 回执与状态一致性）
+
+- spool 每个批次处理后在 `data.river.spoolAcks` 写入回执 `{file, status, reason, at, ops}`（`status` 为 `applied` / `partial` / `skipped` / `rejected`），保留最近 80 条；先落盘再删除批次文件，供 App 区分「已生效 / 未生效」。
+- 快照不符、重复、过期、时钟超前的操作不再静默跳过，回执写明原因；`start` 被拒（已有计时、缺少名称、未来时间）立即消费并回执，不再滞留 spool 等待 15 分钟。
+- 入站 `at` 增加未来时间容差（2 分钟），超出直接拒绝（`clock_ahead`）；`stop` 不再按本机时钟截断，避免手机略快时被判太短而不写记录。
+- 同时监听 spool 的 `rename` 事件（SAF `.part → .json`），即时导入不再依赖 `create` 是否触发。
+
 ## 1.8.3（过期操作及时清理）
 
 - 暂停 / 继续 / 停止批次的快照对不上时，直接消费并跳过，不再长期滞留在 spool 里占文件。

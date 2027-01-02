@@ -40,6 +40,7 @@ const DEFAULT_SETTINGS = {
   capsulePosition: null,
   running: null, // { name, color, start, date, category, pausedAt?, pauses?: [[from, to], ...] }
   paused: null,  // 兼容旧版快照：旧段已经写入，继续时才开新段
+  spoolAcks: [], // 伴生 App 批次的处理回执：[{ file, status: applied|partial|skipped|rejected, reason, at, ops }]
 
   /* 番茄钟 */
   pomoPresets: [15, 25, 40, 60], // 常用番茄时间（分钟），长按可改
@@ -63,6 +64,9 @@ const isHeading = (line) => /^#{1,6}\s/.test(line);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /** 一段跑多久算「大概是忘了点」 */
 const STALE_MS = 4 * 3600 * 1000;
+/** 手机与电脑时钟允许的最大偏差；超过则拒绝该操作，避免未来时间戳污染计时 */
+const SPOOL_CLOCK_SKEW_MS = 2 * 60 * 1000;
+const SPOOL_ACK_LIMIT = 80;
 
 const ENTRY_RE = /^(\s*)-\s*(~)?@\s*(\d{1,2}):(\d{2})\s*[-–—]\s*(\d{1,2}):(\d{2})\s+(.*)$/;
 const POINT_RE = /^(\s*)-\s*@\s*(\d{1,2}):(\d{2})\s+(\S.*)$/;
@@ -677,11 +681,16 @@ class RiverLogPlugin {
           await this.importSpool();
           if (!this._spoolTimer) this._spoolTimer = window.setInterval(() => this.importSpool().catch((e) => console.error('[time-river] spool import', e)), 5 * 60 * 1000);
           if (this._unloaded) return;
+          const isSpoolBatch = (p) => typeof p === 'string'
+            && p.startsWith('.obsidian/plugins/openflow/spool/') && /\.json$/i.test(p);
           this.registerEvent(this.app.vault.on('create', (f) => {
-            if (!f || typeof f.path !== 'string') return;
-            if (f.path.startsWith('.obsidian/plugins/openflow/spool/') && /\.json$/i.test(f.path)) {
-              this.importSpool().catch((e) => console.error('[time-river] spool import', e));
-            }
+            if (!f || !isSpoolBatch(f.path)) return;
+            this.importSpool().catch((e) => console.error('[time-river] spool import', e));
+          }));
+          // App 用 SAF 先写 .part 再 rename 成 .json：某些平台只发 rename 不发 create
+          this.registerEvent(this.app.vault.on('rename', (f, oldPath) => {
+            if (!f || !(isSpoolBatch(f.path) || isSpoolBatch(oldPath))) return;
+            this.importSpool().catch((e) => console.error('[time-river] spool import', e));
           }));
           this.registerEvent(this.app.vault.on('modify', (f) => this.onDailyFileMaybe(f)));
           this.registerEvent(this.app.vault.on('create', (f) => this.onDailyFileMaybe(f)));
@@ -864,48 +873,93 @@ class RiverLogPlugin {
     batches.sort((a, b) => a.firstAt - b.firstAt || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
     let consumed = 0;
     for (const { path, batch } of batches) {
+      const file = String(path).split('/').pop();
       const queue = batch.ops.map((op) => ({ kind: 'op', at: Number(op.at), value: op }))
         .concat(batch.records.map((record) => ({ kind: 'record', at: Number(record.start), value: record })))
         .filter((item) => Number.isFinite(item.at) && item.at > 0).sort((a, b) => a.at - b.at);
-      let ok = true;
+      const results = [];
       for (const item of queue) {
         if (item.kind !== 'op') continue; // records are deliberately not accepted until record merge is implemented
         const op = item.value;
-        const run = this.settings.running;
+        const at = Number(item.at);
+        const base = { op: typeof op.op === 'string' ? op.op : '', at, rid: typeof op.rid === 'string' ? op.rid : '' };
+        const mark = (status, reason) => results.push({ ...base, status, reason: reason || '' });
+        if (!Number.isFinite(at) || at <= 0) { mark('skipped', 'invalid_time'); continue; }
+        const now = Date.now();
+        // 手机时钟比电脑快太多：拒绝而不是制造一段落在未来的计时
+        if (at > now + SPOOL_CLOCK_SKEW_MS) { mark('rejected', 'clock_ahead'); continue; }
         if (op.op === 'start') {
-          // 独立开始：只允许在空闲时由外部 App 发起，避免覆盖已有计时；
-          // 超过 15 分钟仍未同步的旧请求直接丢弃（与 App 本地待同步 TTL 一致），防止日后意外开始。
-          if (Date.now() - item.at > 15 * 60 * 1000) continue;
-          if (!(await this.startFromSpool(op, item.at))) { ok = false; break; }
-          continue;
+          // 独立开始：只允许在空闲时由外部 App 发起；超过 15 分钟仍未同步的旧请求直接丢弃
+          // （与 App 本地待同步 TTL 一致），防止日后意外开始。
+          if (now - at > 15 * 60 * 1000) { mark('skipped', 'expired'); continue; }
+          const startName = String(op.name || '').trim();
+          if (!startName) { mark('rejected', 'invalid_name'); continue; }
+          const current = this.settings.running;
+          // 删除文件失败导致的重试：同一段 start 已经生效过，视为成功而不是重复创建
+          if (current && Number(current.start) === Math.floor(at) && String(current.name || '') === startName) {
+            mark('applied', ''); continue;
+          }
+          if (!(await this.startFromSpool(op, at))) {
+            mark('rejected', current || this.settings.paused ? 'busy' : 'invalid_start');
+            continue;
+          }
+          mark('applied', ''); continue;
         }
+        const run = this.settings.running;
+        if (!run) { mark('skipped', 'no_running'); continue; }
         const expected = op.expectedStart == null ? null : Number(op.expectedStart);
         const expectedPaused = op.expectedPausedAt == null ? 0 : Number(op.expectedPausedAt);
         // 批次已按操作时间排序，且状态变更都是同步完成的：快照对不上说明这段计时已经结束或被别处改过，
-        // 这条操作不会再有机会生效。直接跳过并让批次被消费，避免留在 spool 里（例如旧 stop 永远占着文件，
-        // 或在日后被误当成对当前计时的操作）。
-        if (!run) continue;
-        if (expected != null && Number(run.start) !== expected) continue;
+        // 这条操作不会再有机会生效。跳过并消费，同时在回执里写明原因。
+        if (expected != null && Number(run.start) !== expected) { mark('skipped', 'stale_snapshot'); continue; }
         // 继续类操作带的暂停时刻必须和当前暂停一致；对应的暂停早已结束（重复或过期请求）同样跳过
-        if (expectedPaused > 0 && Number(run.pausedAt || 0) !== expectedPaused) continue;
-        if (op.op === 'pause' && expectedPaused === 0) {
-          // 已经暂停，或暂停时刻落在已结束的暂停区间里：都是迟到的重复暂停
-          if (Number(run.pausedAt || 0) !== 0) continue;
-          if (this.isInsideClosedPause(run, item.at)) continue;
+        if (expectedPaused > 0 && Number(run.pausedAt || 0) !== expectedPaused) { mark('skipped', 'stale_snapshot'); continue; }
+        if (op.op === 'pause') {
+          if (expectedPaused === 0) {
+            // 已经暂停，或暂停时刻落在已结束的暂停区间里：都是迟到的重复暂停
+            if (Number(run.pausedAt || 0) !== 0) { mark('skipped', 'duplicate'); continue; }
+            if (this.isInsideClosedPause(run, at)) { mark('skipped', 'duplicate'); continue; }
+          }
+          await this.pauseCurrent({ fromSpool: true, at });
+          mark('applied', ''); continue;
         }
-        if (op.op === 'resume' && !(expectedPaused > 0 && Number(run.pausedAt || 0) === expectedPaused)) continue;
-        if (op.op === 'stop') await this.stopCurrent(item.at, { fromSpool: true });
-        else if (op.op === 'pause') await this.pauseCurrent({ fromSpool: true, at: item.at });
-        else if (op.op === 'resume') await this.resumePaused({ fromSpool: true, at: item.at });
-        else continue; // 未知操作：丢弃而不是留着阻塞
+        if (op.op === 'resume') {
+          if (!(expectedPaused > 0 && Number(run.pausedAt || 0) === expectedPaused)) { mark('skipped', 'stale_snapshot'); continue; }
+          await this.resumePaused({ fromSpool: true, at });
+          mark('applied', ''); continue;
+        }
+        if (op.op === 'stop') {
+          const tooShort = activeRunMs(run, at) < this.settings.minSeconds * 1000;
+          await this.stopCurrent(at, { fromSpool: true });
+          mark('applied', tooShort ? 'too_short' : ''); continue;
+        }
+        mark('rejected', 'unknown_op');
       }
-      if (ok) {
-        // 批次确认删除前先确保状态已落盘，避免“App 认为写入了、插件还没写”的窗口
-        await this.flushSettings();
-        try { await adapter.remove(path); consumed++; } catch (e) { console.error('[time-river] spool ack failed', e); }
-      }
+      if (!results.length) continue;
+      const applied = results.filter((r) => r.status === 'applied');
+      const failed = results.filter((r) => r.status !== 'applied');
+      const status = failed.length === 0 ? 'applied'
+        : applied.length > 0 ? 'partial'
+          : failed.some((r) => r.status === 'rejected') ? 'rejected' : 'skipped';
+      const reason = failed.length ? (failed[0].reason || '') : '';
+      this.recordSpoolAck(file, status, reason, results);
+      // 批次确认删除前先确保状态与回执已落盘，避免“App 认为写入了、插件还没写”的窗口
+      await this.flushSettings();
+      try { await adapter.remove(path); consumed++; } catch (e) { console.error('[time-river] spool ack failed', e); }
     }
     return consumed;
+  }
+
+  /** 把一次批次的处理结果写进 data.river.spoolAcks，供 App 区分生效 / 跳过 / 被拒。 */
+  recordSpoolAck(file, status, reason, ops) {
+    if (!file) return;
+    const entry = { file, status, reason: reason || '', at: Date.now(), ops: Array.isArray(ops) ? ops : [] };
+    const list = Array.isArray(this.settings.spoolAcks) ? this.settings.spoolAcks.filter((x) => x && x.file !== file) : [];
+    list.push(entry);
+    if (list.length > SPOOL_ACK_LIMIT) list.splice(0, list.length - SPOOL_ACK_LIMIT);
+    this.settings.spoolAcks = list;
+    // 跳过 / 拒绝的批次不会走 saveSettings()，这里主动标记待写盘
+    this._saveDirty = true;
   }
 
   /** 该暂停是否已经结束并记进 pauses（说明对应的继续已经生效过）。 */
@@ -1323,7 +1377,9 @@ class RiverLogPlugin {
       return;
     }
     const now = Date.now();
-    const cut = Number(endMs) > 0 ? Math.min(Number(endMs), now) : now;
+    // 与 pause/resume 一致：采用外部给的停止时刻，不做 Math.min(now) 截断。
+    // 否则手机时钟略快时，stop 会被截到 start 之前而误判太短、不写记录。
+    const cut = Number(endMs) > 0 ? Math.floor(Number(endMs)) : now;
     const stopAt = cut;
     const prev = JSON.parse(JSON.stringify(run));
     const done = finishSegment(run, stopAt, this.settings.minSeconds * 1000);

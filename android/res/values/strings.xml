@@ -6,7 +6,7 @@
     <string name="nav_history">记录</string>
     <string name="nav_settings">设置</string>
 
-    <string name="history_subtitle">本机 spool 回执 · 自动核对同步</string>
+    <string name="history_subtitle">本机 spool 回执 · 自动核对处理结果</string>
     <string name="settings_subtitle">授权 · 外观 · 关于</string>
     <string name="toast_need_vault">请先授权知识库根目录（只读）</string>
     <string name="test_notice_title">TimeRiver · 测试通知</string>
@@ -120,16 +120,41 @@
     <string name="settings_about_package">包名 %1$s</string>
     <string name="settings_about_boundary">安全边界：App 不修改河流 Markdown、任务文件或 data.json；只有 spool 批次由插件消费。</string>
 
-    <string name="history_local_note">待同步：批次仍在 spool，等待 Obsidian 读取；已同步：插件已读取并移除批次。回执仅保存在本机。</string>
+    <string name="history_local_note">待同步：批次仍在 spool，等待 Obsidian 读取；已生效：插件已按操作执行；已跳过 / 已拒绝：插件未执行并给出了原因。回执仅保存在本机。</string>
     <string name="history_unnamed">未命名河流</string>
     <string name="history_tag_written">已写入</string>
     <string name="history_pending">待同步</string>
     <string name="history_synced">已同步</string>
+    <string name="history_applied">已生效</string>
+    <string name="history_skipped">已跳过</string>
+    <string name="history_rejected">已拒绝</string>
+    <string name="history_partial">部分生效</string>
+    <string name="history_removed">已移除</string>
     <string name="history_pending_count">待同步 %1$d</string>
     <string name="history_synced_count">已同步 %1$d</string>
+    <string name="history_applied_count">已生效 %1$d</string>
+    <string name="history_failed_count">未生效 %1$d</string>
     <string name="history_pending_detail">等待 Obsidian 读取 spool 批次</string>
     <string name="history_synced_detail">Obsidian 已接收并移除批次</string>
     <string name="history_synced_at">Obsidian 已接收 · %1$s</string>
+    <string name="history_applied_detail">Obsidian 已处理并生效</string>
+    <string name="history_applied_at">已生效 · %1$s</string>
+    <string name="history_applied_too_short">已生效 · 时长不足，未写入记录</string>
+    <string name="history_not_applied">未生效：%1$s</string>
+    <string name="history_unknown_detail">批次已从 spool 移除，但未找到插件回执（插件版本可能较旧）</string>
+
+    <string name="reason_busy">电脑端已有正在进行的计时</string>
+    <string name="reason_expired">请求超过 15 分钟，已过期</string>
+    <string name="reason_clock_ahead">手机时间比电脑快超过 2 分钟</string>
+    <string name="reason_invalid_name">缺少河流名称</string>
+    <string name="reason_invalid_start">无法开始这一段</string>
+    <string name="reason_no_running">电脑端当时没有正在进行的计时</string>
+    <string name="reason_stale_snapshot">电脑端当前计时已变化</string>
+    <string name="reason_duplicate">重复操作，已忽略</string>
+    <string name="reason_too_short">时长不足，未写入记录</string>
+    <string name="reason_unknown_op">插件不支持该操作</string>
+    <string name="reason_invalid_time">操作时间无效</string>
+    <string name="reason_unknown">插件未执行该操作</string>
     <string name="settings_test_title">测试通知</string>
     <string name="settings_test_desc">验证通知渠道与权限是否可用</string>
     <string name="action_send">发送</string>
@@ -163,6 +188,8 @@
     <string name="toast_ball_off">悬浮胶囊已关闭</string>
     <string name="toast_operation_failed">操作失败</string>
     <string name="toast_spool_missing">请先完成 spool 授权</string>
+    <string name="toast_op_not_applied">「%1$s」未生效：%2$s</string>
+    <string name="toast_op_unconfirmed">「%1$s」批次已被移除，但未收到插件回执</string>
 
     <!-- 通知与胶囊 -->
     <string name="notification_channel_timer">计时中</string>
@@ -179,5 +206,5 @@
     <string name="notification_state_paused">已暂停</string>
     <string name="capsule_paused_tag">已暂停</string>
 
-    <string name="ui_version">1.3.2</string>
+    <string name="ui_version">1.3.3</string>
 </resources>

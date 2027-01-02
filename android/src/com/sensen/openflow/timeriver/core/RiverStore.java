@@ -25,6 +25,9 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -155,14 +158,71 @@ public final class RiverStore {
             String id = DocumentsContract.getTreeDocumentId(vault);
             for (int attempt = 0; ; attempt++) {
                 try {
-                    Uri data = requireDocument(vault, id + DATA, "data.json", false, 0);
-                    return parseState(readUtf8(data), id);
+                    return parseState(readDataText(vault, id), id);
                 } catch (JSONException | java.nio.charset.CharacterCodingException e) {
                     if (attempt == 2) throw e;
                     Thread.sleep(200);
                 }
             }
         }
+    }
+
+    /** 插件对 spool 批次的处理回执（data.river.spoolAcks 中的一条）。 */
+    public static final class Ack {
+        public final String file;
+        public final String status;
+        public final String reason;
+        public final long at;
+
+        Ack(String file, String status, String reason, long at) {
+            this.file = file;
+            this.status = status;
+            this.reason = reason;
+            this.at = at;
+        }
+    }
+
+    /** 读取 data.river.spoolAcks；旧版插件没有该字段时返回空列表。 */
+    public List<Ack> readAcks() throws Exception {
+        synchronized (LOCK) {
+            Uri vault = requireVault();
+            String id = DocumentsContract.getTreeDocumentId(vault);
+            for (int attempt = 0; ; attempt++) {
+                try {
+                    return parseAcks(readDataText(vault, id));
+                } catch (JSONException | java.nio.charset.CharacterCodingException e) {
+                    if (attempt == 2) throw e;
+                    Thread.sleep(200);
+                }
+            }
+        }
+    }
+
+    private String readDataText(Uri vault, String id) throws IOException {
+        Uri data = requireDocument(vault, id + DATA, "data.json", false, 0);
+        return readUtf8(data);
+    }
+
+    static List<Ack> parseAcks(String text) throws JSONException {
+        JSONTokener tokener = new JSONTokener(text);
+        Object root = tokener.nextValue();
+        if (!(root instanceof JSONObject) || tokener.nextClean() != 0 || tokener.more()) {
+            throw new JSONException("OpenFlow data.json 不是 JSON 对象。");
+        }
+        JSONObject data = ((JSONObject) root).optJSONObject("data");
+        JSONObject river = data == null ? null : data.optJSONObject("river");
+        JSONArray array = river == null ? null : river.optJSONArray("spoolAcks");
+        if (array == null || array.length() == 0) return Collections.emptyList();
+        List<Ack> out = new ArrayList<>();
+        for (int i = 0; i < array.length(); i++) {
+            JSONObject item = array.optJSONObject(i);
+            if (item == null) continue;
+            String file = item.optString("file", "");
+            String status = item.optString("status", "");
+            if (file.isEmpty() || status.isEmpty()) continue;
+            out.add(new Ack(file, status, item.optString("reason", ""), item.optLong("at", 0L)));
+        }
+        return out;
     }
 
     static RiverState parseState(String text, String vaultId) throws JSONException {

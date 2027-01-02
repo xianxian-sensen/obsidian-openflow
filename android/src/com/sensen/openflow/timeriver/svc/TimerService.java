@@ -15,6 +15,7 @@ import android.widget.RemoteViews;
 
 import com.sensen.openflow.timeriver.MainActivity;
 import com.sensen.openflow.timeriver.R;
+import com.sensen.openflow.timeriver.core.PendingState;
 import com.sensen.openflow.timeriver.core.RiverState;
 import com.sensen.openflow.timeriver.core.RiverStore;
 import com.sensen.openflow.timeriver.ui.FlowUi;
@@ -92,6 +93,9 @@ public final class TimerService extends Service {
                 try {
                     if (store.hasVault()) {
                         snapshot = store.read();
+                        if (snapshot.start > 0) PendingState.reconcile(TimerService.this, snapshot);
+                        // 与首页共用同一份有效状态：待同步开始也要反映在通知栏与操作按钮上
+                        snapshot = PendingState.merge(TimerService.this, snapshot);
                         readOk = true;
                     }
                 } catch (Exception ignored) {
