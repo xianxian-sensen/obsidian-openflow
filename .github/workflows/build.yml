@@ -1,0 +1,156 @@
+name: Build
+
+on:
+  push:
+    branches: [master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: '22'
+
+jobs:
+  plugin:
+    name: 插件构建与测试
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: 安装依赖
+        run: npm ci
+
+      - name: 构建并运行测试
+        run: npm test
+
+      - name: 生成发布构建
+        run: npm run build:prod
+
+      - name: 读取版本号
+        id: version
+        run: echo "value=$(node -p "require('./manifest.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: 上传插件产物
+        uses: actions/upload-artifact@v7
+        with:
+          name: openflow-plugin
+          path: |
+            main.js
+            styles.css
+            manifest.json
+          if-no-files-found: error
+          retention-days: 14
+
+  android:
+    name: 安卓构建
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: 检查 Android SDK 组件
+        run: |
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          export ANDROID_HOME="$SDK" ANDROID_SDK_ROOT="$SDK"
+          SDKM="$(command -v sdkmanager || true)"
+          if [ -z "$SDKM" ]; then SDKM="$(ls -d "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | tail -1)"; fi
+          if [ -z "$SDKM" ] || [ ! -x "$SDKM" ]; then echo "sdkmanager not found under $SDK" >&2; exit 1; fi
+          if [ ! -d "$SDK/platforms/android-34" ] || [ ! -d "$SDK/build-tools/34.0.0" ]; then
+            yes | "$SDKM" --licenses >/dev/null || true
+            "$SDKM" --install "platforms;android-34" "build-tools;34.0.0" >/dev/null
+          fi
+          ls -d "$SDK/platforms/android-34" "$SDK/build-tools/34.0.0"
+
+      - name: 构建调试包
+        run: |
+          bash android/build.sh
+          mkdir -p dist
+          cp android/build/TimeRiver-debug.apk dist/TimeRiver-debug.apk
+
+      - name: 构建发布包
+        if: env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != ''
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          RELEASE=1 KEYSTORE="$RUNNER_TEMP/release.keystore" \
+            KS_PASS="$ANDROID_KEYSTORE_PASSWORD" \
+            KEY_ALIAS="$ANDROID_KEY_ALIAS" \
+            KEY_PASS="${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}" \
+            bash android/build.sh
+          cp android/build/TimeRiver-release.apk dist/TimeRiver-release.apk
+
+      - name: 清理临时密钥
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.keystore"
+
+      - name: 校验构建产物
+        run: |
+          ls -lh dist
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          BT="$SDK/build-tools/34.0.0"
+          "$BT/aapt2" dump badging dist/TimeRiver-debug.apk | grep '^package'
+          if [ -f dist/TimeRiver-release.apk ]; then
+            "$BT/apksigner" verify --print-certs dist/TimeRiver-release.apk | grep -E 'DN|SHA-256'
+            "$BT/aapt2" dump badging dist/TimeRiver-release.apk | grep '^package'
+          else
+            echo "未配置发布签名 Secrets，跳过正式包签名（仅产出调试包）。"
+          fi
+
+      - name: 上传安卓产物
+        uses: actions/upload-artifact@v7
+        with:
+          name: timeriver-apk
+          path: dist/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: 上传到 GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [plugin, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: openflow-plugin
+          path: release
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: timeriver-apk
+          path: release
+
+      - name: 生成校验和
+        run: |
+          cd release
+          ls -lh
+          sha256sum * > SHA256SUMS.txt
+
+      - name: 发布
+        uses: softprops/action-gh-release@v3
+        with:
+          files: release/*
+          fail_on_unmatched_files: true
+          generate_release_notes: true

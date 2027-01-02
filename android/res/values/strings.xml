@@ -6,7 +6,7 @@
     <string name="nav_history">记录</string>
     <string name="nav_settings">设置</string>
 
-    <string name="history_subtitle">本机 spool 写入回执</string>
+    <string name="history_subtitle">本机 spool 回执 · 自动核对同步</string>
     <string name="settings_subtitle">授权 · 外观 · 关于</string>
     <string name="toast_need_vault">请先授权知识库根目录（只读）</string>
     <string name="test_notice_title">TimeRiver · 测试通知</string>
@@ -120,9 +120,16 @@
     <string name="settings_about_package">包名 %1$s</string>
     <string name="settings_about_boundary">安全边界：App 不修改河流 Markdown、任务文件或 data.json；只有 spool 批次由插件消费。</string>
 
-    <string name="history_local_note">回执仅保存在本机，不会写回知识库</string>
+    <string name="history_local_note">待同步：批次仍在 spool，等待 Obsidian 读取；已同步：插件已读取并移除批次。回执仅保存在本机。</string>
     <string name="history_unnamed">未命名河流</string>
     <string name="history_tag_written">已写入</string>
+    <string name="history_pending">待同步</string>
+    <string name="history_synced">已同步</string>
+    <string name="history_pending_count">待同步 %1$d</string>
+    <string name="history_synced_count">已同步 %1$d</string>
+    <string name="history_pending_detail">等待 Obsidian 读取 spool 批次</string>
+    <string name="history_synced_detail">Obsidian 已接收并移除批次</string>
+    <string name="history_synced_at">Obsidian 已接收 · %1$s</string>
     <string name="settings_test_title">测试通知</string>
     <string name="settings_test_desc">验证通知渠道与权限是否可用</string>
     <string name="action_send">发送</string>
@@ -172,5 +179,5 @@
     <string name="notification_state_paused">已暂停</string>
     <string name="capsule_paused_tag">已暂停</string>
 
-    <string name="ui_version">1.3.0</string>
+    <string name="ui_version">1.3.2</string>
 </resources>

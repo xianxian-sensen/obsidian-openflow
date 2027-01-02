@@ -20,15 +20,19 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-/** 「记录」页：本机 spool 写入回执（暂停 / 继续 / 停止）。 */
+/** 「记录」页：本机 spool 写入回执，区分等待插件同步与已被插件接收。 */
 public final class HistoryScreen {
 
     private final Context c;
     private final ScreenHost host;
     private final ScrollView view;
+    private final LinearLayout topRow;
     private final LinearLayout list;
-    private final TextView count;
     private final TextView clear;
+    private final LinearLayout pendingPill;
+    private final LinearLayout syncedPill;
+    private final TextView pendingText;
+    private final TextView syncedText;
 
     public HistoryScreen(Context context, ScreenHost host) {
         this.c = context;
@@ -45,9 +49,37 @@ public final class HistoryScreen {
         root.setPadding(gutter, FlowUi.dp(c, 10), gutter, FlowUi.dp(c, 24));
         scroll.addView(root, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        LinearLayout top = FlowUi.row(c);
-        count = FlowUi.baseTextCompat(c, "", R.dimen.flow_font_micro, R.color.flow_muted, false);
-        top.addView(count, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        topRow = FlowUi.row(c);
+        LinearLayout summary = FlowUi.row(c);
+        summary.setGravity(Gravity.CENTER_VERTICAL);
+
+        pendingPill = new LinearLayout(c);
+        pendingPill.setOrientation(LinearLayout.HORIZONTAL);
+        pendingPill.setGravity(Gravity.CENTER_VERTICAL);
+        pendingPill.setBackground(FlowUi.pillDrawable(c.getColor(R.color.flow_warning_tint), 0, 0));
+        pendingPill.setPadding(FlowUi.dp(c, 8), FlowUi.dp(c, 4), FlowUi.dp(c, 8), FlowUi.dp(c, 4));
+        pendingPill.addView(dot(c, R.color.flow_warning));
+        pendingText = FlowUi.baseTextCompat(c, "", R.dimen.flow_font_micro, R.color.flow_warning, true);
+        LinearLayout.LayoutParams ptLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ptLp.setMarginStart(FlowUi.dp(c, 5));
+        pendingPill.addView(pendingText, ptLp);
+        summary.addView(pendingPill);
+
+        syncedPill = new LinearLayout(c);
+        syncedPill.setOrientation(LinearLayout.HORIZONTAL);
+        syncedPill.setGravity(Gravity.CENTER_VERTICAL);
+        syncedPill.setBackground(FlowUi.pillDrawable(c.getColor(R.color.flow_ok_tint), 0, 0));
+        syncedPill.setPadding(FlowUi.dp(c, 8), FlowUi.dp(c, 4), FlowUi.dp(c, 8), FlowUi.dp(c, 4));
+        LinearLayout.LayoutParams spLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        spLp.setMarginStart(FlowUi.dp(c, 6));
+        summary.addView(syncedPill, spLp);
+        syncedPill.addView(dot(c, R.color.flow_ok));
+        syncedText = FlowUi.baseTextCompat(c, "", R.dimen.flow_font_micro, R.color.flow_ok, true);
+        LinearLayout.LayoutParams stLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        stLp.setMarginStart(FlowUi.dp(c, 5));
+        syncedPill.addView(syncedText, stLp);
+
+        topRow.addView(summary, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         clear = FlowUi.smallButton(c, c.getString(R.string.history_clear), false);
         clear.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -56,8 +88,8 @@ public final class HistoryScreen {
                 update();
             }
         });
-        top.addView(clear);
-        root.addView(top);
+        topRow.addView(clear);
+        root.addView(topRow);
 
         list = FlowUi.column(c);
         LinearLayout.LayoutParams listLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -66,6 +98,7 @@ public final class HistoryScreen {
 
         TextView note = FlowUi.baseTextCompat(c, c.getString(R.string.history_local_note), R.dimen.flow_font_micro, R.color.flow_faint, false);
         note.setGravity(Gravity.CENTER);
+        note.setLineSpacing(0f, 1.4f);
         LinearLayout.LayoutParams noteLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         noteLp.topMargin = FlowUi.dp(c, 14);
         root.addView(note, noteLp);
@@ -79,7 +112,17 @@ public final class HistoryScreen {
 
     public void update() {
         List<OpLog.Receipt> receipts = OpLog.recent(c);
-        count.setText(c.getString(R.string.history_count, receipts.size()));
+        int pending = 0;
+        int synced = 0;
+        for (OpLog.Receipt receipt : receipts) {
+            if (receipt.synced) synced++;
+            else pending++;
+        }
+        pendingText.setText(c.getString(R.string.history_pending_count, pending));
+        syncedText.setText(c.getString(R.string.history_synced_count, synced));
+        pendingPill.setAlpha(pending == 0 ? 0.5f : 1f);
+        syncedPill.setAlpha(synced == 0 ? 0.5f : 1f);
+        topRow.setVisibility(receipts.isEmpty() ? View.GONE : View.VISIBLE);
         clear.setVisibility(receipts.isEmpty() ? View.GONE : View.VISIBLE);
         list.removeAllViews();
 
@@ -131,8 +174,9 @@ public final class HistoryScreen {
         int accent = c.getColor(stop ? R.color.flow_danger : R.color.flow_accent);
         int tint = c.getColor(stop ? R.color.flow_danger_tint : R.color.flow_accent_tint);
 
-        LinearLayout card = FlowUi.card(c);
+        LinearLayout card = FlowUi.column(c);
         card.setPadding(FlowUi.dp(c, 12), FlowUi.dp(c, 12), FlowUi.dp(c, 12), FlowUi.dp(c, 10));
+        paintCard(card, r.synced);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = FlowUi.dp(c, 8);
         card.setLayoutParams(lp);
@@ -171,10 +215,26 @@ public final class HistoryScreen {
         subLp.topMargin = FlowUi.dp(c, 3);
         texts.addView(subtitle, subLp);
 
-        TextView tag = FlowUi.tag(c, c.getString(R.string.history_tag_written), true);
-        LinearLayout.LayoutParams tagLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        tagLp.setMarginStart(FlowUi.dp(c, 6));
-        top.addView(tag, tagLp);
+        String detail;
+        int detailColor;
+        if (r.synced) {
+            detail = r.syncedAt > 0
+                    ? c.getString(R.string.history_synced_at, FlowUi.clockOfDay(r.syncedAt))
+                    : c.getString(R.string.history_synced_detail);
+            detailColor = R.color.flow_muted;
+        } else {
+            detail = c.getString(R.string.history_pending_detail);
+            detailColor = R.color.flow_warning;
+        }
+        TextView status = FlowUi.baseTextCompat(c, detail, R.dimen.flow_font_micro, detailColor, false);
+        LinearLayout.LayoutParams statusLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        statusLp.topMargin = FlowUi.dp(c, 4);
+        texts.addView(status, statusLp);
+
+        LinearLayout pill = statusPill(r.synced);
+        LinearLayout.LayoutParams pillLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        pillLp.setMarginStart(FlowUi.dp(c, 6));
+        top.addView(pill, pillLp);
         card.addView(top);
 
         View hairline = new View(c);
@@ -191,6 +251,51 @@ public final class HistoryScreen {
         card.addView(file);
 
         return card;
+    }
+
+    private void paintCard(LinearLayout card, boolean synced) {
+        int surface = c.getColor(R.color.flow_surface);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setShape(GradientDrawable.RECTANGLE);
+        bg.setCornerRadius(FlowUi.dim(c, R.dimen.flow_radius_md));
+        if (synced) {
+            bg.setColor(surface);
+            bg.setStroke(Math.max(1, FlowUi.dp(c, 1)), c.getColor(R.color.flow_border));
+        } else {
+            // 待同步：暖色底 + 边框，和已同步卡片一眼可分
+            bg.setColor(FlowUi.blend(surface, c.getColor(R.color.flow_warning_tint), 0.72f));
+            bg.setStroke(Math.max(1, FlowUi.dp(c, 1)),
+                    FlowUi.blend(surface, c.getColor(R.color.flow_warning), 0.45f));
+        }
+        card.setBackground(bg);
+    }
+
+    private LinearLayout statusPill(boolean synced) {
+        int fgRes = synced ? R.color.flow_ok : R.color.flow_warning;
+        int tintRes = synced ? R.color.flow_ok_tint : R.color.flow_warning_tint;
+        LinearLayout pill = new LinearLayout(c);
+        pill.setOrientation(LinearLayout.HORIZONTAL);
+        pill.setGravity(Gravity.CENTER_VERTICAL);
+        pill.setBackground(FlowUi.pillDrawable(c.getColor(tintRes), 0, 0));
+        pill.setPadding(FlowUi.dp(c, 7), FlowUi.dp(c, 3), FlowUi.dp(c, 7), FlowUi.dp(c, 3));
+        pill.addView(dot(c, fgRes));
+        TextView tv = FlowUi.baseTextCompat(c,
+                c.getString(synced ? R.string.history_synced : R.string.history_pending),
+                R.dimen.flow_font_micro, fgRes, true);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMarginStart(FlowUi.dp(c, 4));
+        pill.addView(tv, lp);
+        return pill;
+    }
+
+    private View dot(Context context, int colorRes) {
+        View dot = new View(context);
+        dot.setLayoutParams(new LinearLayout.LayoutParams(FlowUi.dp(context, 5), FlowUi.dp(context, 5)));
+        GradientDrawable oval = new GradientDrawable();
+        oval.setShape(GradientDrawable.OVAL);
+        oval.setColor(context.getColor(colorRes));
+        dot.setBackground(oval);
+        return dot;
     }
 
     private int opIcon(String op) {

@@ -96,7 +96,7 @@ test('安卓批次：暂停 → 继续 → 停止，插件端逐条解析并写�
   assert.match(text, /深度阅读 · 设计系统 2h30m/, '有效时长应扣除 60 分钟暂停：4h 跨度 - 1h 暂停 = 2h30m；实际：' + text);
 });
 
-test('快照不匹配的批次被拒绝且保留文件，不误改当前计时', async () => {
+test('快照不匹配的批次不误改当前计时，并被消费清理而不是长期占着 spool', async () => {
   const now = Date.now();
   const minute = 60000;
   const start = now - 100 * minute;
@@ -105,24 +105,44 @@ test('快照不匹配的批次被拒绝且保留文件，不误改当前计时',
   // expectedStart 不一致（桌面端已换了一段）
   const stale = batchName(now - 90 * minute);
   await putBatch(app, stale, batch('pause', now - 90 * minute, start + 12345, null));
-  assert.equal(await plugin.river.importSpool(), 0);
+  await plugin.river.importSpool();
   assert.equal(plugin.river.settings.running.pausedAt, undefined);
-  assert.ok(app.vault.getAbstractFileByPath(`${SPOOL}/${stale}`), '被拒绝的批次应保留，不能悄悄删掉');
+  assert.equal(app.vault.getAbstractFileByPath(`${SPOOL}/${stale}`), null, '过期批次应被消费掉');
 
   // 状态不符：当前还在跑，却要求「继续」
   const wrong = batchName(now - 80 * minute);
   await putBatch(app, wrong, batch('resume', now - 80 * minute, start, now - 70 * minute));
-  assert.equal(await plugin.river.importSpool(), 0);
+  await plugin.river.importSpool();
   assert.equal(plugin.river.settings.running.pausedAt, undefined);
-  assert.ok(app.vault.getAbstractFileByPath(`${SPOOL}/${wrong}`));
+  assert.equal(app.vault.getAbstractFileByPath(`${SPOOL}/${wrong}`), null);
 
   // 暂停后重复的暂停批次
   plugin.river.settings.running.pausedAt = now - 60 * minute;
   const dup = batchName(now - 50 * minute);
   await putBatch(app, dup, batch('pause', now - 50 * minute, start, null));
-  assert.equal(await plugin.river.importSpool(), 0);
+  await plugin.river.importSpool();
   assert.equal(plugin.river.settings.running.pausedAt, now - 60 * minute);
-  assert.ok(app.vault.getAbstractFileByPath(`${SPOOL}/${dup}`));
+  assert.equal(app.vault.getAbstractFileByPath(`${SPOOL}/${dup}`), null, '重复暂停批次应被消费');
+});
+
+test('被拒绝的停止批次（旧一段计时的 stop）被消费清理，不阻塞后续操作', async () => {
+  const now = Date.now();
+  const minute = 60000;
+  const start = now - 100 * minute;
+  const { app, plugin } = await setup({ running: { name: '写方案', color: '#177CB0', start, date: M.dayKey(new Date(start)) } });
+
+  // 桌面端早已换了一段：这条 stop 指向旧 start，永远不可能再生效
+  const staleStop = batchName(now - 90 * minute);
+  await putBatch(app, staleStop, batch('stop', now - 90 * minute, start + 999999, null));
+  // 同一时刻正常发来的暂停应照常生效
+  const goodPause = batchName(now - 80 * minute);
+  await putBatch(app, goodPause, batch('pause', now - 80 * minute, start, null));
+  await env.flush(12);
+  await plugin.river.importSpool();
+  assert.equal(plugin.river.settings.running.start, start, '当前计时不能被旧 stop 改掉');
+  assert.equal(plugin.river.settings.running.pausedAt, now - 80 * minute, '后续暂停批次应正常生效');
+  assert.equal(app.vault.getAbstractFileByPath(`${SPOOL}/${staleStop}`), null, '旧 stop 批次应被消费，不再滞留 spool');
+  assert.equal(app.vault.getAbstractFileByPath(`${SPOOL}/${goodPause}`), null);
 });
 
 test('无效批次不阻塞有效批次；.part 临时文件被忽略', async () => {
@@ -266,4 +286,79 @@ test('安卓批次：超过 15 分钟的过期 start 请求被丢弃，不会在
   await plugin.river.importSpool();
   assert.equal(plugin.river.settings.running, null, '过期 start 不应创建计时');
   assert.equal(app.vault.getAbstractFileByPath(`${SPOOL}/start-old.json`), null, '过期批次应被消费清理');
+});
+
+test('同一秒写入的多个批次按操作时间生效，而不是按文件名', async () => {
+  const now = Date.now();
+  const startAt = now - 60000;
+  const pauseAt = now - 30000;
+  const { app, plugin } = await setup();
+  const stamp = '20261231T235959';
+  // start 的随机后缀按字典序排在 pause 之后；若按文件名排序，pause 会先被处理而失败
+  const namePause = `${stamp}-00000000000000000000000000000000.json`;
+  const nameStart = `${stamp}-ffffffffffffffffffffffffffffffff.json`;
+  const bStart = JSON.stringify({
+    v: 1, created: new Date().toISOString(),
+    ops: [{ op: 'start', at: startAt, rid: 'r-start', name: '徒步 · 西湖', category: '学习' }],
+    records: [],
+  });
+  const bPause = JSON.stringify({
+    v: 1, created: new Date().toISOString(),
+    ops: [{ op: 'pause', at: pauseAt, rid: 'r-pause', expectedStart: startAt, expectedPausedAt: null }],
+    records: [],
+  });
+  const p1 = putBatch(app, namePause, bPause);
+  const p2 = putBatch(app, nameStart, bStart);
+  await Promise.all([p1, p2]);
+  await env.flush(12);
+  await plugin.river.importSpool();
+  assert.equal(plugin.river.settings.running?.start, startAt);
+  assert.equal(plugin.river.settings.running.pausedAt, pauseAt);
+  assert.equal(app.vault.getAbstractFileByPath(`${SPOOL}/${namePause}`), null);
+  assert.equal(app.vault.getAbstractFileByPath(`${SPOOL}/${nameStart}`), null);
+});
+
+test('恢复后迟到的重复暂停批次被跳过，不会把计时再次暂停', async () => {
+  const now = Date.now();
+  const minute = 60000;
+  const start = now - 100 * minute;
+  const p1 = now - 60 * minute;
+  const r1 = now - 50 * minute;
+  const { app, plugin } = await setup({
+    running: { name: '写方案', color: '#177CB0', start, date: M.dayKey(new Date(start)) },
+  });
+  // 暂停 → 继续
+  await putBatch(app, batchName(p1), batch('pause', p1, start, null));
+  await plugin.river.importSpool();
+  assert.equal(plugin.river.settings.running.pausedAt, p1);
+  await putBatch(app, batchName(r1), batch('resume', r1, start, p1));
+  await plugin.river.importSpool();
+  assert.equal(plugin.river.settings.running.pausedAt, undefined);
+  assert.deepEqual(plugin.river.settings.running.pauses, [[p1, r1]]);
+  await plugin.river.importSpool();
+  // 同一时刻的重复暂停（例如通知被点了两次）此时才重试：应被消费掉而不是再次暂停
+  const dupName = batchName(now - 40 * minute);
+  await putBatch(app, dupName, batch('pause', p1, start, null));
+  await env.flush(12);
+  await plugin.river.importSpool();
+  assert.equal(plugin.river.settings.running.pausedAt, undefined, '过期重复暂停不应生效');
+  assert.equal(app.vault.getAbstractFileByPath(`${SPOOL}/${dupName}`), null, '重复批次应被消费');
+});
+
+test('手机时钟比插件快时暂停/继续的快照仍能对上（不截断外部时刻）', async () => {
+  const now = Date.now();
+  const minute = 60000;
+  const start = now - 30 * minute;
+  const { app, plugin } = await setup({
+    running: { name: '写方案', color: '#177CB0', start, date: M.dayKey(new Date(start)) },
+  });
+  const pauseAt = now + 5000;
+  const resumeAt = now + 8000;
+  await putBatch(app, batchName(now - 2 * minute), batch('pause', pauseAt, start, null));
+  await plugin.river.importSpool();
+  assert.equal(plugin.river.settings.running.pausedAt, pauseAt, '暂停时刻应原样保留');
+  await putBatch(app, batchName(now - 1 * minute), batch('resume', resumeAt, start, pauseAt));
+  await plugin.river.importSpool();
+  assert.equal(plugin.river.settings.running.pausedAt, undefined);
+  assert.deepEqual(plugin.river.settings.running.pauses, [[pauseAt, resumeAt]]);
 });

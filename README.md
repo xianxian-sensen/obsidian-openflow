@@ -8,6 +8,34 @@
 
 本地优先的知识工作系统插件：任务写入本地 Markdown，插件数据也保存在本地，不联网、不注册。仓库地址 <https://github.com/xianxian-sensen/obsidian-openflow>。
 
+## 自动构建（GitHub Actions）
+
+推送到 `master`、提 PR 或手动触发时，`.github/workflows/build.yml` 会：
+
+- 安装依赖 → `npm test` → `npm run build:prod`，上传插件产物 `main.js` / `styles.css` / `manifest.json`。
+- 用 Android SDK 34 构建 `TimeRiver-debug.apk`；配置了发布签名 Secrets 时同时构建 `TimeRiver-release.apk`。
+- 推送 `v*` 标签时，自动创建 GitHub Release 并上传上述插件产物、APK 与 `SHA256SUMS.txt`。
+
+**发布签名 Secrets（可选，未配置时只跳过正式包）**
+
+在仓库 Settings → Secrets and variables → Actions 添加：
+
+| Secret | 内容 |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | `base64 -w0 openflow-release.keystore` 的输出（PowerShell：`[Convert]::ToBase64String([IO.File]::ReadAllBytes("openflow-release.keystore"))`） |
+| `ANDROID_KEYSTORE_PASSWORD` | keystore 的 storepass |
+| `ANDROID_KEY_ALIAS` | 密钥别名（如 `openflow`） |
+| `ANDROID_KEY_PASSWORD` | keypass（可留空，默认复用 storepass） |
+
+或使用 `gh` 命令行：
+
+```bash
+base64 -w0 openflow-release.keystore | gh secret set ANDROID_KEYSTORE_BASE64
+gh secret set ANDROID_KEYSTORE_PASSWORD
+gh secret set ANDROID_KEY_ALIAS --body openflow
+gh secret set ANDROID_KEY_PASSWORD
+```
+
 ## 颜色模式
 
 设置 → 常用 → 颜色模式，可选「跟随 Obsidian 外观（默认）」「浅色」「深色」。只影响 OpenFlow 自己的面板、报表、行动、设置、弹窗、时间轴与灵动岛，不会修改 Obsidian 本体主题。
@@ -30,6 +58,17 @@
 - **日记**：改用原知识库的日记系统——`日记/年/月/YYYY-MM-DD.md`，标题＝周+农历+节气，正文 `📖 日记 / ✅ 待办 / 🌊 河流`；日记靠独立属性 `日记: true` 识别。速记直接追加到当天 `📖 日记`；不再生成 FLOW 的「日笔记（快速捕捉 / 今日打卡）」。设置里有「迁移旧日笔记到日记 / 只给旧日记补 日记: true」两个按钮，迁移只搬速记、不改日记正文。
 - **边界**：领域暂不启用、自动路由不启用、旧日记待办不迁移；启动只读索引，不铺系统目录、不搬笔记、不补属性。
 - 编辑标题与正文在 Obsidian 原生编辑器进行；Base 查询语法中的日期函数需在你的 Obsidian/Bases 版本上实际核对，生成文件按当天日期写入具体日期。
+
+## 1.8.3（过期操作及时清理）
+
+- 暂停 / 继续 / 停止批次的快照对不上时，直接消费并跳过，不再长期滞留在 spool 里占文件。
+- 这些过期操作不会再被日后的新计时误用（例如旧一段计时的停止批次）。
+
+## 1.8.2（spool 顺序与重复操作）
+
+- spool 批次改为按批次里的操作时间（`at`）排序，不再依赖精确到秒的文件名；同一秒写的暂停/继续/停止不会乱序。
+- 迟到的重复暂停/继续（已在 `pauses` 里）直接消费跳过，不会在恢复后被再次暂停。
+- App 传入的暂停/继续时刻原样采用，不再按本机时钟截断，避免手机与电脑时钟有偏差时 `expectedPausedAt` 对不上。
 
 ## 1.8.1（任务日期精度切换）
 

@@ -47,6 +47,7 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
     private static final String KEY_PENDING_START = "pending_start";
     private static final String KEY_PENDING_NAME = "pending_name";
     private static final String KEY_PENDING_CAT = "pending_category";
+    private static final String KEY_PENDING_PAUSED = "pending_paused_at";
     private static final long PENDING_TTL = 15L * 60 * 1000;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -195,6 +196,7 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
         if (index < 0 || index > 2) return;
         tab = index;
         showTab(tab);
+        if (index == 1) refresh();
     }
 
     private void showTab(int index) {
@@ -231,6 +233,7 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
         if (refreshing) return;
         refreshing = true;
         loading = !loadedOnce;
+        final boolean checkReceipts = tab == 1;
         new Thread(new Runnable() {
             @Override public void run() {
                 final boolean v = store.hasVault();
@@ -241,7 +244,22 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
                 } catch (Exception ignored) {
                     // 读取失败保留上一次已确认的快照，界面显示旧状态而不是闪回空闲。
                 }
+                boolean syncedAny = false;
+                if (checkReceipts && s) {
+                    // 插件消费批次后会删除 spool 文件：文件消失即视为已同步到插件。
+                    long now = System.currentTimeMillis();
+                    for (OpLog.Receipt receipt : OpLog.unsynced(MainActivity.this)) {
+                        try {
+                            if (!store.pending(receipt.file)) {
+                                if (OpLog.markSynced(MainActivity.this, receipt.file, now)) syncedAny = true;
+                            }
+                        } catch (Exception ignored) {
+                            // spool 暂时不可读时保留待同步状态，下次轮询再核对。
+                        }
+                    }
+                }
                 final RiverState got = snapshot;
+                final boolean changed = syncedAny;
                 runOnUiThread(new Runnable() {
                     @Override public void run() {
                         if (isFinishing() || isDestroyed()) return;
@@ -254,6 +272,7 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
                             state = got;
                             if (got.start > 0) clearPending();
                         } else if (!v) state = RiverState.IDLE;
+                        if (changed) historyDirty = true;
                         applyState();
                     }
                 });
@@ -300,18 +319,22 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
             clearPending();
             return state;
         }
+        long pendingPaused = prefs.getLong(KEY_PENDING_PAUSED, 0);
         return RiverState.pendingStart(prefs.getString(KEY_PENDING_NAME, ""), pending,
-                getColor(R.color.flow_accent), state);
+                pendingPaused > 0 ? pendingPaused : 0, getColor(R.color.flow_accent),
+                state.withVaultId(store.vaultId()));
     }
 
     @Override public boolean pendingStart() {
-        return state.start == 0 && getSharedPreferences(UI_PREFS, MODE_PRIVATE).getLong(KEY_PENDING_START, 0) > 0;
+        long pending = getSharedPreferences(UI_PREFS, MODE_PRIVATE).getLong(KEY_PENDING_START, 0);
+        return state.start == 0 && pending > 0 && System.currentTimeMillis() - pending <= PENDING_TTL;
     }
 
     private void clearPending() {
         SharedPreferences prefs = getSharedPreferences(UI_PREFS, MODE_PRIVATE);
         if (!prefs.contains(KEY_PENDING_START)) return;
-        prefs.edit().remove(KEY_PENDING_START).remove(KEY_PENDING_NAME).remove(KEY_PENDING_CAT).apply();
+        prefs.edit().remove(KEY_PENDING_START).remove(KEY_PENDING_NAME)
+                .remove(KEY_PENDING_CAT).remove(KEY_PENDING_PAUSED).apply();
     }
 
     @Override public void startRiver(final String name, final String category) {
@@ -320,7 +343,7 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
             toast(getString(R.string.home_start_empty));
             return;
         }
-        if (state.start > 0 || pendingStart() || startPendingOp) return;
+        if (state().start > 0 || pendingStart() || startPendingOp) return;
         if (!spoolOk) {
             toast(getString(R.string.toast_spool_missing));
             selectTab(2);
@@ -339,6 +362,7 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
                             .putLong(KEY_PENDING_START, now)
                             .putString(KEY_PENDING_NAME, text)
                             .putString(KEY_PENDING_CAT, category == null ? "" : category)
+                            .remove(KEY_PENDING_PAUSED)
                             .apply();
                     runOnUiThread(new Runnable() {
                         @Override public void run() {
@@ -403,7 +427,7 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
     }
 
     @Override public void enqueueOp(String op) {
-        RiverState current = state();
+        RiverState current = state().withVaultId(store.vaultId());
         if (current.start == 0) {
             toast(getString(R.string.toast_no_state));
             return;
@@ -414,6 +438,7 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
             selectTab(2);
             return;
         }
+        final boolean fromPending = pendingStart();
         opPending = true;
         final RiverState snapshot = current;
         final String action = op;
@@ -423,6 +448,13 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
                     long now = System.currentTimeMillis();
                     final String file = store.enqueue(action, now, snapshot);
                     OpLog.add(MainActivity.this, file, action, snapshot, now);
+                    if (fromPending) {
+                        // 待同步期间的暂停 / 继续也记进本地状态，界面随之切换，避免再点一次发出重复批次
+                        SharedPreferences.Editor edit = getSharedPreferences(UI_PREFS, MODE_PRIVATE).edit();
+                        if ("pause".equals(action)) edit.putLong(KEY_PENDING_PAUSED, now);
+                        else if ("resume".equals(action)) edit.remove(KEY_PENDING_PAUSED);
+                        edit.apply();
+                    }
                     runOnUiThread(new Runnable() {
                         @Override public void run() {
                             opPending = false;
