@@ -47,6 +47,7 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
     private static final String KEY_PENDING_START = "pending_start";
     private static final String KEY_PENDING_NAME = "pending_name";
     private static final String KEY_PENDING_CAT = "pending_category";
+    private static final String KEY_PENDING_PAUSED = "pending_paused_at";
     private static final long PENDING_TTL = 15L * 60 * 1000;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -300,18 +301,22 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
             clearPending();
             return state;
         }
+        long pendingPaused = prefs.getLong(KEY_PENDING_PAUSED, 0);
         return RiverState.pendingStart(prefs.getString(KEY_PENDING_NAME, ""), pending,
-                getColor(R.color.flow_accent), state);
+                pendingPaused > 0 ? pendingPaused : 0, getColor(R.color.flow_accent),
+                state.withVaultId(store.vaultId()));
     }
 
     @Override public boolean pendingStart() {
-        return state.start == 0 && getSharedPreferences(UI_PREFS, MODE_PRIVATE).getLong(KEY_PENDING_START, 0) > 0;
+        long pending = getSharedPreferences(UI_PREFS, MODE_PRIVATE).getLong(KEY_PENDING_START, 0);
+        return state.start == 0 && pending > 0 && System.currentTimeMillis() - pending <= PENDING_TTL;
     }
 
     private void clearPending() {
         SharedPreferences prefs = getSharedPreferences(UI_PREFS, MODE_PRIVATE);
         if (!prefs.contains(KEY_PENDING_START)) return;
-        prefs.edit().remove(KEY_PENDING_START).remove(KEY_PENDING_NAME).remove(KEY_PENDING_CAT).apply();
+        prefs.edit().remove(KEY_PENDING_START).remove(KEY_PENDING_NAME)
+                .remove(KEY_PENDING_CAT).remove(KEY_PENDING_PAUSED).apply();
     }
 
     @Override public void startRiver(final String name, final String category) {
@@ -320,7 +325,7 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
             toast(getString(R.string.home_start_empty));
             return;
         }
-        if (state.start > 0 || pendingStart() || startPendingOp) return;
+        if (state().start > 0 || pendingStart() || startPendingOp) return;
         if (!spoolOk) {
             toast(getString(R.string.toast_spool_missing));
             selectTab(2);
@@ -339,6 +344,7 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
                             .putLong(KEY_PENDING_START, now)
                             .putString(KEY_PENDING_NAME, text)
                             .putString(KEY_PENDING_CAT, category == null ? "" : category)
+                            .remove(KEY_PENDING_PAUSED)
                             .apply();
                     runOnUiThread(new Runnable() {
                         @Override public void run() {
@@ -403,7 +409,7 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
     }
 
     @Override public void enqueueOp(String op) {
-        RiverState current = state();
+        RiverState current = state().withVaultId(store.vaultId());
         if (current.start == 0) {
             toast(getString(R.string.toast_no_state));
             return;
@@ -414,6 +420,7 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
             selectTab(2);
             return;
         }
+        final boolean fromPending = pendingStart();
         opPending = true;
         final RiverState snapshot = current;
         final String action = op;
@@ -423,6 +430,13 @@ public final class MainActivity extends FlowActivity implements ScreenHost {
                     long now = System.currentTimeMillis();
                     final String file = store.enqueue(action, now, snapshot);
                     OpLog.add(MainActivity.this, file, action, snapshot, now);
+                    if (fromPending) {
+                        // 待同步期间的暂停 / 继续也记进本地状态，界面随之切换，避免再点一次发出重复批次
+                        SharedPreferences.Editor edit = getSharedPreferences(UI_PREFS, MODE_PRIVATE).edit();
+                        if ("pause".equals(action)) edit.putLong(KEY_PENDING_PAUSED, now);
+                        else if ("resume".equals(action)) edit.remove(KEY_PENDING_PAUSED);
+                        edit.apply();
+                    }
                     runOnUiThread(new Runnable() {
                         @Override public void run() {
                             opPending = false;
